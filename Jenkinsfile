@@ -13,7 +13,7 @@ pipeline {
     }
 
     stages {
-        stage('Environmen') {
+        stage('Setup Environment') {
             steps {
                 sh 'java -version'
                 sh './mvnw -v'
@@ -23,7 +23,9 @@ pipeline {
 
         stage('Build and test') {
             steps {
-                sh './mvnw -B -ntp clean verify'
+                withCredentials([string(credentialsId: 'coveralls-repo-token', variable: 'COVERALLS_REPO_TOKEN')]) {
+                    sh './mvnw -B -ntp clean verify -Pjacoco,coveralls'
+                }
             }
             post {
                 always {
@@ -35,7 +37,7 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
+        stage('Backend Analysis') {
             when { branch 'develop' }
             steps {
                 withSonarQubeEnv('sonarqube-homelab') {
@@ -43,6 +45,22 @@ pipeline {
                         org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \\
                         -Dsonar.qualitygate.wait=true \\
                         -Dsonar.qualitygate.timeout=300'''
+                }
+            }
+        }
+
+        stage('Frontend Analysis') {
+            when { branch 'develop' }
+            environment {
+                SCANNER_HOME = tool 'sonar-scanner'
+            }
+            steps {
+                dir('src/main/modularhub-ui') {
+                    withSonarQubeEnv('sonarqube-homelab') {
+                        sh '''"$SCANNER_HOME/bin/sonar-scanner" \\
+                            -Dsonar.qualitygate.wait=true \\
+                            -Dsonar.qualitygate.timeout=300'''
+                    }
                 }
             }
         }

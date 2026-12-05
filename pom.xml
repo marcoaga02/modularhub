@@ -38,14 +38,12 @@
         <argLine/>
         <mockito.agent.argLine>-javaagent:${org.mockito:mockito-core:jar}</mockito.agent.argLine>
 
-        <!-- SonarQube -->
-        <sonar.projectKey>modularhub</sonar.projectKey>
-        <sonar.projectName>ModularHub</sonar.projectName>
-        <sonar.sources>pom.xml,src/main/java,src/main/resources,src/main/modularhub-ui/src</sonar.sources>
-        <sonar.exclusions>src/main/modularhub-ui/src/**/*.spec.ts,src/main/modularhub-ui/src/app/**/api/generated/**</sonar.exclusions>
-        <sonar.coverage.exclusions>**/dto/**,**/model/**,**/config/**,**/constant/**,**/ModularhubApplication.java,src/main/modularhub-ui/src/*.ts</sonar.coverage.exclusions>
+        <!-- SonarQube: backend -->
+        <sonar.projectKey>modularhub-be</sonar.projectKey>
+        <sonar.projectName>modularhub-backend</sonar.projectName>
+        <sonar.sources>pom.xml,src/main/java,src/main/resources</sonar.sources>
+        <sonar.coverage.exclusions>**/dto/**,**/model/**,**/config/**,**/constant/**,**/ModularhubApplication.java</sonar.coverage.exclusions>
         <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
-        <sonar.javascript.lcov.reportPaths>${project.basedir}/src/main/modularhub-ui/coverage/modularhub-fe/lcov.info</sonar.javascript.lcov.reportPaths>
     </properties>
 
     <dependencyManagement>

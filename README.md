@@ -3,9 +3,18 @@
     <img src="src/main/modularhub-ui/public/logo-full.svg" alt="ModularHub" height="80">
 </picture>
 
+[![Coverage Status](https://coveralls.io/repos/github/marcoaga02/modularhub/badge.svg?branch=main)](https://coveralls.io/github/marcoaga02/modularhub?branch=main)
+
 # modularhub
 
-Monorepo with a Spring Boot backend (Java 21) and an Angular frontend, meant to run alongside Postgres and Keycloak.
+Monorepo with a Spring Boot backend and an Angular frontend, meant to run alongside Postgres and Keycloak.
+
+## Tech stack
+
+- Backend: Java 25, Spring Boot 4.0, Hibernate, MapStruct, Lombok
+- Frontend: Angular 21, PrimeNG 21, Tailwind CSS 4, TypeScript 5.9, ngx-translate
+- Infrastructure: PostgreSQL 17, Keycloak 26, Mailpit
+- Tests: JUnit 5, Mockito, AssertJ, Testcontainers, Vitest; JaCoCo and PIT mutation testing (80% threshold)
 
 ## Project structure
 
@@ -14,7 +23,7 @@ lives in `src/main/modularhub-ui` and is its own project with its own `package.j
 
 ## Prerequisites
 
-Building everything only requires Java 21 and Maven (or the `./mvnw` wrapper included in the repo). Node and npm don't
+Building everything only requires Java 25 and Maven (or the `./mvnw` wrapper included in the repo). Node and npm don't
 need to be installed manually: the Maven plugin downloads them on its own into a temporary folder under `target/` during
 the build.
 
@@ -76,8 +85,7 @@ On startup Keycloak imports the `modularhub` realm from `keycloak/import/modular
 
 - the `modularhub-frontend` public client and the `modularhub-backend` confidential client (service account with
   `realm-admin`), whose secret is `MODULARHUB_BACKEND_CLIENT_SECRET`
-- the `USER_MANAGEMENT` realm role and the `ADMIN` group that grants it
-- a development user `admin` / `admin` in the `ADMIN` group
+- a development user `admin` / `admin`
 - the SMTP server, taken from the `MODULARHUB_SMTP_*` variables (Mailpit by default)
 
 The import only happens if the realm doesn't exist yet: an existing realm is left untouched. To apply changes made to
@@ -85,8 +93,13 @@ the file, delete the `modularhub` realm from the admin console (or the whole `ke
 with `docker compose restart keycloak`. The `keycloak` database is created by `init-keycloak-db.sql` only when the
 Postgres volume is initialized for the first time: with an older volume, create it by hand or recreate the volume.
 
-The realm file is covered by `ModularhubRealmIT`, which imports it in the test Keycloak and fails if a role required by
-a plugin is missing from the realm or from the `ADMIN` group.
+The realm contains no application roles or groups: roles and permissions of the modules are stored in the application
+database. The system role `ADMIN` is created on startup and grants every permission; when the user configured in
+`MODULARHUB_INITIAL_ADMIN_USERNAME` (default `admin`) logs in and there is no active administrator, it is assigned the
+`ADMIN` role.
+
+The realm file is covered by `ModularhubRealmIT`, which imports it in the test Keycloak and checks that it contains no
+plugin permission as realm role, no groups, and the `admin` user.
 
 You can then launch the backend (with `MODULARHUB_BACKEND_CLIENT_SECRET` set, see Configuration above):
 
@@ -132,5 +145,27 @@ If you want to skip the frontend build (for example to speed up a backend-only t
 ./mvnw verify
 ```
 
-Runs unit tests and integration tests (in `src/it`). The latter are based on Testcontainers, so Docker needs to be
-running, but you don't need to start the compose stack by hand: the containers are managed directly by the tests.
+Runs backend unit tests, integration tests (in `src/it`) and frontend tests. The integration tests are based on
+Testcontainers, so Docker needs to be running, but you don't need to start the compose stack by hand: the containers are
+managed directly by the tests. Pass `-Dskip.ui=true` to exclude the frontend, `-Pjacoco` to generate the coverage report
+in `target/site/jacoco`.
+
+Mutation testing with PIT:
+
+```
+./mvnw verify -Pmutation-testing
+```
+
+Frontend tests only:
+
+```
+cd src/main/modularhub-ui
+npm test
+npm run test:coverage
+```
+
+## Continuous integration
+
+- Jenkins (multibranch pipeline, `Jenkinsfile`) builds every push: `verify` with JaCoCo, coverage sent to Coveralls,
+  SonarQube analysis of backend and frontend on `develop`
+- GitHub Actions (`.github/workflows/pr.yml`) runs `verify` with mutation testing on pull requests
