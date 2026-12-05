@@ -3,7 +3,9 @@
     <img src="src/main/modularhub-ui/public/logo-full.svg" alt="ModularHub" height="80">
 </picture>
 
-[![Coverage Status](https://coveralls.io/repos/github/marcoaga02/modularhub/badge.svg?branch=main)](https://coveralls.io/github/marcoaga02/modularhub?branch=main)
+[![Coverage Status](https://coveralls.io/repos/github/marcoaga02/modularhub/badge.svg?branch=develop)](https://coveralls.io/github/marcoaga02/modularhub?branch=develop)
+
+[![Java CI with Maven on Linux - PR](https://github.com/marcoaga02/modularhub/actions/workflows/pr.yml/badge.svg)](https://github.com/marcoaga02/modularhub/actions/workflows/pr.yml)
 
 # modularhub
 
