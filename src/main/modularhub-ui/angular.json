@@ -102,7 +102,7 @@
             "coverageReporters": [
               "text-summary",
               "html",
-              ["lcovonly", { "projectRoot": "../../.." }]
+              "lcovonly"
             ]
           }
         }
