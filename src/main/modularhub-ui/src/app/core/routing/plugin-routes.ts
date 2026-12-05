@@ -30,7 +30,7 @@ export function providePluginRoutes(): EnvironmentProviders {
 
 export function buildRoutes(
   plugins: Plugin[],
-  registry: Record<string, Route['loadComponent']> = PLUGIN_REGISTRY,
+  registry: Record<string, Route['loadComponent']> = PLUGIN_REGISTRY
 ): Routes {
   const defaultPath = plugins[0]?.path ?? FALLBACK_PATH;
   const pluginRoutes: Routes = plugins
