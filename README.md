@@ -52,15 +52,7 @@ Emails (e.g. password reset) are sent by Keycloak. By default they go to [Mailpi
 started by `compose.yaml`, so nothing is delivered for real and every message is visible at `http://localhost:8025`. To
 use a real SMTP provider set the `MODULARHUB_SMTP_*` variables described in `.env.example`.
 
-`docker compose` reads `.env` automatically, but Maven and your IDE don't: the backend needs it connected explicitly, in
-one of these ways.
-
-**IntelliJ IDEA** (no plugin needed): open the run configuration for `ModularhubApplication` (or `spring-boot:run`),
-expand the "Environment variables" field (the small sheet icon next to it) and paste the whole content of `.env` in
-there — the editor recognizes `KEY=value` lines on its own and splits them into separate variables, no need to type them
-one by one.
-
-**From the terminal**, regardless of the IDE:
+`docker compose` reads `.env` automatically, but Maven doesn't: export the variables before starting the backend.
 
 ```bash
 export $(grep -v '^#' .env | xargs)
