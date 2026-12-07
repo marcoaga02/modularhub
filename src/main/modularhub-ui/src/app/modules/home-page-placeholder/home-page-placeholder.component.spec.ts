@@ -1,6 +1,6 @@
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import {HomePagePlaceholderComponent} from './home-page-placeholder.component';
+import { HomePagePlaceholderComponent } from './home-page-placeholder.component';
 
 describe('HomePagePlaceholderComponent', () => {
   let component: HomePagePlaceholderComponent;

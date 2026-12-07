@@ -1,5 +1,6 @@
 package com.marcoaga02.modularhub.core.api.controller;
 
+import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.core.api.dto.AccountDTO;
 import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesUpdateDTO;
@@ -7,7 +8,6 @@ import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.domain.service.AccountService;
-import com.marcoaga02.modularhub.config.BaseControllerTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

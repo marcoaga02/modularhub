@@ -1,4 +1,4 @@
-import {Directive, Input} from '@angular/core';
+import { Directive, Input } from '@angular/core';
 
 interface TableRowTemplateContext<Titem extends object> {
   $implicit: Titem;
@@ -12,7 +12,7 @@ export class TableRowDirective<Titem extends object> {
 
   static ngTemplateContextGuard<TContextItem extends object>(
     dir: TableRowDirective<TContextItem>,
-    ctx: unknown
+    ctx: unknown,
   ): ctx is TableRowTemplateContext<TContextItem> {
     return true;
   }

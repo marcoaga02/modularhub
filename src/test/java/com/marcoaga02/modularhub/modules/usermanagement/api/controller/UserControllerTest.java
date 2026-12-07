@@ -1,11 +1,13 @@
 package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 
+import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.api.exception.account.SelfDeletionException;
+import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import com.marcoaga02.modularhub.core.util.constant.PaginationHeaders;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
@@ -14,10 +16,8 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateReques
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
-import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.service.UserService;
 import com.marcoaga02.modularhub.modules.usermanagement.security.UserPermissions;
-import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -25,6 +25,9 @@
         "preferences": "Preferences",
         "security": "Security",
         "title": "My profile"
+      },
+      "role-list": {
+        "title": "Roles and permissions"
       }
     }
   },

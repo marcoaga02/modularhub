@@ -3,7 +3,12 @@ package com.marcoaga02.modularhub.core.domain.service;
 import com.marcoaga02.modularhub.core.api.dto.RoleRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
-import com.marcoaga02.modularhub.core.api.exception.role.*;
+import com.marcoaga02.modularhub.core.api.exception.role.ReservedRoleNameException;
+import com.marcoaga02.modularhub.core.api.exception.role.RoleAlreadyExistsException;
+import com.marcoaga02.modularhub.core.api.exception.role.RoleInUseException;
+import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
+import com.marcoaga02.modularhub.core.api.exception.role.SystemRoleNotEditableException;
+import com.marcoaga02.modularhub.core.api.exception.role.UnknownPermissionException;
 import com.marcoaga02.modularhub.core.api.mapper.RoleMapper;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
@@ -13,7 +18,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class RoleService {

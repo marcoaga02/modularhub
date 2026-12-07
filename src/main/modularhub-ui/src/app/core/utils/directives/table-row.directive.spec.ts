@@ -1,4 +1,4 @@
-import {TableRowDirective} from 'app/core/utils/directives/table-row.directive';
+import { TableRowDirective } from 'app/core/utils/directives/table-row.directive';
 
 describe('TableRowDirective', () => {
   it('should create an instance', () => {

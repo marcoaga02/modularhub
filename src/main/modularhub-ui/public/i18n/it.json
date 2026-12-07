@@ -25,6 +25,9 @@
         "preferences": "Preferenze",
         "security": "Sicurezza",
         "title": "Il mio profilo"
+      },
+      "role-list": {
+        "title": "Ruoli e permessi"
       }
     }
   },

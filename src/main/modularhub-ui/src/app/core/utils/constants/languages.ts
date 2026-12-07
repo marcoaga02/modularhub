@@ -1,4 +1,4 @@
-import {Language} from 'app/core/api/generated';
+import { Language } from 'app/core/api/generated';
 
 export const DEFAULT_LANGUAGE: Language = Language.En;
 
