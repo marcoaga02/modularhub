@@ -22,13 +22,5 @@ public final class UserManagementExceptionCodes {
             private User() {
             }
         }
-
-        public static final class Role {
-
-            public static final String NOT_FOUND = "exception.model.role.not-found";
-
-            private Role() {
-            }
-        }
     }
 }

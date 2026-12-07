@@ -2,7 +2,7 @@ package com.marcoaga02.modularhub.core.domain.service;
 
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.account.SelfDeletionException;
 import com.marcoaga02.modularhub.core.spi.IdentityProviderService;
 import org.junit.jupiter.api.Nested;
@@ -182,7 +182,7 @@ class IdentityServiceTest {
 
             assertThatThrownBy(() -> identityService.deleteUser(IDENTITY_ID))
                     .isInstanceOfSatisfying(SelfDeletionException.class, ex -> {
-                        assertThat(ex.getErrorCode()).isEqualTo(ExceptionCodes.Model.Account.SELF_DELETION);
+                        assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Model.Account.SELF_DELETION);
                         assertThat(ex).hasMessage("Account attempted to delete itself: " + IDENTITY_ID);
                     });
 

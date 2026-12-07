@@ -54,6 +54,38 @@ class RoleRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class FindByUuid {
+
+        @Test
+        void findByUuid_shouldReturnTheRoleWithItsPermissions() {
+            assertThat(roleRepository.findByUuid(custom.getUuid()))
+                    .hasValueSatisfying(found -> assertThat(found.getPermissions())
+                            .containsExactlyInAnyOrder("USER_MANAGEMENT", "REPORTS"));
+        }
+
+        @Test
+        void findByUuid_shouldReturnEmpty_whenUuidIsUnknown() {
+            assertThat(roleRepository.findByUuid("unknown")).isEmpty();
+        }
+    }
+
+    @Nested
+    class FindByNameIgnoreCase {
+
+        @Test
+        void findByNameIgnoreCase_shouldReturnTheRole_whenNameDiffersOnlyInCase() {
+            assertThat(roleRepository.findByNameIgnoreCase("cUSTOM"))
+                    .map(Role::getUuid)
+                    .contains(custom.getUuid());
+        }
+
+        @Test
+        void findByNameIgnoreCase_shouldReturnEmpty_whenNameIsOnlySimilar() {
+            assertThat(roleRepository.findByNameIgnoreCase("Custom role")).isEmpty();
+        }
+    }
+
+    @Nested
     class FindAllByUuidIn {
 
         @Test

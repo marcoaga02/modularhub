@@ -1,6 +1,6 @@
 package com.marcoaga02.modularhub.config;
 
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -15,13 +15,13 @@ public abstract class BaseControllerSecurityTest extends BaseControllerTest {
         mockMvc.perform(request)
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().exists("WWW-Authenticate"))
-                .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.UNAUTHORIZED))
+                .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.UNAUTHORIZED))
                 .andExpect(jsonPath("$.timestamp").exists());
     }
 
     protected void assertForbidden(MockHttpServletRequestBuilder request, String... permissions) throws Exception {
         mockMvc.perform(request.with(withPermissions(permissions)))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+                .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
     }
 }

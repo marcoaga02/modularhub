@@ -2,7 +2,8 @@ package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.api.exception.account.SelfDeletionException;
 import com.marcoaga02.modularhub.core.util.constant.PaginationHeaders;
@@ -153,7 +154,7 @@ class UserControllerTest extends BaseControllerTest {
         void createUser_shouldReturnBadRequestWithInvalidFields_whenPasswordIsMissing() throws Exception {
             perform(json(post(USERS), createRequest().password(null)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath(FIELDS).value("password"));
 
             verifyNoInteractions(userService);
@@ -181,7 +182,7 @@ class UserControllerTest extends BaseControllerTest {
         void createUser_shouldReturnBadRequestWithInvalidFields_whenLanguageIsMissing() throws Exception {
             perform(json(post(USERS), createRequest().language(null)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath(FIELDS).value("language"));
 
             verifyNoInteractions(userService);
@@ -193,7 +194,7 @@ class UserControllerTest extends BaseControllerTest {
 
             perform(post(USERS).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_REQUEST));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_REQUEST));
 
             verifyNoInteractions(userService);
         }
@@ -202,7 +203,7 @@ class UserControllerTest extends BaseControllerTest {
         void createUser_shouldReturnBadRequest_whenBodyIsMalformed() throws Exception {
             perform(post(USERS).contentType(MediaType.APPLICATION_JSON).content("{"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_REQUEST));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_REQUEST));
 
             verifyNoInteractions(userService);
         }
@@ -239,7 +240,7 @@ class UserControllerTest extends BaseControllerTest {
         void updateUser_shouldReturnBadRequestWithInvalidFields_whenRequiredFieldsAreMissing() throws Exception {
             perform(json(put(USER, USER_ID), new UserUpdateRequestDTO()))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_FIELDS));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS));
 
             verifyNoInteractions(userService);
         }
@@ -294,7 +295,29 @@ class UserControllerTest extends BaseControllerTest {
 
             perform(delete(USER, USER_ID))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Model.Account.SELF_DELETION));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Account.SELF_DELETION));
+        }
+    }
+
+    @Nested
+    class GetAssignableRoles {
+
+        @Test
+        void getAssignableRoles_shouldReturnOkWithTheRoleSummaries() throws Exception {
+            when(roleService.getAssignableRoles()).thenReturn(List.of(
+                    new RoleSummaryDTO().id("admin-id").name("SYSTEM_ADMIN").code("ADMIN").system(true),
+                    new RoleSummaryDTO().id("custom-id").name("Operators").system(false)));
+
+            perform(get(USERS + "/assignable-roles"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(2))
+                    .andExpect(jsonPath("$[0].id").value("admin-id"))
+                    .andExpect(jsonPath("$[0].system").value(true))
+                    .andExpect(jsonPath("$[1].name").value("Operators"))
+                    .andExpect(jsonPath("$[1].permissions").doesNotExist());
+
+            verify(roleService).getAssignableRoles();
+            verifyNoInteractions(userService);
         }
     }
 

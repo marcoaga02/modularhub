@@ -15,7 +15,7 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateReques
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
-import com.marcoaga02.modularhub.modules.usermanagement.api.exception.role.RoleNotFoundException;
+import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.LastAdminException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;

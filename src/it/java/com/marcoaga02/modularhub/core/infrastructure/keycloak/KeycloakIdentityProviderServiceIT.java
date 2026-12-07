@@ -3,7 +3,7 @@ package com.marcoaga02.modularhub.core.infrastructure.keycloak;
 import com.marcoaga02.modularhub.config.BaseKeycloakIT;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityConflictException;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityInvalidRequestException;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityResourceNotFoundException;
@@ -55,7 +55,7 @@ class KeycloakIdentityProviderServiceIT extends BaseKeycloakIT {
 
             assertThatThrownBy(() -> keycloakService.createUser(duplicate))
                     .isInstanceOfSatisfying(IdentityConflictException.class, ex ->
-                            assertThat(ex.getErrorCode()).isEqualTo(ExceptionCodes.IdentityProvider.CONFLICT));
+                            assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.IdentityProvider.CONFLICT));
         }
     }
 
@@ -145,7 +145,7 @@ class KeycloakIdentityProviderServiceIT extends BaseKeycloakIT {
 
             assertThatThrownBy(() -> keycloakService.updatePassword(userId, shortPassword))
                     .isInstanceOfSatisfying(IdentityInvalidRequestException.class, ex ->
-                            assertThat(ex.getErrorCode()).isEqualTo(ExceptionCodes.IdentityProvider.INVALID_REQUEST));
+                            assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.IdentityProvider.INVALID_REQUEST));
         }
 
         @Test
@@ -175,7 +175,7 @@ class KeycloakIdentityProviderServiceIT extends BaseKeycloakIT {
     private static void assertIdentityNotFound(ThrowingCallable call) {
         assertThatThrownBy(call)
                 .isInstanceOfSatisfying(IdentityResourceNotFoundException.class, ex ->
-                        assertThat(ex.getErrorCode()).isEqualTo(ExceptionCodes.IdentityProvider.NOT_FOUND));
+                        assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.IdentityProvider.NOT_FOUND));
     }
 
     private static IdentityUserCreateRequestDTO createRequest() {

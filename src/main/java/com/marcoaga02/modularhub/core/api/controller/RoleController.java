@@ -4,6 +4,7 @@ import com.marcoaga02.modularhub.core.api.dto.RoleRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
 import com.marcoaga02.modularhub.core.api.openapi.RoleApi;
 import com.marcoaga02.modularhub.core.domain.service.RoleService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,31 +23,30 @@ public class RoleController implements RoleApi {
 
     @Override
     public ResponseEntity<List<RoleResponseDTO>> getAllRoles() {
-        // TODO delegare a roleService.getAllRoles()
-        throw new UnsupportedOperationException("TODO");
+        return ResponseEntity.ok(roleService.getAllRoles());
     }
 
     @Override
     public ResponseEntity<RoleResponseDTO> getRoleByUuid(String uuid) {
-        // TODO delegare a roleService.getRoleByUuid(uuid)
-        throw new UnsupportedOperationException("TODO");
+        return ResponseEntity.ok(roleService.getRoleByUuid(uuid));
     }
 
     @Override
     public ResponseEntity<RoleResponseDTO> createRole(RoleRequestDTO roleRequestDTO) {
-        // TODO delegare a roleService.createRole, risposta 201
-        throw new UnsupportedOperationException("TODO");
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(roleService.createRole(roleRequestDTO));
     }
 
     @Override
     public ResponseEntity<RoleResponseDTO> updateRole(String uuid, RoleRequestDTO roleRequestDTO) {
-        // TODO delegare a roleService.updateRole
-        throw new UnsupportedOperationException("TODO");
+        return ResponseEntity.ok(roleService.updateRole(uuid, roleRequestDTO));
     }
 
     @Override
     public ResponseEntity<Void> deleteRoleByUuid(String uuid) {
-        // TODO delegare a roleService.deleteRole, risposta 204
-        throw new UnsupportedOperationException("TODO");
+        roleService.deleteRole(uuid);
+
+        return ResponseEntity.noContent().build();
     }
 }

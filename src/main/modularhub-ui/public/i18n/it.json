@@ -52,7 +52,12 @@
         "last-admin": "Deve restare almeno un amministratore attivo"
       },
       "role": {
-        "not-found": "Ruolo non trovato"
+        "not-found": "Ruolo non trovato",
+        "already-exists": "Esiste già un ruolo con nome {{name}}",
+        "reserved-name": "Il nome del ruolo non può iniziare con {{prefix}}, riservato ai ruoli di sistema",
+        "unknown-permission": "Permessi non validi: {{permissions}}",
+        "system-not-editable": "Il ruolo di sistema {{name}} non può essere modificato né eliminato",
+        "in-use": "Il ruolo {{name}} è assegnato ad almeno un utente: rimuovilo dagli utenti prima di eliminarlo"
       }
     },
     "validation": {

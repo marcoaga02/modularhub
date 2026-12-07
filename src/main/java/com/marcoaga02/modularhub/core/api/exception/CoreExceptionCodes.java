@@ -1,8 +1,8 @@
 package com.marcoaga02.modularhub.core.api.exception;
 
-public final class ExceptionCodes {
+public final class CoreExceptionCodes {
 
-    private ExceptionCodes() {
+    private CoreExceptionCodes() {
         /* This utility class should not be instantiated */
     }
 
@@ -63,6 +63,19 @@ public final class ExceptionCodes {
             public static final String SELF_DELETION = "exception.model.account.self-deletion";
 
             private Account() {
+            }
+        }
+
+        public static final class Role {
+
+            public static final String NOT_FOUND = "exception.model.role.not-found";
+            public static final String ALREADY_EXISTS = "exception.model.role.already-exists";
+            public static final String RESERVED_NAME = "exception.model.role.reserved-name";
+            public static final String UNKNOWN_PERMISSION = "exception.model.role.unknown-permission";
+            public static final String SYSTEM_NOT_EDITABLE = "exception.model.role.system-not-editable";
+            public static final String IN_USE = "exception.model.role.in-use";
+
+            private Role() {
             }
         }
     }

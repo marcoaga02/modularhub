@@ -57,7 +57,7 @@ describe('plugin routes', () => {
       const routes = buildRoutes([reports, users], registry);
 
       expect(routes[0]).toEqual({ path: '', redirectTo: 'reports', pathMatch: 'full' });
-      expect(routes[routes.length - 1]).toEqual({ path: '**', redirectTo: 'reports' });
+      expect(routes.at(-1)).toEqual({ path: '**', redirectTo: 'reports' });
     });
 
     it('should redirect to the fallback path when there are no plugins', () => {

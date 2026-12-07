@@ -1,8 +1,10 @@
 package com.marcoaga02.modularhub.core.domain.service;
 
 import com.marcoaga02.modularhub.core.PermissionProvider;
+import com.marcoaga02.modularhub.core.api.dto.PermissionGroupDTO;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRolePermission;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -17,6 +19,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,6 +35,7 @@ class PermissionServiceTest {
     private static final String USERS = "USER_MANAGEMENT";
     private static final String REPORTS = "REPORTS";
     private static final String AUDIT = "AUDIT";
+    private static final String ROLES = "ROLE_MANAGEMENT";
 
     @Mock
     private UserRepository userRepository;
@@ -59,6 +63,80 @@ class PermissionServiceTest {
             Set<String> available = permissionService.getAvailablePermissions();
 
             assertThatThrownBy(() -> available.add("OTHER")).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class GetPermissionCatalog {
+
+        @Test
+        void getPermissionCatalog_shouldPutTheCoreFirstThenTheOtherProvidersByNamespace() {
+            PermissionService service = new PermissionService(
+                    List.of(provider(USERS_NAMESPACE, USERS), provider(CorePermissions.NAMESPACE, ROLES),
+                            provider(AUDIT_NAMESPACE, AUDIT)),
+                    userRepository);
+
+            assertThat(service.getPermissionCatalog())
+                    .extracting(PermissionGroupDTO::getNamespace)
+                    .containsExactly(CorePermissions.NAMESPACE, AUDIT_NAMESPACE, USERS_NAMESPACE);
+        }
+
+        @Test
+        void getPermissionCatalog_shouldKeepThePermissionsOfEachProviderInTheDeclaredOrder() {
+            assertThat(permissionService.getPermissionCatalog())
+                    .filteredOn(group -> group.getNamespace().equals(USERS_NAMESPACE))
+                    .singleElement()
+                    .extracting(PermissionGroupDTO::getPermissions)
+                    .isEqualTo(List.of(USERS, REPORTS));
+        }
+
+        @Test
+        void getPermissionCatalog_shouldReturnOneGroupPerProviderEvenWhenPermissionsAreShared() {
+            assertThat(permissionService.getPermissionCatalog())
+                    .extracting(PermissionGroupDTO::getNamespace, PermissionGroupDTO::getPermissions)
+                    .containsExactly(
+                            tuple(AUDIT_NAMESPACE, List.of(AUDIT)),
+                            tuple(REPORTS_NAMESPACE, List.of(REPORTS)),
+                            tuple(USERS_NAMESPACE, List.of(USERS, REPORTS)));
+        }
+
+        @Test
+        void getPermissionCatalog_shouldReturnEmptyList_whenThereAreNoProviders() {
+            PermissionService service = new PermissionService(List.of(), userRepository);
+
+            assertThat(service.getPermissionCatalog()).isEmpty();
+        }
+    }
+
+    @Nested
+    class GetSystemRolePermissions {
+
+        @Test
+        void getSystemRolePermissions_shouldReturnTheWholeCatalog_whenRoleIsAdmin() {
+            assertThat(permissionService.getSystemRolePermissions(SecurityConstants.ADMIN_ROLE_CODE))
+                    .containsExactly(AUDIT, REPORTS, USERS);
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnTheProviderPermissionsInTheDeclaredOrder_whenCodeIsANamespace() {
+            assertThat(permissionService.getSystemRolePermissions(USERS_NAMESPACE)).containsExactly(USERS, REPORTS);
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnUnmodifiableSet_whenCodeIsANamespace() {
+            Set<String> permissions = permissionService.getSystemRolePermissions(USERS_NAMESPACE);
+
+            assertThatThrownBy(() -> permissions.add("OTHER")).isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnEmpty_whenNoProviderHasThatNamespace() {
+            assertThat(permissionService.getSystemRolePermissions("REMOVED_NAMESPACE")).isEmpty();
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnEmpty_whenCodeIsNull() {
+            assertThat(permissionService.getSystemRolePermissions(null)).isEmpty();
         }
     }
 

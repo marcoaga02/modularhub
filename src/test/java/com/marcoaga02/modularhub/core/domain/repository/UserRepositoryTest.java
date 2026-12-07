@@ -217,6 +217,42 @@ class UserRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class ExistsByRolesUuidAndDeletedOnIsNull {
+
+        private Role assigned;
+
+        private Role assignedOnlyToDeleted;
+
+        private Role unassigned;
+
+        @BeforeEach
+        void setUpAssignments() {
+            assigned = roleRepository.save(role("assigned"));
+            assignedOnlyToDeleted = roleRepository.save(role("assigned-only-to-deleted"));
+            unassigned = roleRepository.save(role("unassigned"));
+            saveWithRoles("holder", true, false, assigned);
+            saveWithRoles("deleted-holder", false, true, assignedOnlyToDeleted);
+            entityManager.flush();
+            entityManager.clear();
+        }
+
+        @Test
+        void existsByRolesUuidAndDeletedOnIsNull_shouldReturnTrue_whenAnActiveUserHasTheRoleEvenIfDisabled() {
+            assertThat(userRepository.existsByRolesUuidAndDeletedOnIsNull(assigned.getUuid())).isTrue();
+        }
+
+        @Test
+        void existsByRolesUuidAndDeletedOnIsNull_shouldReturnFalse_whenOnlyDeletedUsersHaveTheRole() {
+            assertThat(userRepository.existsByRolesUuidAndDeletedOnIsNull(assignedOnlyToDeleted.getUuid())).isFalse();
+        }
+
+        @Test
+        void existsByRolesUuidAndDeletedOnIsNull_shouldReturnFalse_whenNoUserHasTheRole() {
+            assertThat(userRepository.existsByRolesUuidAndDeletedOnIsNull(unassigned.getUuid())).isFalse();
+        }
+    }
+
+    @Nested
     class FindActiveRolePermissionsByIdentityId {
 
         @BeforeEach

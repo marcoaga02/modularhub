@@ -4,7 +4,7 @@ import com.marcoaga02.modularhub.core.api.dto.AccountDTO;
 import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesUpdateDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.domain.service.AccountService;
 import com.marcoaga02.modularhub.config.BaseControllerTest;
@@ -86,7 +86,7 @@ class AccountControllerTest extends BaseControllerTest {
         void updatePreferences_shouldReturnBadRequestWithInvalidFields_whenLanguageIsMissing() throws Exception {
             perform(updatePreferences("{}"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath("$.params." + GlobalExceptionHandler.FIELDS_PARAM).value("language"));
 
             verifyNoInteractions(accountService);
@@ -98,7 +98,7 @@ class AccountControllerTest extends BaseControllerTest {
                             {"language": "fr"}
                             """))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_REQUEST));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_REQUEST));
 
             verifyNoInteractions(accountService);
         }

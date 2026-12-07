@@ -4,18 +4,20 @@ import com.marcoaga02.modularhub.core.PermissionProvider;
 import com.marcoaga02.modularhub.core.api.dto.PermissionGroupDTO;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRolePermission;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
 public class PermissionService {
+
+    private static final Comparator<PermissionProvider> CORE_FIRST_THEN_NAMESPACE = Comparator
+            .comparing((PermissionProvider provider) -> CorePermissions.NAMESPACE.equals(provider.getNamespace()), Comparator.reverseOrder())
+            .thenComparing(PermissionProvider::getNamespace);
 
     private final List<PermissionProvider> providers;
 
@@ -33,17 +35,26 @@ public class PermissionService {
     }
 
     public List<PermissionGroupDTO> getPermissionCatalog() {
-        // TODO un PermissionGroupDTO per provider (namespace + permessi nell'ordine dichiarato), prima CORE poi i moduli
-        throw new UnsupportedOperationException("TODO");
+        return providers.stream()
+                .sorted(CORE_FIRST_THEN_NAMESPACE)
+                .map(provider -> new PermissionGroupDTO()
+                        .namespace(provider.getNamespace())
+                        .permissions(provider.getPermissions()))
+                .toList();
+    }
+
+    public Set<String> getSystemRolePermissions(String roleCode) {
+        if (SecurityConstants.ADMIN_ROLE_CODE.equals(roleCode)) {
+            return getAvailablePermissions();
+        }
+
+        return permissionsOfNamespace(roleCode)
+                .collect(Collectors.collectingAndThen(Collectors.toCollection(LinkedHashSet::new), Collections::unmodifiableSet));
     }
 
     public Set<String> getEffectivePermissions(String identityId) {
         List<UserRolePermission> grants = userRepository.findActiveRolePermissionsByIdentityId(identityId);
         Set<String> available = getAvailablePermissions();
-
-        if (grants.stream().anyMatch(grant -> SecurityConstants.ADMIN_ROLE_CODE.equals(grant.roleCode()))) {
-            return available;
-        }
 
         return grants.stream()
                 .flatMap(grant -> grantedPermissions(grant, available))
@@ -52,7 +63,7 @@ public class PermissionService {
 
     private Stream<String> grantedPermissions(UserRolePermission grant, Set<String> available) {
         if (grant.isSystemRole()) {
-            return permissionsOfNamespace(grant.roleCode());
+            return getSystemRolePermissions(grant.roleCode()).stream();
         }
 
         return Stream.ofNullable(grant.permission()).filter(available::contains);

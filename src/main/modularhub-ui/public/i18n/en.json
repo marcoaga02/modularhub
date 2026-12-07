@@ -52,7 +52,12 @@
         "last-admin": "At least one active administrator must remain"
       },
       "role": {
-        "not-found": "Role not found"
+        "not-found": "Role not found",
+        "already-exists": "A role named {{name}} already exists",
+        "reserved-name": "The role name cannot start with {{prefix}}, reserved for system roles",
+        "unknown-permission": "Unknown permissions: {{permissions}}",
+        "system-not-editable": "The system role {{name}} cannot be modified or deleted",
+        "in-use": "The role {{name}} is assigned to at least one user: remove it from the users before deleting it"
       }
     },
     "validation": {

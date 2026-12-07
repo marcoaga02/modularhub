@@ -3,7 +3,7 @@ package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.config.BaseApiIT;
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.config.PermissionAuthoritiesConverter;
 import com.marcoaga02.modularhub.core.domain.model.Language;
@@ -96,14 +96,14 @@ class UserApiIT extends BaseApiIT {
         void users_shouldReturnUnauthorized_whenTokenIsMissing() throws Exception {
             mockMvc.perform(get(USERS))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.UNAUTHORIZED));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.UNAUTHORIZED));
         }
 
         @Test
         void users_shouldReturnForbidden_whenUserManagementPermissionIsMissing() throws Exception {
             mockMvc.perform(get(USERS).with(jwtOf(admin.getIdentityId())))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
         }
 
         @Test
@@ -116,7 +116,7 @@ class UserApiIT extends BaseApiIT {
         void users_shouldReturnForbidden_whenUserHasNoRolesInDatabase() throws Exception {
             mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(mario)))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
         }
 
         @Test
@@ -133,7 +133,7 @@ class UserApiIT extends BaseApiIT {
 
             mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(coreManager)))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
         }
 
         private User userWithSystemRole(String key, String code) {
@@ -250,7 +250,7 @@ class UserApiIT extends BaseApiIT {
         void createUser_shouldReturnBadRequestWithInvalidFields_whenBodyIsInvalid() throws Exception {
             mockMvc.perform(json(post(USERS), createRequest().password(null).email("not-an-email")))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath("$.params." + GlobalExceptionHandler.FIELDS_PARAM,
                             containsInAnyOrder("password", "email")));
 
@@ -311,7 +311,7 @@ class UserApiIT extends BaseApiIT {
 
             mockMvc.perform(json(put(USER, mario.getUuid()), request))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.Role.NOT_FOUND));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.NOT_FOUND));
         }
     }
 
@@ -336,7 +336,7 @@ class UserApiIT extends BaseApiIT {
 
             mockMvc.perform(delete(USER, admin.getUuid()).with(asAdmin()))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Model.Account.SELF_DELETION));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Account.SELF_DELETION));
 
             assertThat(userRepository.findByUuidAndDeletedOnIsNull(admin.getUuid())).isPresent();
             verify(identityProvider, never()).deleteUser(anyString());

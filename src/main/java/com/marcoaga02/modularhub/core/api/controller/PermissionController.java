@@ -21,7 +21,6 @@ public class PermissionController implements PermissionApi {
 
     @Override
     public ResponseEntity<List<PermissionGroupDTO>> getPermissionCatalog() {
-        // TODO delegare a permissionService.getPermissionCatalog()
-        throw new UnsupportedOperationException("TODO");
+        return ResponseEntity.ok(permissionService.getPermissionCatalog());
     }
 }

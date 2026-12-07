@@ -2,6 +2,7 @@ package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseControllerSecurityTest;
 import com.marcoaga02.modularhub.core.domain.service.RoleService;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.service.UserService;
 import com.marcoaga02.modularhub.modules.usermanagement.security.UserPermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
@@ -202,6 +203,33 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
             assertUnauthorized(request());
 
             verifyNoInteractions(userService);
+        }
+    }
+
+    @Nested
+    class GetAssignableRoles {
+
+        private MockHttpServletRequestBuilder request() {
+            return get("/users/assignable-roles");
+        }
+
+        @Test
+        void getAssignableRoles_shouldReturnOk_whenUserHasUserManagementPermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_MANAGEMENT).andExpect(status().isOk());
+        }
+
+        @Test
+        void getAssignableRoles_shouldReturnForbidden_whenUserHasOnlyRoleManagementPermission() throws Exception {
+            assertForbidden(request(), CorePermissions.ROLE_MANAGEMENT);
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void getAssignableRoles_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(roleService);
         }
     }
 

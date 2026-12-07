@@ -15,4 +15,7 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
 
     List<Role> findAllByUuidIn(Collection<String> uuids);
 
+    Optional<Role> findByUuid(String uuid);
+
+    Optional<Role> findByNameIgnoreCase(String name);
 }
