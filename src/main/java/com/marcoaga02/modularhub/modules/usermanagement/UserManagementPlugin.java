@@ -11,7 +11,7 @@ public class UserManagementPlugin implements ModulePlugin {
 
     @Override
     public String getNamespace() {
-        return "user-management";
+        return UserManagementPermissions.NAMESPACE;
     }
 
     @Override

@@ -10,4 +10,6 @@ public final class SecurityConstants {
 
     public static final String ADMIN_ROLE_CODE = "ADMIN";
 
+    public static final String SYSTEM_ROLE_NAME_PREFIX = "SYSTEM_";
+
 }

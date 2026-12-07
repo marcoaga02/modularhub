@@ -227,6 +227,7 @@
     }
   },
   "permissions": {
+    "ROLE_MANAGEMENT": "Role and permission management",
     "USER_MANAGEMENT": "User and role management"
   }
 }

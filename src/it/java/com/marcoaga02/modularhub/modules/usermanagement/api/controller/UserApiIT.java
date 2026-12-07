@@ -11,6 +11,7 @@ import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import com.marcoaga02.modularhub.core.util.constant.PaginationHeaders;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
@@ -115,6 +116,29 @@ class UserApiIT extends BaseApiIT {
             mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(mario)))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+        }
+
+        @Test
+        void users_shouldReturnOk_whenPermissionComesFromTheUserManagementSystemRole() throws Exception {
+            User manager = userWithSystemRole("manager", UserManagementPermissions.NAMESPACE);
+
+            mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(manager)))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        void users_shouldReturnForbidden_whenUserHasOnlyTheSystemRoleOfAnotherProvider() throws Exception {
+            User coreManager = userWithSystemRole("core-manager", CorePermissions.NAMESPACE);
+
+            mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(coreManager)))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+        }
+
+        private User userWithSystemRole(String key, String code) {
+            User user = user(key, Language.IT);
+            user.getRoles().add(roleRepository.findByCode(code).orElseThrow());
+            return userRepository.save(user);
         }
 
         private RequestPostProcessor withPermissionsFromDatabase(User user) {

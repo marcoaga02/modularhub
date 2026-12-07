@@ -19,7 +19,7 @@ class RoleMapperTest {
 
         assertThat(mapper.toSummary(role))
                 .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getName, RoleSummaryDTO::getSystem)
-                .containsExactly(role.getUuid(), SecurityConstants.ADMIN_ROLE_CODE, true);
+                .containsExactly(role.getUuid(), SecurityConstants.SYSTEM_ROLE_NAME_PREFIX + SecurityConstants.ADMIN_ROLE_CODE, true);
     }
 
     @Test

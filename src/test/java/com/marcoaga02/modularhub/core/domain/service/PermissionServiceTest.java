@@ -26,6 +26,9 @@ import static org.mockito.Mockito.withSettings;
 class PermissionServiceTest {
 
     private static final String IDENTITY_ID = "identity-id";
+    private static final String USERS_NAMESPACE = "USERS_NAMESPACE";
+    private static final String REPORTS_NAMESPACE = "REPORTS_NAMESPACE";
+    private static final String AUDIT_NAMESPACE = "AUDIT_NAMESPACE";
     private static final String USERS = "USER_MANAGEMENT";
     private static final String REPORTS = "REPORTS";
     private static final String AUDIT = "AUDIT";
@@ -38,7 +41,9 @@ class PermissionServiceTest {
     @BeforeEach
     void setUp() {
         permissionService = new PermissionService(
-                List.of(provider(USERS, REPORTS), provider(REPORTS), provider(AUDIT)), userRepository);
+                List.of(provider(USERS_NAMESPACE, USERS, REPORTS), provider(REPORTS_NAMESPACE, REPORTS),
+                        provider(AUDIT_NAMESPACE, AUDIT)),
+                userRepository);
     }
 
     @Nested
@@ -86,11 +91,43 @@ class PermissionServiceTest {
         }
 
         @Test
-        void getEffectivePermissions_shouldReturnEveryAvailablePermission_whenUserHasASystemRole() {
+        void getEffectivePermissions_shouldReturnEveryAvailablePermission_whenUserHasTheAdminRole() {
             when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
-                    .thenReturn(List.of(custom(USERS), new UserRolePermission(SecurityConstants.ADMIN_ROLE_CODE, null)));
+                    .thenReturn(List.of(custom(USERS), system(SecurityConstants.ADMIN_ROLE_CODE)));
 
             assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(AUDIT, REPORTS, USERS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldReturnOnlyTheProviderPermissions_whenUserHasTheSystemRoleOfAProvider() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(system(USERS_NAMESPACE)));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(REPORTS, USERS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldMergeSystemAndCustomRoles_whenUserHasBoth() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(system(REPORTS_NAMESPACE), custom(AUDIT)));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(AUDIT, REPORTS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldIgnoreStoredPermissionsOfASystemRole() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(new UserRolePermission(REPORTS_NAMESPACE, AUDIT)));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(REPORTS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldGrantNothing_whenSystemRoleHasNoMatchingProvider() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(system("REMOVED_NAMESPACE")));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).isEmpty();
         }
 
         @Test
@@ -102,7 +139,7 @@ class PermissionServiceTest {
 
         @Test
         void getEffectivePermissions_shouldReturnUnmodifiableSet() {
-            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID)).thenReturn(List.of(custom(USERS)));
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID)).thenReturn(List.of(system(USERS_NAMESPACE)));
 
             Set<String> permissions = permissionService.getEffectivePermissions(IDENTITY_ID);
 
@@ -112,10 +149,15 @@ class PermissionServiceTest {
         private static UserRolePermission custom(String permission) {
             return new UserRolePermission(null, permission);
         }
+
+        private static UserRolePermission system(String code) {
+            return new UserRolePermission(code, null);
+        }
     }
 
-    private static PermissionProvider provider(String... permissions) {
+    private static PermissionProvider provider(String namespace, String... permissions) {
         PermissionProvider provider = mock(PermissionProvider.class, withSettings().strictness(Strictness.LENIENT));
+        when(provider.getNamespace()).thenReturn(namespace);
         when(provider.getPermissions()).thenReturn(List.of(permissions));
         return provider;
     }

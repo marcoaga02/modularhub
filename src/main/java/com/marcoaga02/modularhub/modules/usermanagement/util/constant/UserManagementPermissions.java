@@ -6,5 +6,7 @@ public final class UserManagementPermissions {
         /* This utility class should not be instantiated */
     }
 
+    public static final String NAMESPACE = "USER_MANAGEMENT";
+
     public static final String USER_MANAGEMENT = "USER_MANAGEMENT";
 }

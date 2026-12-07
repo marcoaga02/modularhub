@@ -42,9 +42,13 @@ public final class UserFixtures {
     }
 
     public static Role adminRole() {
+        return systemRole(SecurityConstants.ADMIN_ROLE_CODE);
+    }
+
+    public static Role systemRole(String code) {
         Role role = new Role();
-        role.setCode(SecurityConstants.ADMIN_ROLE_CODE);
-        role.setName(SecurityConstants.ADMIN_ROLE_CODE);
+        role.setCode(code);
+        role.setName(SecurityConstants.SYSTEM_ROLE_NAME_PREFIX + code);
         return role;
     }
 }

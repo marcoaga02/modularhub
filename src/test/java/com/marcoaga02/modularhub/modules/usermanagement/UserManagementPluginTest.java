@@ -11,7 +11,7 @@ class UserManagementPluginTest {
 
     @Test
     void getNamespace_shouldReturnTheModuleNamespace() {
-        assertThat(plugin.getNamespace()).isEqualTo("user-management");
+        assertThat(plugin.getNamespace()).isEqualTo("USER_MANAGEMENT");
     }
 
     @Test

@@ -227,6 +227,7 @@
     }
   },
   "permissions": {
+    "ROLE_MANAGEMENT": "Gestione ruoli e permessi",
     "USER_MANAGEMENT": "Gestione utenti e ruoli"
   }
 }
