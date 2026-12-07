@@ -10,6 +10,11 @@ import java.util.List;
 public class UserManagementPlugin implements ModulePlugin {
 
     @Override
+    public String getNamespace() {
+        return "user-management";
+    }
+
+    @Override
     public String getPath() {
         return "user-management";
     }

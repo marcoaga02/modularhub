@@ -10,6 +10,11 @@ class UserManagementPluginTest {
     private final UserManagementPlugin plugin = new UserManagementPlugin();
 
     @Test
+    void getNamespace_shouldReturnTheModuleNamespace() {
+        assertThat(plugin.getNamespace()).isEqualTo("user-management");
+    }
+
+    @Test
     void getPath_shouldReturnTheFrontendRoutePath() {
         assertThat(plugin.getPath()).isEqualTo("user-management");
     }

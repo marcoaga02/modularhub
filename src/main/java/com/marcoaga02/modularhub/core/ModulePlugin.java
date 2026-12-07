@@ -1,8 +1,6 @@
 package com.marcoaga02.modularhub.core;
 
-import java.util.List;
-
-public interface ModulePlugin {
+public interface ModulePlugin extends PermissionProvider {
 
     String getPath();
 
@@ -11,7 +9,5 @@ public interface ModulePlugin {
     String getDescription();
 
     String getIcon();
-
-    List<String> getPermissions();
 
 }

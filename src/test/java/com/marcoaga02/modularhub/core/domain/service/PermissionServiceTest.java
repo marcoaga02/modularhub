@@ -1,6 +1,6 @@
 package com.marcoaga02.modularhub.core.domain.service;
 
-import com.marcoaga02.modularhub.core.ModulePlugin;
+import com.marcoaga02.modularhub.core.PermissionProvider;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRolePermission;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
@@ -38,14 +38,14 @@ class PermissionServiceTest {
     @BeforeEach
     void setUp() {
         permissionService = new PermissionService(
-                List.of(plugin(USERS, REPORTS), plugin(REPORTS), plugin(AUDIT)), userRepository);
+                List.of(provider(USERS, REPORTS), provider(REPORTS), provider(AUDIT)), userRepository);
     }
 
     @Nested
     class GetAvailablePermissions {
 
         @Test
-        void getAvailablePermissions_shouldReturnSortedDistinctPermissionsOfAllPlugins() {
+        void getAvailablePermissions_shouldReturnSortedDistinctPermissionsOfAllProviders() {
             assertThat(permissionService.getAvailablePermissions()).containsExactly(AUDIT, REPORTS, USERS);
         }
 
@@ -70,7 +70,7 @@ class PermissionServiceTest {
         }
 
         @Test
-        void getEffectivePermissions_shouldDropPermissionsNoLongerDeclaredByPlugins() {
+        void getEffectivePermissions_shouldDropPermissionsNoLongerDeclaredByProviders() {
             when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
                     .thenReturn(List.of(custom(USERS), custom("REMOVED_MODULE")));
 
@@ -114,9 +114,9 @@ class PermissionServiceTest {
         }
     }
 
-    private static ModulePlugin plugin(String... permissions) {
-        ModulePlugin plugin = mock(ModulePlugin.class, withSettings().strictness(Strictness.LENIENT));
-        when(plugin.getPermissions()).thenReturn(List.of(permissions));
-        return plugin;
+    private static PermissionProvider provider(String... permissions) {
+        PermissionProvider provider = mock(PermissionProvider.class, withSettings().strictness(Strictness.LENIENT));
+        when(provider.getPermissions()).thenReturn(List.of(permissions));
+        return provider;
     }
 }

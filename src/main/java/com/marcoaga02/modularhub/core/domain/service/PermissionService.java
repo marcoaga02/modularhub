@@ -1,6 +1,6 @@
 package com.marcoaga02.modularhub.core.domain.service;
 
-import com.marcoaga02.modularhub.core.ModulePlugin;
+import com.marcoaga02.modularhub.core.PermissionProvider;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRolePermission;
 import org.springframework.stereotype.Service;
@@ -15,18 +15,18 @@ import java.util.stream.Collectors;
 @Service
 public class PermissionService {
 
-    private final List<ModulePlugin> plugins;
+    private final List<PermissionProvider> providers;
 
     private final UserRepository userRepository;
 
-    public PermissionService(List<ModulePlugin> plugins, UserRepository userRepository) {
-        this.plugins = plugins;
+    public PermissionService(List<PermissionProvider> providers, UserRepository userRepository) {
+        this.providers = providers;
         this.userRepository = userRepository;
     }
 
     public Set<String> getAvailablePermissions() {
-        return plugins.stream()
-                .flatMap(plugin -> plugin.getPermissions().stream())
+        return providers.stream()
+                .flatMap(provider -> provider.getPermissions().stream())
                 .collect(Collectors.collectingAndThen(Collectors.toCollection(TreeSet::new), Collections::unmodifiableSet));
     }
 
