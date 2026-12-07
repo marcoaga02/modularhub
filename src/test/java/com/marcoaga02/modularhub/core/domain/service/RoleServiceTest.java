@@ -1,9 +1,9 @@
-package com.marcoaga02.modularhub.modules.usermanagement.domain.service;
+package com.marcoaga02.modularhub.core.domain.service;
 
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
-import com.marcoaga02.modularhub.modules.usermanagement.api.dto.RoleSummaryDTO;
-import com.marcoaga02.modularhub.modules.usermanagement.api.mapper.RoleMapper;
+import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.mapper.RoleMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,14 +31,14 @@ class RoleServiceTest {
     private RoleService roleService;
 
     @Test
-    void getAllRoles_shouldReturnSystemRolesFirstThenCustomRolesByNameIgnoringCase() {
+    void getAssignableRoles_shouldReturnSystemRolesFirstThenCustomRolesByNameIgnoringCase() {
         Role zeta = role("zeta");
         Role admin = adminRole();
         Role alpha = role("Alpha");
         when(roleRepository.findAll()).thenReturn(List.of(zeta, admin, alpha));
         mockToSummary(zeta, admin, alpha);
 
-        assertThat(roleService.getAllRoles())
+        assertThat(roleService.getAssignableRoles())
                 .extracting(RoleSummaryDTO::getName)
                 .containsExactly(admin.getName(), "Alpha", "zeta");
         verify(roleRepository).findAll();
@@ -48,10 +48,10 @@ class RoleServiceTest {
     }
 
     @Test
-    void getAllRoles_shouldReturnEmptyList_whenNoRoleExists() {
+    void getAssignableRoles_shouldReturnEmptyList_whenNoRoleExists() {
         when(roleRepository.findAll()).thenReturn(List.of());
 
-        assertThat(roleService.getAllRoles()).isEmpty();
+        assertThat(roleService.getAssignableRoles()).isEmpty();
         verify(roleRepository).findAll();
     }
 

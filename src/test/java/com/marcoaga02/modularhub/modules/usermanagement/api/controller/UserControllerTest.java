@@ -13,6 +13,7 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateReques
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
+import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.service.UserService;
 import com.marcoaga02.modularhub.modules.usermanagement.security.UserPermissions;
 import com.marcoaga02.modularhub.config.BaseControllerTest;
@@ -66,6 +67,9 @@ class UserControllerTest extends BaseControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private RoleService roleService;
 
     @Nested
     class GetAllUsers {

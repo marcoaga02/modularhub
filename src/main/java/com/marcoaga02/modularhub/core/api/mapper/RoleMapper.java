@@ -1,7 +1,7 @@
-package com.marcoaga02.modularhub.modules.usermanagement.api.mapper;
+package com.marcoaga02.modularhub.core.api.mapper;
 
 import com.marcoaga02.modularhub.core.domain.model.Role;
-import com.marcoaga02.modularhub.modules.usermanagement.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

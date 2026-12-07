@@ -1,6 +1,7 @@
 package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseControllerSecurityTest;
+import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.service.UserService;
 import com.marcoaga02.modularhub.modules.usermanagement.security.UserPermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
@@ -59,6 +60,9 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private RoleService roleService;
 
     @Nested
     class GetAllUsers {

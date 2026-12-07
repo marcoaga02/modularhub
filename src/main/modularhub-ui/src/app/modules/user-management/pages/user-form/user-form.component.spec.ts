@@ -3,10 +3,9 @@ import { of, Subject, throwError } from 'rxjs';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { UserFormComponent } from 'app/modules/user-management/pages/user-form/user-form.component';
-import { RoleService } from 'app/modules/user-management/api/services/role.service';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
-import { RoleSummary, UserResponse } from 'app/modules/user-management/api/generated';
-import { Gender, Language } from 'app/core/api/generated';
+import { UserResponse } from 'app/modules/user-management/api/generated';
+import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
@@ -49,6 +48,7 @@ describe('UserFormComponent', () => {
   let ref: DynamicDialogRef;
   let closedWith: unknown[];
   let userService: {
+    getAssignableRoles: ReturnType<typeof vi.fn>;
     getUserById: ReturnType<typeof vi.fn>;
     createUser: ReturnType<typeof vi.fn>;
     updateUser: ReturnType<typeof vi.fn>;
@@ -61,6 +61,7 @@ describe('UserFormComponent', () => {
     closedWith = [];
     ref.onClose.subscribe((result) => closedWith.push(result));
     userService = {
+      getAssignableRoles: vi.fn().mockReturnValue(of([adminRole, role, otherRole])),
       getUserById: vi.fn().mockReturnValue(of(user)),
       createUser: vi.fn().mockReturnValue(of(user)),
       updateUser: vi.fn().mockReturnValue(of(user)),
@@ -77,7 +78,6 @@ describe('UserFormComponent', () => {
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: DynamicDialogConfig, useValue: { data: { userId } } },
         { provide: DynamicDialogRef, useValue: ref },
-        { provide: RoleService, useValue: { getRoles: () => of([adminRole, role, otherRole]) } },
         { provide: UserService, useValue: userService },
         { provide: PasswordResetService, useValue: passwordReset },
       ],

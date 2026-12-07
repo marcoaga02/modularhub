@@ -7,9 +7,9 @@ import localeIt from '@angular/common/locales/it';
 import { UserDetailComponent } from 'app/modules/user-management/pages/user-detail/user-detail.component';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
-import { RoleSummary, UserResponse } from 'app/modules/user-management/api/generated';
+import { UserResponse } from 'app/modules/user-management/api/generated';
 import { AccountService } from 'app/core/api/services/account.service';
-import { Account, Gender, Language } from 'app/core/api/generated';
+import { Account, Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 

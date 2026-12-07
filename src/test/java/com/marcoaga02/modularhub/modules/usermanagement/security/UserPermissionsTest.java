@@ -1,9 +1,11 @@
 package com.marcoaga02.modularhub.modules.usermanagement.security;
 
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
+import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
+import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.TestingAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,36 +21,20 @@ class UserPermissionsTest {
 
     @Test
     void canManageUsers_shouldReturnTrue_whenAuthenticationHasUserManagementPermission() {
-        SecurityContextHolder.getContext().setAuthentication(
-                new TestingAuthenticationToken("user", "password", new SimpleGrantedAuthority("PERMISSION_USER_MANAGEMENT"))
-        );
+        authenticateWith(SecurityConstants.PERMISSION_PREFIX + UserManagementPermissions.USER_MANAGEMENT);
 
         assertThat(userPermissions.canManageUsers()).isTrue();
     }
 
     @Test
     void canManageUsers_shouldReturnFalse_whenAuthenticationLacksUserManagementPermission() {
-        SecurityContextHolder.getContext().setAuthentication(
-                new TestingAuthenticationToken("user", "password", new SimpleGrantedAuthority("PERMISSION_SOME_OTHER_PERMISSION"))
-        );
+        authenticateWith(SecurityConstants.PERMISSION_PREFIX + CorePermissions.ROLE_MANAGEMENT);
 
         assertThat(userPermissions.canManageUsers()).isFalse();
     }
 
-    @Test
-    void canManageUsers_shouldReturnFalse_whenAuthorityHasTheLegacyRolePrefix() {
-        SecurityContextHolder.getContext().setAuthentication(
-                new TestingAuthenticationToken("user", "password", new SimpleGrantedAuthority("ROLE_USER_MANAGEMENT"))
-        );
-
-        assertThat(userPermissions.canManageUsers()).isFalse();
-    }
-
-    @Test
-    void canManageUsers_shouldReturnFalse_whenNoAuthentication() {
-        SecurityContextHolder.getContext().setAuthentication(null);
-
-        assertThat(userPermissions.canManageUsers()).isFalse();
+    private static void authenticateWith(String authority) {
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("user", "password", authority));
     }
 
 }

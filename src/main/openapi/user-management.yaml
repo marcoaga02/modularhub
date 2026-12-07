@@ -8,7 +8,6 @@ security:
   - bearerAuth: [ ]
 tags:
   - name: User
-  - name: Role
 paths:
   /users:
     get:
@@ -173,20 +172,20 @@ paths:
           $ref: 'common.yaml#/components/responses/InternalServerError'
         '503':
           $ref: 'common.yaml#/components/responses/ServiceUnavailable'
-  /roles:
+  /users/assignable-roles:
     get:
       tags:
-        - Role
-      operationId: getAllRoles
+        - User
+      operationId: getAssignableRoles
       responses:
         '200':
-          description: Roles of the catalog, system roles first
+          description: Roles that can be assigned to a user, system roles first
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/RoleSummary'
+                  $ref: 'core.yaml#/components/schemas/RoleSummary'
         '401':
           $ref: 'common.yaml#/components/responses/Unauthorized'
         '403':
@@ -340,21 +339,6 @@ components:
           type: array
           uniqueItems: true
           items:
-            $ref: '#/components/schemas/RoleSummary'
+            $ref: 'core.yaml#/components/schemas/RoleSummary'
         audit:
           $ref: 'core.yaml#/components/schemas/Audit'
-    RoleSummary:
-      type: object
-      required:
-        - id
-        - name
-        - system
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        system:
-          type: boolean
-          description: System roles (ADMIN) always grant every permission

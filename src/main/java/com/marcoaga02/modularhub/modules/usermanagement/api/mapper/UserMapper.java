@@ -1,5 +1,6 @@
 package com.marcoaga02.modularhub.modules.usermanagement.api.mapper;
 
+import com.marcoaga02.modularhub.core.api.mapper.RoleMapper;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;

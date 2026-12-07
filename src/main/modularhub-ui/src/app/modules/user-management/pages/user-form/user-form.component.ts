@@ -23,20 +23,18 @@ import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { Gender, Language } from 'app/core/api/generated';
+import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
 import {
-  RoleSummary,
   UserCreateRequest,
   UserResponse,
   UserUpdateRequest,
 } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
-import { RoleService } from 'app/modules/user-management/api/services/role.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
 
 export type UserFormConfig = { userId?: UUID };
@@ -82,7 +80,6 @@ export class UserFormComponent {
   private readonly ref = inject(DynamicDialogRef);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly userService = inject(UserService);
-  private readonly roleService = inject(RoleService);
   private readonly passwordReset = inject(PasswordResetService);
 
   protected readonly userForm = this.formBuilder.nonNullable.group(
@@ -142,8 +139,8 @@ export class UserFormComponent {
   ];
 
   constructor() {
-    this.roleService
-      .getRoles()
+    this.userService
+      .getAssignableRoles()
       .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
       .subscribe({
         next: (roles) => {

@@ -9,6 +9,8 @@ security:
 tags:
   - name: Account
   - name: Plugin
+  - name: Permission
+  - name: Role
 paths:
   /account:
     get:
@@ -68,10 +70,153 @@ paths:
           $ref: 'common.yaml#/components/responses/Unauthorized'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
+  /permissions:
+    get:
+      tags:
+        - Permission
+      operationId: getPermissionCatalog
+      responses:
+        '200':
+          description: Permissions declared by every permission provider, core first, in the declared order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PermissionGroup'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /roles:
+    get:
+      tags:
+        - Role
+      operationId: getAllRoles
+      responses:
+        '200':
+          description: Roles of the catalog, system roles first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleResponse'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Role
+      operationId: createRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleRequest'
+      responses:
+        '201':
+          description: Created custom role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: 'common.yaml#/components/responses/Conflict'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /roles/{uuid}:
+    parameters:
+      - $ref: '#/components/parameters/RoleUuid'
+    get:
+      tags:
+        - Role
+      operationId: getRoleByUuid
+      responses:
+        '200':
+          description: Role with its permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+    put:
+      tags:
+        - Role
+      operationId: updateRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleRequest'
+      responses:
+        '200':
+          description: Updated custom role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: 'common.yaml#/components/responses/Conflict'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Role
+      operationId: deleteRoleByUuid
+      responses:
+        '204':
+          description: Custom role deleted
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: 'common.yaml#/components/responses/Conflict'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
 components:
   securitySchemes:
     bearerAuth:
       $ref: 'common.yaml#/components/securitySchemes/bearerAuth'
+  parameters:
+    RoleUuid:
+      name: uuid
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   schemas:
     Error:
       $ref: 'common.yaml#/components/schemas/Error'
@@ -168,3 +313,82 @@ components:
       properties:
         language:
           $ref: '#/components/schemas/Language'
+    PermissionGroup:
+      type: object
+      required:
+        - namespace
+        - permissions
+      properties:
+        namespace:
+          type: string
+          description: Namespace of the permission provider, i18n key permissions.providers.<namespace>
+          example: USER_MANAGEMENT
+        permissions:
+          type: array
+          description: Permissions in the order declared by the provider, i18n key permissions.<permission>
+          items:
+            type: string
+    RoleSummary:
+      type: object
+      required:
+        - id
+        - name
+        - system
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+          description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
+        system:
+          type: boolean
+    RoleResponse:
+      type: object
+      required:
+        - id
+        - name
+        - system
+        - permissions
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+          description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
+        description:
+          type: string
+        system:
+          type: boolean
+          description: System roles cannot be modified or deleted
+        permissions:
+          type: array
+          uniqueItems: true
+          description: Stored permissions for custom roles, permissions computed from the providers for system roles
+          items:
+            type: string
+    RoleRequest:
+      type: object
+      required:
+        - name
+        - permissions
+      properties:
+        name:
+          type: string
+          maxLength: 60
+          description: Must not start with the system role prefix SYSTEM_ (case insensitive)
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+        description:
+          type: string
+          maxLength: 500
+        permissions:
+          type: array
+          uniqueItems: true
+          description: Permissions of the catalog returned by getPermissionCatalog
+          items:
+            type: string

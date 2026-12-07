@@ -11,7 +11,7 @@ import {
   UserSortField,
   UserUpdateRequest
 } from 'app/modules/user-management/api/generated';
-import {Gender, Language} from 'app/core/api/generated';
+import {Gender, Language, RoleSummary} from 'app/core/api/generated';
 import {UserCriteria} from 'app/modules/user-management/api/user-criteria';
 import {UUID} from 'app/core/api/models/uuid';
 import {HttpHeader} from 'app/core/api/http-header';
@@ -127,5 +127,16 @@ describe('UserService', () => {
     request.flush(null);
 
     await result;
+  });
+
+  it('should get the assignable roles', async () => {
+    const roles: RoleSummary[] = [{ id: 'role-id' as UUID, name: 'Operators', system: false }];
+    const result = firstValueFrom(service.getAssignableRoles());
+
+    const request = httpTesting.expectOne(`${apiUrl}/users/assignable-roles`);
+    expect(request.request.method).toBe('GET');
+    request.flush(roles);
+
+    expect(await result).toEqual(roles);
   });
 });

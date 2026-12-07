@@ -2,12 +2,13 @@ package com.marcoaga02.modularhub.modules.usermanagement.api.mapper;
 
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
+import com.marcoaga02.modularhub.core.api.mapper.RoleMapperImpl;
 import com.marcoaga02.modularhub.core.domain.model.AccountPreferences;
 import com.marcoaga02.modularhub.core.domain.model.Gender;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
-import com.marcoaga02.modularhub.modules.usermanagement.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;

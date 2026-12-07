@@ -1,6 +1,7 @@
 package com.marcoaga02.modularhub.core.domain.service;
 
 import com.marcoaga02.modularhub.core.PermissionProvider;
+import com.marcoaga02.modularhub.core.api.dto.PermissionGroupDTO;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRolePermission;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
@@ -29,6 +30,11 @@ public class PermissionService {
         return providers.stream()
                 .flatMap(provider -> provider.getPermissions().stream())
                 .collect(Collectors.collectingAndThen(Collectors.toCollection(TreeSet::new), Collections::unmodifiableSet));
+    }
+
+    public List<PermissionGroupDTO> getPermissionCatalog() {
+        // TODO un PermissionGroupDTO per provider (namespace + permessi nell'ordine dichiarato), prima CORE poi i moduli
+        throw new UnsupportedOperationException("TODO");
     }
 
     public Set<String> getEffectivePermissions(String identityId) {

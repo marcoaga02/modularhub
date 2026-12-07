@@ -31,6 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.Set;
 
+import static com.marcoaga02.modularhub.fixture.UserFixtures.role;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -145,6 +146,31 @@ class UserApiIT extends BaseApiIT {
             return SecurityMockMvcRequestPostProcessors.jwt()
                     .jwt(jwt -> jwt.subject(user.getIdentityId()))
                     .authorities(permissionAuthoritiesConverter);
+        }
+    }
+
+    @Nested
+    class GetAssignableRoles {
+
+        @AfterEach
+        void cleanUpRoles() {
+            roleRepository.deleteAll(roleRepository.findAll().stream().filter(r -> !r.isSystem()).toList());
+        }
+
+        @Test
+        void getAssignableRoles_shouldListTheSystemRolesFirstThenTheCustomRoles() throws Exception {
+            roleRepository.save(role("custom", UserManagementPermissions.USER_MANAGEMENT));
+
+            mockMvc.perform(get("/users/assignable-roles").with(asAdmin()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(4))
+                    .andExpect(jsonPath("$[*].name", contains(systemName(SecurityConstants.ADMIN_ROLE_CODE),
+                            systemName(CorePermissions.NAMESPACE), systemName(UserManagementPermissions.NAMESPACE), "custom")))
+                    .andExpect(jsonPath("$[*].system", contains(true, true, true, false)));
+        }
+
+        private static String systemName(String code) {
+            return SecurityConstants.SYSTEM_ROLE_NAME_PREFIX + code;
         }
     }
 

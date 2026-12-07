@@ -1,5 +1,7 @@
 package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 
+import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import com.marcoaga02.modularhub.core.util.PageResponseEntity;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
@@ -22,8 +24,11 @@ public class UserController implements UserApi {
 
     private final UserService userService;
 
-    public UserController(UserService userService) {
+    private final RoleService roleService;
+
+    public UserController(UserService userService, RoleService roleService) {
         this.userService = userService;
+        this.roleService = roleService;
     }
 
     @Override
@@ -61,6 +66,11 @@ public class UserController implements UserApi {
         userService.resetPassword(uuid);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<List<RoleSummaryDTO>> getAssignableRoles() {
+        return ResponseEntity.ok(roleService.getAssignableRoles());
     }
 
 }

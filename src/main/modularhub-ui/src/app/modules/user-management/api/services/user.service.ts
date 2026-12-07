@@ -42,4 +42,8 @@ export class UserService {
   resetPassword(id: UUID) {
     return this.userApi.resetPassword(id);
   }
+
+  getAssignableRoles() {
+    return this.userApi.getAssignableRoles();
+  }
 }
