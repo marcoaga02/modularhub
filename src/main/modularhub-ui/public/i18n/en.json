@@ -9,7 +9,8 @@
       },
       "sidebar": {
         "collapse": "Collapse",
-        "expand": "Expand"
+        "expand": "Expand",
+        "settings": "Settings"
       }
     },
     "pages": {

@@ -7,7 +7,6 @@ import { Toolbar } from 'primeng/toolbar';
 import { Avatar, AvatarPassThroughOptions } from 'primeng/avatar';
 import { Popover, PopoverPassThroughOptions } from 'primeng/popover';
 import { DialogService } from 'primeng/dynamicdialog';
-import { PluginService } from 'app/core/api/services/plugin.service';
 import { AccountService } from 'app/core/api/services/account.service';
 import { AuthService } from 'app/core/auth/auth.service';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
@@ -34,19 +33,13 @@ export class TopbarComponent {
     content: { class: 'p-0' },
   };
 
-  private readonly plugins = inject(PluginService).plugins;
-  private readonly url = toSignal(
+  protected readonly pageTitle = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects),
+      map(() => this.activeTitle()),
     ),
-    { initialValue: this.router.url },
+    { initialValue: this.activeTitle() },
   );
-
-  protected readonly currentPlugin = computed(() => {
-    const path = this.url().split('/')[1].split('?')[0];
-    return this.plugins().find((p) => p.path === path);
-  });
 
   protected readonly account = this.accountService.account;
   protected readonly initials = computed(() => {
@@ -57,6 +50,15 @@ export class TopbarComponent {
     const account = this.account();
     return account ? getFullName(account.firstName, account.lastName) : '';
   });
+
+  private activeTitle(): string | undefined {
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild) {
+      route = route.firstChild;
+    }
+
+    return route.data['title'];
+  }
 
   protected logout() {
     this.authService.logout();

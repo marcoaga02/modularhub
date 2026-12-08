@@ -1,7 +1,7 @@
 <p-toolbar class="h-14 shrink-0 border-x-0 border-t-0">
   <ng-template #start>
-    @if (currentPlugin(); as plugin) {
-      <span class="truncate font-semibold text-muted">{{ plugin.description | translate }}</span>
+    @if (pageTitle(); as title) {
+      <span class="truncate font-semibold text-muted">{{ title | translate }}</span>
     }
   </ng-template>
   <ng-template #end>

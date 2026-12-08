@@ -4,10 +4,9 @@ import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { DialogService } from 'primeng/dynamicdialog';
 import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
-import { PluginService } from 'app/core/api/services/plugin.service';
 import { AccountService } from 'app/core/api/services/account.service';
 import { AuthService } from 'app/core/auth/auth.service';
-import { Account, Language, Plugin } from 'app/core/api/generated';
+import { Account, Language } from 'app/core/api/generated';
 import { AccountDetailComponent } from 'app/core/pages/account-detail/account-detail.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 
@@ -23,12 +22,6 @@ describe('TopbarComponent', () => {
     lastName: 'rossi',
     permissions: [],
     preferences: { language: Language.It },
-  };
-  const usersPlugin: Plugin = {
-    path: 'user-management',
-    name: 'users',
-    description: 'plugins.user-management.description',
-    icon: 'pi pi-users',
   };
 
   let fixture: ComponentFixture<TopbarComponent>;
@@ -48,8 +41,22 @@ describe('TopbarComponent', () => {
       imports: [TopbarComponent],
       providers: [
         provideTranslateService(),
-        provideRouter([{ path: 'user-management', component: DummyComponent }]),
-        { provide: PluginService, useValue: { plugins: signal([usersPlugin]) } },
+        provideRouter([
+          {
+            path: 'user-management',
+            component: DummyComponent,
+            data: { title: 'plugins.user-management.description' },
+          },
+          {
+            path: 'roles',
+            component: DummyComponent,
+            data: { title: 'core.pages.role-list.title' },
+            children: [
+              { path: ':id', component: DummyComponent, data: { title: 'roles.detail.title' } },
+            ],
+          },
+          { path: 'untitled', component: DummyComponent },
+        ]),
         { provide: AccountService, useValue: accountService },
         { provide: AuthService, useValue: authService },
         { provide: DialogService, useValue: dialogService },
@@ -96,11 +103,39 @@ describe('TopbarComponent', () => {
     expect(menu).toContain('mario@test.it');
   });
 
-  it('should show the description of the plugin of the current route', async () => {
-    await TestBed.inject(Router).navigateByUrl('/user-management?page=1');
+  async function navigate(url: string) {
+    await TestBed.inject(Router).navigateByUrl(url);
     await fixture.whenStable();
+  }
 
-    expect(element.textContent).toContain('plugins.user-management.description');
+  function title(): string | undefined {
+    return element.querySelector('p-toolbar span.font-semibold')?.textContent?.trim();
+  }
+
+  it('should show the title of the current route', async () => {
+    await navigate('/user-management?page=1');
+
+    expect(title()).toBe('plugins.user-management.description');
+  });
+
+  it('should update the title when navigating to another page', async () => {
+    await navigate('/user-management');
+
+    await navigate('/roles');
+
+    expect(title()).toBe('core.pages.role-list.title');
+  });
+
+  it('should show the title of the deepest active route', async () => {
+    await navigate('/roles/role-id');
+
+    expect(title()).toBe('roles.detail.title');
+  });
+
+  it('should show no title when the current route has none', async () => {
+    await navigate('/untitled');
+
+    expect(title()).toBeUndefined();
   });
 
   it('should open the account detail dialog from the profile item', async () => {

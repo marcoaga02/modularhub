@@ -9,7 +9,8 @@
       },
       "sidebar": {
         "collapse": "Riduci",
-        "expand": "Espandi"
+        "expand": "Espandi",
+        "settings": "Impostazioni"
       }
     },
     "pages": {
