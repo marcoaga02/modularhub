@@ -70,7 +70,8 @@ public final class CoreExceptionCodes {
 
             public static final String NOT_FOUND = "exception.model.role.not-found";
             public static final String ALREADY_EXISTS = "exception.model.role.already-exists";
-            public static final String RESERVED_NAME = "exception.model.role.reserved-name";
+            public static final String TRANSLATIONS_MISSING = "exception.model.role.translations-missing";
+            public static final String TRANSLATIONS_DUPLICATED = "exception.model.role.translations-duplicated";
             public static final String UNKNOWN_PERMISSION = "exception.model.role.unknown-permission";
             public static final String SYSTEM_NOT_EDITABLE = "exception.model.role.system-not-editable";
             public static final String IN_USE = "exception.model.role.in-use";

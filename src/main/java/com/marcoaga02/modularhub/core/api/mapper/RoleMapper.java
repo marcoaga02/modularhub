@@ -15,6 +15,7 @@ public interface RoleMapper {
     RoleSummaryDTO toSummary(Role role);
 
     @Mapping(source = "uuid", target = "id")
+    @Mapping(target = "userCount", ignore = true)
     RoleResponseDTO toResponse(Role role);
 
     @Mapping(target = "code", ignore = true)

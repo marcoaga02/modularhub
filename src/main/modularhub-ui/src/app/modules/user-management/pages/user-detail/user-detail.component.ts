@@ -19,9 +19,12 @@ import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
 
+import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
+
 @Component({
   selector: 'app-user-detail',
   imports: [
+    RoleNamePipe,
     TranslatePipe,
     Avatar,
     Tag,

@@ -1,32 +1,36 @@
 package com.marcoaga02.modularhub.core.domain.service;
 
+import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.api.exception.ApplicationException;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
-import com.marcoaga02.modularhub.core.api.exception.role.ReservedRoleNameException;
+import com.marcoaga02.modularhub.core.api.exception.role.InvalidRoleTranslationsException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleAlreadyExistsException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleInUseException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.core.api.exception.role.SystemRoleNotEditableException;
 import com.marcoaga02.modularhub.core.api.exception.role.UnknownPermissionException;
 import com.marcoaga02.modularhub.core.api.mapper.RoleMapper;
+import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
+import com.marcoaga02.modularhub.core.domain.repository.RoleUserCount;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -51,10 +56,11 @@ class RoleServiceTest {
 
     private static final String UNKNOWN_UUID = "unknown-uuid";
     private static final String ROLE_NAME = "Operators";
-    private static final String DESCRIPTION = "Day to day operators";
+    private static final String ROLE_NAME_IT = "Operatori";
     private static final String USERS = "USER_MANAGEMENT";
     private static final String ROLES = "ROLE_MANAGEMENT";
     private static final String USERS_NAMESPACE = "USERS_NAMESPACE";
+    private static final Sort CREATION_ORDER = Sort.by("id");
 
     @Mock
     private RoleRepository roleRepository;
@@ -75,17 +81,17 @@ class RoleServiceTest {
     class GetAssignableRoles {
 
         @Test
-        void getAssignableRoles_shouldReturnSystemRolesFirstThenCustomRolesByNameIgnoringCase() {
+        void getAssignableRoles_shouldReturnSystemRolesFirstThenCustomRolesInCreationOrder() {
             Role zeta = role("zeta");
             Role admin = adminRole();
             Role alpha = role("Alpha");
-            when(roleRepository.findAll()).thenReturn(List.of(zeta, admin, alpha));
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(zeta, admin, alpha));
             mockToSummary(zeta, admin, alpha);
 
             assertThat(roleService.getAssignableRoles())
-                    .extracting(RoleSummaryDTO::getName)
-                    .containsExactly(admin.getName(), "Alpha", "zeta");
-            verify(roleRepository).findAll();
+                    .extracting(RoleSummaryDTO::getId)
+                    .containsExactly(admin.getUuid(), zeta.getUuid(), alpha.getUuid());
+            verify(roleRepository).findAll(CREATION_ORDER);
             verify(roleMapper).toSummary(zeta);
             verify(roleMapper).toSummary(admin);
             verify(roleMapper).toSummary(alpha);
@@ -93,15 +99,15 @@ class RoleServiceTest {
 
         @Test
         void getAssignableRoles_shouldReturnEmptyList_whenNoRoleExists() {
-            when(roleRepository.findAll()).thenReturn(List.of());
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of());
 
             assertThat(roleService.getAssignableRoles()).isEmpty();
-            verify(roleRepository).findAll();
+            verify(roleRepository).findAll(CREATION_ORDER);
         }
 
         private void mockToSummary(Role... roles) {
             for (Role role : roles) {
-                when(roleMapper.toSummary(role)).thenReturn(new RoleSummaryDTO().id(role.getUuid()).name(role.getName()));
+                when(roleMapper.toSummary(role)).thenReturn(new RoleSummaryDTO().id(role.getUuid()));
             }
         }
     }
@@ -110,24 +116,40 @@ class RoleServiceTest {
     class GetAllRoles {
 
         @Test
-        void getAllRoles_shouldReturnSystemRolesFirstThenCustomRolesByNameIgnoringCase() {
+        void getAllRoles_shouldReturnSystemRolesByCodeFirstThenCustomRolesInCreationOrder() {
             Role zeta = role("zeta");
             Role usersSystem = systemRole(USERS_NAMESPACE);
             Role alpha = role("Alpha");
-            when(roleRepository.findAll()).thenReturn(List.of(zeta, usersSystem, alpha));
-            mockToResponse(zeta, usersSystem, alpha);
+            Role admin = adminRole();
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(zeta, usersSystem, alpha, admin));
+            mockToResponse(zeta, usersSystem, alpha, admin);
 
             assertThat(roleService.getAllRoles())
-                    .extracting(RoleResponseDTO::getName)
-                    .containsExactly(usersSystem.getName(), "Alpha", "zeta");
-            verify(roleRepository).findAll();
+                    .extracting(RoleResponseDTO::getId)
+                    .containsExactly(admin.getUuid(), usersSystem.getUuid(), zeta.getUuid(), alpha.getUuid());
+            verify(roleRepository).findAll(CREATION_ORDER);
+        }
+
+        @Test
+        void getAllRoles_shouldSetTheUserCountOfEachRoleAndZeroForRolesWithoutUsers() {
+            Role assigned = role("assigned");
+            Role unassigned = role("unassigned");
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(assigned, unassigned));
+            when(userRepository.countUsersByRole()).thenReturn(List.of(new RoleUserCount(assigned.getUuid(), 3L)));
+            mockToResponse(assigned, unassigned);
+
+            assertThat(roleService.getAllRoles())
+                    .extracting(RoleResponseDTO::getUserCount)
+                    .containsExactly(3L, 0L);
+            verify(userRepository).countUsersByRole();
+            verifyNoMoreInteractions(userRepository);
         }
 
         @Test
         void getAllRoles_shouldComputePermissionsOfSystemRolesAndKeepStoredOnesOfCustomRoles() {
             Role admin = adminRole();
             Role custom = role(ROLE_NAME, USERS);
-            when(roleRepository.findAll()).thenReturn(List.of(custom, admin));
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(custom, admin));
             mockToResponse(admin, custom);
             when(permissionService.getSystemRolePermissions(SecurityConstants.ADMIN_ROLE_CODE)).thenReturn(Set.of(USERS, ROLES));
 
@@ -142,7 +164,7 @@ class RoleServiceTest {
 
         @Test
         void getAllRoles_shouldReturnEmptyList_whenNoRoleExists() {
-            when(roleRepository.findAll()).thenReturn(List.of());
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of());
 
             assertThat(roleService.getAllRoles()).isEmpty();
             verifyNoInteractions(roleMapper, permissionService);
@@ -153,24 +175,26 @@ class RoleServiceTest {
     class GetRoleByUuid {
 
         @Test
-        void getRoleByUuid_shouldReturnTheRoleWithItsStoredPermissions_whenCustomRoleExists() {
+        void getRoleByUuid_shouldReturnTheRoleWithItsStoredPermissionsAndUserCount_whenCustomRoleExists() {
             Role custom = role(ROLE_NAME, USERS);
-            when(roleRepository.findByUuid(custom.getUuid())).thenReturn(Optional.of(custom));
+            mockExisting(custom);
             mockToResponse(custom);
+            when(userRepository.countByRolesUuidAndDeletedOnIsNull(custom.getUuid())).thenReturn(2L);
 
             RoleResponseDTO response = roleService.getRoleByUuid(custom.getUuid());
 
             assertThat(response)
-                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getName, RoleResponseDTO::getPermissions)
-                    .containsExactly(custom.getUuid(), ROLE_NAME, Set.of(USERS));
+                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getPermissions, RoleResponseDTO::getUserCount)
+                    .containsExactly(custom.getUuid(), Set.of(USERS), 2L);
             verify(roleMapper).toResponse(custom);
+            verify(userRepository).countByRolesUuidAndDeletedOnIsNull(custom.getUuid());
             verifyNoInteractions(permissionService);
         }
 
         @Test
         void getRoleByUuid_shouldReturnThePermissionsOfTheProvider_whenRoleIsASystemRole() {
             Role usersSystem = systemRole(USERS_NAMESPACE);
-            when(roleRepository.findByUuid(usersSystem.getUuid())).thenReturn(Optional.of(usersSystem));
+            mockExisting(usersSystem);
             mockToResponse(usersSystem);
             when(permissionService.getSystemRolePermissions(USERS_NAMESPACE)).thenReturn(Set.of(USERS));
 
@@ -185,7 +209,7 @@ class RoleServiceTest {
             assertThatThrownBy(() -> roleService.getRoleByUuid(UNKNOWN_UUID))
                     .isInstanceOfSatisfying(RoleNotFoundException.class, ex ->
                             assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Model.Role.NOT_FOUND));
-            verifyNoInteractions(roleMapper, permissionService);
+            verifyNoInteractions(roleMapper, permissionService, userRepository);
         }
     }
 
@@ -193,61 +217,94 @@ class RoleServiceTest {
     class CreateRole {
 
         @Test
-        void createRole_shouldSaveANewCustomRoleAndReturnIt_whenRequestIsValid() {
-            RoleRequestDTO request = request(ROLE_NAME, USERS);
+        void createRole_shouldSaveANewCustomRoleAndReturnItWithoutUsers_whenRequestIsValid() {
+            RoleRequestDTO request = request(USERS);
             mockCatalog(USERS);
-            when(roleRepository.findByNameIgnoreCase(ROLE_NAME)).thenReturn(Optional.empty());
             when(roleRepository.save(any(Role.class))).then(returnsFirstArg());
-            RoleResponseDTO response = new RoleResponseDTO().name(ROLE_NAME);
+            RoleResponseDTO response = new RoleResponseDTO();
             when(roleMapper.toResponse(any(Role.class))).thenReturn(response);
 
             assertThat(roleService.createRole(request)).isSameAs(response);
 
             Role saved = captureSavedRole();
             assertThat(saved.isSystem()).isFalse();
+            assertThat(response.getUserCount()).isZero();
             verify(roleMapper).updateEntity(request, saved);
             verify(roleMapper).toResponse(saved);
-            verify(roleRepository).findByNameIgnoreCase(ROLE_NAME);
+            verify(roleRepository).findByTranslatedName(Language.EN, ROLE_NAME);
+            verify(roleRepository).findByTranslatedName(Language.IT, ROLE_NAME_IT);
+            verifyNoInteractions(userRepository);
         }
 
         @Test
-        void createRole_shouldStripTheNameBeforeValidatingAndSaving() {
-            RoleRequestDTO request = request("  " + ROLE_NAME + " ", USERS);
+        void createRole_shouldStripTheNamesBeforeValidatingAndSaving() {
+            RoleRequestDTO request = request(List.of(
+                    translation(LanguageDTO.EN, "  " + ROLE_NAME + " "),
+                    translation(LanguageDTO.IT, " " + ROLE_NAME_IT)), USERS);
             mockCatalog(USERS);
-            when(roleRepository.findByNameIgnoreCase(ROLE_NAME)).thenReturn(Optional.empty());
             when(roleRepository.save(any(Role.class))).then(returnsFirstArg());
+            when(roleMapper.toResponse(any(Role.class))).thenReturn(new RoleResponseDTO());
 
             roleService.createRole(request);
 
-            assertThat(request.getName()).isEqualTo(ROLE_NAME);
-            verify(roleRepository).findByNameIgnoreCase(ROLE_NAME);
+            assertThat(request.getTranslations())
+                    .extracting(RoleTranslationDTO::getName)
+                    .containsExactly(ROLE_NAME, ROLE_NAME_IT);
+            verify(roleRepository).findByTranslatedName(Language.EN, ROLE_NAME);
+            verify(roleRepository).findByTranslatedName(Language.IT, ROLE_NAME_IT);
         }
 
         @Test
-        void createRole_shouldAcceptTheSystemPrefix_whenItIsNotAtTheStartOfTheName() {
-            RoleRequestDTO request = request("MY_" + SecurityConstants.SYSTEM_ROLE_NAME_PREFIX + "ROLE", USERS);
+        void createRole_shouldStripTheDescriptionsAndClearTheBlankOnes() {
+            RoleRequestDTO request = request(List.of(
+                    translation(LanguageDTO.EN, ROLE_NAME).description("  Day to day operators "),
+                    translation(LanguageDTO.IT, ROLE_NAME_IT).description("   ")), USERS);
             mockCatalog(USERS);
             when(roleRepository.save(any(Role.class))).then(returnsFirstArg());
+            when(roleMapper.toResponse(any(Role.class))).thenReturn(new RoleResponseDTO());
 
             roleService.createRole(request);
 
-            verify(roleRepository).save(any(Role.class));
+            assertThat(request.getTranslations())
+                    .extracting(RoleTranslationDTO::getDescription)
+                    .containsExactly("Day to day operators", null);
+            Role saved = captureSavedRole();
+            verify(roleMapper).updateEntity(request, saved);
         }
 
-        @ParameterizedTest
-        @ValueSource(strings = {"SYSTEM_ADMIN", "system_admin", "System_Custom", "  SYSTEM_PADDED"})
-        void createRole_shouldThrowReservedRoleNameException_whenNameStartsWithTheSystemPrefixIgnoringCase(String name) {
-            RoleRequestDTO request = request(name, USERS);
+        @Test
+        void createRole_shouldThrowInvalidRoleTranslationsException_whenALanguageIsMissing() {
+            RoleRequestDTO request = request(List.of(translation(LanguageDTO.EN, ROLE_NAME)), USERS);
 
-            assertError(() -> roleService.createRole(request), ReservedRoleNameException.class,
-                    CoreExceptionCodes.Model.Role.RESERVED_NAME,
-                    Map.of("prefix", SecurityConstants.SYSTEM_ROLE_NAME_PREFIX));
+            assertError(() -> roleService.createRole(request), InvalidRoleTranslationsException.class,
+                    CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING, Map.of("languages", "it"));
+            assertNothingSaved();
+        }
+
+        @Test
+        void createRole_shouldListEveryMissingLanguage_whenThereAreNoTranslations() {
+            RoleRequestDTO request = request(List.of(), USERS);
+
+            assertError(() -> roleService.createRole(request), InvalidRoleTranslationsException.class,
+                    CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING, Map.of("languages", "en, it"));
+            assertNothingSaved();
+        }
+
+        @Test
+        void createRole_shouldThrowInvalidRoleTranslationsException_whenALanguageIsRepeated() {
+            RoleRequestDTO request = request(List.of(
+                    translation(LanguageDTO.EN, ROLE_NAME),
+                    translation(LanguageDTO.IT, ROLE_NAME_IT),
+                    translation(LanguageDTO.IT, "Altro")), USERS);
+
+            assertError(() -> roleService.createRole(request), InvalidRoleTranslationsException.class,
+                    CoreExceptionCodes.Model.Role.TRANSLATIONS_DUPLICATED, Map.of("languages", "it"));
             assertNothingSaved();
         }
 
         @Test
         void createRole_shouldThrowUnknownPermissionExceptionListingTheUnknownOnes_whenAPermissionIsNotInTheCatalog() {
-            RoleRequestDTO request = request(ROLE_NAME, USERS, "REMOVED", "TYPO");
+            RoleRequestDTO request = request(USERS, "REMOVED", "TYPO");
             mockCatalog(USERS, ROLES);
 
             assertError(() -> roleService.createRole(request), UnknownPermissionException.class,
@@ -256,13 +313,14 @@ class RoleServiceTest {
         }
 
         @Test
-        void createRole_shouldThrowRoleAlreadyExistsException_whenAnotherRoleHasTheSameName() {
-            RoleRequestDTO request = request(ROLE_NAME, USERS);
+        void createRole_shouldThrowRoleAlreadyExistsException_whenAnotherRoleHasTheSameNameInALanguage() {
+            RoleRequestDTO request = request(USERS);
             mockCatalog(USERS);
-            when(roleRepository.findByNameIgnoreCase(ROLE_NAME)).thenReturn(Optional.of(role(ROLE_NAME.toUpperCase())));
+            when(roleRepository.findByTranslatedName(any(Language.class), anyString())).thenReturn(Optional.empty());
+            when(roleRepository.findByTranslatedName(Language.IT, ROLE_NAME_IT)).thenReturn(Optional.of(adminRole()));
 
             assertError(() -> roleService.createRole(request), RoleAlreadyExistsException.class,
-                    CoreExceptionCodes.Model.Role.ALREADY_EXISTS, Map.of("name", ROLE_NAME));
+                    CoreExceptionCodes.Model.Role.ALREADY_EXISTS, Map.of("name", ROLE_NAME_IT, "language", "it"));
             assertNothingSaved();
         }
 
@@ -284,27 +342,28 @@ class RoleServiceTest {
         @Test
         void updateRole_shouldApplyTheRequestToTheExistingRoleWithoutAnExplicitSave_whenRequestIsValid() {
             Role custom = role(ROLE_NAME, USERS);
-            RoleRequestDTO request = request(" Supervisors ", ROLES);
+            RoleRequestDTO request = request(ROLES);
             mockExisting(custom);
             mockCatalog(USERS, ROLES);
-            when(roleRepository.findByNameIgnoreCase("Supervisors")).thenReturn(Optional.empty());
-            RoleResponseDTO response = new RoleResponseDTO().name("Supervisors");
+            RoleResponseDTO response = new RoleResponseDTO();
             when(roleMapper.toResponse(custom)).thenReturn(response);
+            when(userRepository.countByRolesUuidAndDeletedOnIsNull(custom.getUuid())).thenReturn(4L);
 
             assertThat(roleService.updateRole(custom.getUuid(), request)).isSameAs(response);
 
-            assertThat(request.getName()).isEqualTo("Supervisors");
+            assertThat(response.getUserCount()).isEqualTo(4L);
             verify(roleMapper).updateEntity(request, custom);
             verify(roleRepository, never()).save(any());
         }
 
         @Test
-        void updateRole_shouldAllowKeepingTheSameName_whenTheOnlyRoleWithThatNameIsTheRoleItself() {
+        void updateRole_shouldAllowKeepingTheSameNames_whenTheOnlyRoleWithThoseNamesIsTheRoleItself() {
             Role custom = role(ROLE_NAME, USERS);
-            RoleRequestDTO request = request(ROLE_NAME.toLowerCase(), USERS);
+            RoleRequestDTO request = request(USERS);
             mockExisting(custom);
             mockCatalog(USERS);
-            when(roleRepository.findByNameIgnoreCase(ROLE_NAME.toLowerCase())).thenReturn(Optional.of(custom));
+            when(roleRepository.findByTranslatedName(any(Language.class), anyString())).thenReturn(Optional.of(custom));
+            when(roleMapper.toResponse(custom)).thenReturn(new RoleResponseDTO());
 
             roleService.updateRole(custom.getUuid(), request);
 
@@ -312,34 +371,33 @@ class RoleServiceTest {
         }
 
         @Test
-        void updateRole_shouldThrowRoleAlreadyExistsException_whenAnotherRoleHasTheSameName() {
+        void updateRole_shouldThrowRoleAlreadyExistsException_whenAnotherRoleHasTheSameNameInALanguage() {
             Role custom = role(ROLE_NAME, USERS);
-            RoleRequestDTO request = request("Supervisors", USERS);
+            RoleRequestDTO request = request(USERS);
             mockExisting(custom);
             mockCatalog(USERS);
-            when(roleRepository.findByNameIgnoreCase("Supervisors")).thenReturn(Optional.of(role("Supervisors")));
+            when(roleRepository.findByTranslatedName(Language.EN, ROLE_NAME)).thenReturn(Optional.of(role("other")));
 
             assertError(() -> roleService.updateRole(custom.getUuid(), request), RoleAlreadyExistsException.class,
-                    CoreExceptionCodes.Model.Role.ALREADY_EXISTS, Map.of("name", "Supervisors"));
+                    CoreExceptionCodes.Model.Role.ALREADY_EXISTS, Map.of("name", ROLE_NAME, "language", "en"));
             verifyNoInteractions(roleMapper);
         }
 
         @Test
-        void updateRole_shouldThrowReservedRoleNameException_whenNewNameStartsWithTheSystemPrefix() {
+        void updateRole_shouldThrowInvalidRoleTranslationsException_whenALanguageIsMissing() {
             Role custom = role(ROLE_NAME, USERS);
-            RoleRequestDTO request = request("system_" + ROLE_NAME, USERS);
+            RoleRequestDTO request = request(List.of(translation(LanguageDTO.IT, ROLE_NAME_IT)), USERS);
             mockExisting(custom);
 
-            assertError(() -> roleService.updateRole(custom.getUuid(), request), ReservedRoleNameException.class,
-                    CoreExceptionCodes.Model.Role.RESERVED_NAME,
-                    Map.of("prefix", SecurityConstants.SYSTEM_ROLE_NAME_PREFIX));
+            assertError(() -> roleService.updateRole(custom.getUuid(), request), InvalidRoleTranslationsException.class,
+                    CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING, Map.of("languages", "en"));
             verifyNoInteractions(roleMapper);
         }
 
         @Test
         void updateRole_shouldThrowUnknownPermissionException_whenAPermissionIsNotInTheCatalog() {
             Role custom = role(ROLE_NAME, USERS);
-            RoleRequestDTO request = request(ROLE_NAME, "REMOVED");
+            RoleRequestDTO request = request("REMOVED");
             mockExisting(custom);
             mockCatalog(USERS);
 
@@ -352,17 +410,17 @@ class RoleServiceTest {
         void updateRole_shouldThrowSystemRoleNotEditableException_whenRoleIsASystemRole() {
             Role admin = adminRole();
             mockExisting(admin);
-            RoleRequestDTO request = request(ROLE_NAME, USERS);
+            RoleRequestDTO request = request(USERS);
 
             assertError(() -> roleService.updateRole(admin.getUuid(), request), SystemRoleNotEditableException.class,
-                    CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE, Map.of("name", admin.getName()));
+                    CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE, Map.of());
             verifyNoInteractions(roleMapper, permissionService);
         }
 
         @Test
         void updateRole_shouldThrowRoleNotFoundException_whenRoleDoesNotExist() {
             when(roleRepository.findByUuid(UNKNOWN_UUID)).thenReturn(Optional.empty());
-            RoleRequestDTO request = request(ROLE_NAME, USERS);
+            RoleRequestDTO request = request(USERS);
 
             assertThatThrownBy(() -> roleService.updateRole(UNKNOWN_UUID, request))
                     .isInstanceOf(RoleNotFoundException.class);
@@ -392,7 +450,7 @@ class RoleServiceTest {
             when(userRepository.existsByRolesUuidAndDeletedOnIsNull(custom.getUuid())).thenReturn(true);
 
             assertError(() -> roleService.deleteRole(custom.getUuid()), RoleInUseException.class,
-                    CoreExceptionCodes.Model.Role.IN_USE, Map.of("name", ROLE_NAME));
+                    CoreExceptionCodes.Model.Role.IN_USE, Map.of());
             verify(roleRepository, never()).delete(any());
         }
 
@@ -402,7 +460,7 @@ class RoleServiceTest {
             mockExisting(usersSystem);
 
             assertError(() -> roleService.deleteRole(usersSystem.getUuid()), SystemRoleNotEditableException.class,
-                    CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE, Map.of("name", usersSystem.getName()));
+                    CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE, Map.of());
             verify(roleRepository, never()).delete(any());
             verifyNoInteractions(userRepository);
         }
@@ -429,17 +487,24 @@ class RoleServiceTest {
         for (Role role : roles) {
             when(roleMapper.toResponse(role)).thenReturn(new RoleResponseDTO()
                     .id(role.getUuid())
-                    .name(role.getName())
                     .system(role.isSystem())
                     .permissions(new LinkedHashSet<>(role.getPermissions())));
         }
     }
 
-    private static RoleRequestDTO request(String name, String... permissions) {
+    private static RoleRequestDTO request(String... permissions) {
+        return request(List.of(translation(LanguageDTO.EN, ROLE_NAME), translation(LanguageDTO.IT, ROLE_NAME_IT)),
+                permissions);
+    }
+
+    private static RoleRequestDTO request(List<RoleTranslationDTO> translations, String... permissions) {
         return new RoleRequestDTO()
-                .name(name)
-                .description(DESCRIPTION)
+                .translations(new ArrayList<>(translations))
                 .permissions(new LinkedHashSet<>(List.of(permissions)));
+    }
+
+    private static RoleTranslationDTO translation(LanguageDTO language, String name) {
+        return new RoleTranslationDTO().language(language).name(name).description("description-" + name);
     }
 
     private static void assertError(ThrowingCallable call, Class<? extends ApplicationException> type,

@@ -1,5 +1,6 @@
 package com.marcoaga02.modularhub.modules.usermanagement;
 
+import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.Test;
 
@@ -37,5 +38,15 @@ class UserManagementPluginTest {
     @Test
     void getPermissions_shouldDeclareOnlyTheUserManagementPermission() {
         assertThat(plugin.getPermissions()).containsExactly(UserManagementPermissions.USER_MANAGEMENT);
+    }
+
+    @Test
+    void getSystemRoleTexts_shouldDeclareANonBlankNameAndDescriptionForEveryLanguage() {
+        assertThat(plugin.getSystemRoleTexts())
+                .containsOnlyKeys(Language.values())
+                .allSatisfy((language, text) -> {
+                    assertThat(text.name()).isNotBlank();
+                    assertThat(text.description()).isNotBlank();
+                });
     }
 }

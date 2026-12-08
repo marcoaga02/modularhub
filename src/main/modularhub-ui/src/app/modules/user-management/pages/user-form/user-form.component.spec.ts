@@ -17,9 +17,25 @@ describe('UserFormComponent', () => {
   const CANCEL = 'general.button.label.cancel';
   const RESET_PASSWORD = 'modules.user-management.reset-password.label';
 
-  const adminRole: RoleSummary = { id: 'admin-role-id' as UUID, name: 'ADMIN', system: true };
-  const role: RoleSummary = { id: 'role-id' as UUID, name: 'Operators', system: false };
-  const otherRole: RoleSummary = { id: 'other-role-id' as UUID, name: 'Auditors', system: false };
+  const adminRole: RoleSummary = {
+    id: 'admin-role-id' as UUID,
+    code: 'ADMIN',
+    system: true,
+    translations: [
+      { language: Language.En, name: 'Administrator' },
+      { language: Language.It, name: 'Amministratore' },
+    ],
+  };
+  const role: RoleSummary = {
+    id: 'role-id' as UUID,
+    system: false,
+    translations: [{ language: Language.En, name: 'Operators' }],
+  };
+  const otherRole: RoleSummary = {
+    id: 'other-role-id' as UUID,
+    system: false,
+    translations: [{ language: Language.En, name: 'Auditors' }],
+  };
   const user: UserResponse = {
     id: 'user-id' as UUID,
     firstname: 'Mario',
@@ -411,7 +427,7 @@ describe('UserFormComponent', () => {
 
       const options = Array.from(element.querySelectorAll<HTMLElement>('#roles li[role="option"]'));
       expect(options.map((option) => option.textContent)).toEqual([
-        expect.stringContaining('ADMIN'),
+        expect.stringContaining('Administrator'),
         expect.stringContaining('Operators'),
         expect.stringContaining('Auditors'),
       ]);
@@ -442,7 +458,7 @@ describe('UserFormComponent', () => {
       await fixture.whenStable();
       expect(element.textContent).toContain('1 of 3');
 
-      await toggleRole('ADMIN');
+      await toggleRole('Administrator');
 
       expect(element.textContent).toContain('2 of 3');
     });
@@ -451,7 +467,7 @@ describe('UserFormComponent', () => {
       await setUp(user.id);
 
       await toggleRole('Operators');
-      await toggleRole('ADMIN');
+      await toggleRole('Administrator');
       await click(button(SAVE));
 
       expect(userService.updateUser).toHaveBeenCalledWith(

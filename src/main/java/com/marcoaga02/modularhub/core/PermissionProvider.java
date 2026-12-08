@@ -1,11 +1,16 @@
 package com.marcoaga02.modularhub.core;
 
+import com.marcoaga02.modularhub.core.domain.model.Language;
+
 import java.util.List;
+import java.util.Map;
 
 public interface PermissionProvider {
 
     String getNamespace();
 
     List<String> getPermissions();
+
+    Map<Language, RoleText> getSystemRoleTexts();
 
 }

@@ -7,7 +7,7 @@ import java.util.Map;
 
 public class SystemRoleNotEditableException extends ConflictException {
 
-    public SystemRoleNotEditableException(String name) {
-        super("System role cannot be modified: " + name, CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE, Map.of("name", name));
+    public SystemRoleNotEditableException(String code) {
+        super("System role cannot be modified: " + code, CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE, Map.of());
     }
 }

@@ -16,7 +16,14 @@ import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/ret
 describe('UserDetailComponent', () => {
   const DETAIL = 'modules.user-management.pages.user-detail';
 
-  const role: RoleSummary = { id: 'role-id' as UUID, name: 'Operators', system: false };
+  const role: RoleSummary = {
+    id: 'role-id' as UUID,
+    system: false,
+    translations: [
+      { language: Language.En, name: 'Operators' },
+      { language: Language.It, name: 'Operatori' },
+    ],
+  };
   const user: UserResponse = {
     id: 'user-id' as UUID,
     firstname: 'mario',
@@ -138,6 +145,17 @@ describe('UserDetailComponent', () => {
     expect(text).toContain('Operators');
     expect(element.querySelector('a[href="mailto:mario@test.it"]')).not.toBeNull();
     expect(element.querySelector('a[href="tel:3331234567"]')).not.toBeNull();
+  });
+
+  it('should show the role names in the current language', async () => {
+    registerLocaleData(localeIt, 'it');
+    await setUp();
+
+    TestBed.inject(TranslateService).use(Language.It);
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Operatori');
+    expect(element.textContent).not.toContain('Operators');
   });
 
   it('should show the no roles message when the user has no roles', async () => {

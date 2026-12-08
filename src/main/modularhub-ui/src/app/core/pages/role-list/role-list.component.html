@@ -1,1 +1,91 @@
-<h1 class="text-2xl font-semibold">{{ 'core.pages.role-list.title' | translate }}</h1>
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div class="flex items-center gap-3">
+    <h1 class="text-2xl font-semibold">
+      {{ 'core.pages.role-list.title' | translate }}
+    </h1>
+    <p-badge [value]="roles().length" class="bg-accent-subtle text-accent" />
+  </div>
+  <div class="flex flex-wrap items-center gap-3">
+    <p-button [label]="'core.pages.role-list.new-role' | translate" (onClick)="onAddClick()" />
+  </div>
+</div>
+
+@if (isEmpty()) {
+  <div class="flex flex-col items-center gap-3 rounded-xl border bg-content px-6 py-12 text-center">
+    <i class="pi pi-shield text-3xl text-muted"></i>
+    <div class="flex flex-col gap-1">
+      <h2 class="font-semibold">
+        {{ 'core.pages.role-list.empty.title' | translate }}
+      </h2>
+      <p class="text-sm text-muted">
+        {{ 'core.pages.role-list.empty.no-roles' | translate }}
+      </p>
+    </div>
+    <p-button
+      icon="pi pi-plus"
+      [label]="'core.pages.role-list.empty.new-role' | translate"
+      (onClick)="onAddClick()"
+    />
+  </div>
+} @else {
+  <div class="flex min-h-0 flex-1 gap-6">
+    <p-listbox
+      class="w-88 shrink-0 rounded-xl"
+      [options]="roleItems()"
+      [ngModel]="selectedRole()"
+      (ngModelChange)="onRoleSelect($event)"
+      optionLabel="label"
+      dataKey="id"
+      scrollHeight="none"
+    >
+      <ng-template #item [appTemplateItem]="roleItems()" let-role>
+        <div class="flex w-full items-center gap-3">
+          <p-avatar
+            [label]="getNameInitials(role.label)"
+            shape="circle"
+            class="shrink-0"
+            [class]="
+              role.id === selectedRole()?.id
+                ? 'bg-primary text-on-primary'
+                : 'bg-content-hover text-muted'
+            "
+          />
+          <div class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate font-semibold">{{ role.label }}</span>
+            <span class="truncate text-sm text-muted">
+              {{
+                'core.pages.role-list.users-count.' + (role.userCount === 1 ? 'one' : 'other')
+                  | translate: { count: role.userCount }
+              }}
+              ·
+              @if (role.code === adminRoleCode) {
+                {{ 'core.pages.role-list.all-permissions' | translate }}
+              } @else {
+                {{
+                  'core.pages.role-list.permissions-count.' +
+                    (role.permissions.length === 1 ? 'one' : 'other')
+                    | translate: { count: role.permissions.length }
+                }}
+              }
+            </span>
+          </div>
+          @if (role.system) {
+            <p-tag
+              icon="pi pi-lock"
+              [value]="'core.pages.role-list.system' | translate"
+              severity="secondary"
+              class="shrink-0"
+            />
+          }
+          <i class="pi pi-chevron-right shrink-0 text-sm text-muted"></i>
+        </div>
+      </ng-template>
+    </p-listbox>
+
+    @if (selectedRole(); as role) {
+      <div class="min-w-0 flex-1 rounded-xl border bg-content p-6">
+        <!--        TODO implementare vista permessi-->
+      </div>
+    }
+  </div>
+}

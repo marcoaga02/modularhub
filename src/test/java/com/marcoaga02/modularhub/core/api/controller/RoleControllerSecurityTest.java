@@ -28,8 +28,10 @@ class RoleControllerSecurityTest extends BaseControllerSecurityTest {
 
     private static final String BODY = """
             {
-                "name": "Operators",
-                "description": "Day to day operators",
+                "translations": [
+                    {"language": "en", "name": "Operators", "description": "Day to day operators"},
+                    {"language": "it", "name": "Operatori", "description": "Operatori quotidiani"}
+                ],
                 "permissions": ["USER_MANAGEMENT"]
             }
             """;

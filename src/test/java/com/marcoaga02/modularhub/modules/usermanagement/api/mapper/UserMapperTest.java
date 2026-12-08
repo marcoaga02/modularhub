@@ -3,6 +3,7 @@ package com.marcoaga02.modularhub.modules.usermanagement.api.mapper;
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.api.mapper.RoleMapperImpl;
 import com.marcoaga02.modularhub.core.domain.model.AccountPreferences;
 import com.marcoaga02.modularhub.core.domain.model.Gender;
@@ -89,8 +90,15 @@ class UserMapperTest {
             user.getRoles().add(role);
 
             assertThat(mapper.toDto(user).getRoles())
-                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getName, RoleSummaryDTO::getSystem)
-                    .containsExactly(tuple(role.getUuid(), "custom", false));
+                    .singleElement()
+                    .satisfies(summary -> {
+                        assertThat(summary)
+                                .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getSystem)
+                                .containsExactly(role.getUuid(), false);
+                        assertThat(summary.getTranslations())
+                                .extracting(RoleTranslationDTO::getName)
+                                .containsOnly("custom");
+                    });
         }
 
         @Test

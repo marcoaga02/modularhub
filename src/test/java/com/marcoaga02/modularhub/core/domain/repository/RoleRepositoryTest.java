@@ -1,7 +1,9 @@
 package com.marcoaga02.modularhub.core.domain.repository;
 
 import com.marcoaga02.modularhub.config.BaseRepositoryTest;
+import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
+import com.marcoaga02.modularhub.core.domain.model.RoleTranslation;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.UserFixtures.adminRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.role;
@@ -70,18 +74,36 @@ class RoleRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
-    class FindByNameIgnoreCase {
+    class FindByTranslatedName {
 
         @Test
-        void findByNameIgnoreCase_shouldReturnTheRole_whenNameDiffersOnlyInCase() {
-            assertThat(roleRepository.findByNameIgnoreCase("cUSTOM"))
+        void findByTranslatedName_shouldReturnTheRole_whenNameDiffersOnlyInCase() {
+            assertThat(roleRepository.findByTranslatedName(Language.IT, "cUSTOM"))
                     .map(Role::getUuid)
                     .contains(custom.getUuid());
         }
 
         @Test
-        void findByNameIgnoreCase_shouldReturnEmpty_whenNameIsOnlySimilar() {
-            assertThat(roleRepository.findByNameIgnoreCase("Custom role")).isEmpty();
+        void findByTranslatedName_shouldFindSystemRolesToo() {
+            assertThat(roleRepository.findByTranslatedName(Language.EN, "system-ADMIN"))
+                    .map(Role::getUuid)
+                    .contains(admin.getUuid());
+        }
+
+        @Test
+        void findByTranslatedName_shouldReturnEmpty_whenTheNameBelongsToAnotherLanguage() {
+            Role italian = role("Italiano");
+            italian.setTranslations(new HashSet<>(Set.of(
+                    new RoleTranslation(Language.IT, "Solo italiano", null),
+                    new RoleTranslation(Language.EN, "English only", null))));
+            roleRepository.saveAndFlush(italian);
+
+            assertThat(roleRepository.findByTranslatedName(Language.EN, "Solo italiano")).isEmpty();
+        }
+
+        @Test
+        void findByTranslatedName_shouldReturnEmpty_whenNameIsOnlySimilar() {
+            assertThat(roleRepository.findByTranslatedName(Language.IT, "Custom role")).isEmpty();
         }
     }
 
@@ -100,9 +122,19 @@ class RoleRepositoryTest extends BaseRepositoryTest {
     class Save {
 
         @Test
-        void save_shouldRejectDuplicateNames() {
+        void save_shouldRejectTheSameNameInTheSameLanguage() {
             assertThatThrownBy(() -> roleRepository.saveAndFlush(role("Custom")))
                     .isInstanceOf(DataIntegrityViolationException.class);
+        }
+
+        @Test
+        void save_shouldAcceptTheSameNameInDifferentLanguages() {
+            Role role = role("Unused");
+            role.setTranslations(new HashSet<>(Set.of(
+                    new RoleTranslation(Language.IT, "Bilingue", null),
+                    new RoleTranslation(Language.EN, "Bilingue", null))));
+
+            assertThat(roleRepository.saveAndFlush(role).getTranslations()).hasSize(2);
         }
     }
 }

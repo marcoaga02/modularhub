@@ -7,6 +7,7 @@ import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.domain.model.Gender;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
@@ -149,8 +150,12 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .containsExactly(first.getUuid(), first.getUsername(), first.getEmail());
             assertThat(result.getLanguage()).isEqualTo(LanguageDTO.IT);
             assertThat(result.getRoles())
-                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getName, RoleSummaryDTO::getSystem)
-                    .containsExactly(tuple(customRole.getUuid(), customRole.getName(), false));
+                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getSystem)
+                    .containsExactly(tuple(customRole.getUuid(), false));
+            assertThat(result.getRoles())
+                    .flatExtracting(RoleSummaryDTO::getTranslations)
+                    .extracting(RoleTranslationDTO::getName)
+                    .containsOnly("custom");
         }
 
         @Test

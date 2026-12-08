@@ -305,8 +305,8 @@
       <p-listbox
         id="roles"
         formControlName="roleIds"
-        [options]="roles()"
-        optionLabel="name"
+        [options]="roleOptions()"
+        optionLabel="label"
         optionValue="id"
         [multiple]="true"
         [checkbox]="true"
@@ -322,7 +322,7 @@
       >
         <ng-template #item let-role>
           <div class="flex w-full items-center justify-between gap-2">
-            <span>{{ role.name }}</span>
+            <span>{{ role.label }}</span>
             @if (role.system) {
               <p-tag
                 [value]="'modules.user-management.pages.user-form.roles.system' | translate"

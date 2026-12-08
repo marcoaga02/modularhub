@@ -328,6 +328,7 @@
                                 <schemaMapping>Audit=com.marcoaga02.modularhub.core.api.dto.AuditDTO</schemaMapping>
                                 <schemaMapping>Language=com.marcoaga02.modularhub.core.api.dto.LanguageDTO</schemaMapping>
                                 <schemaMapping>RoleSummary=com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO</schemaMapping>
+                                <schemaMapping>RoleTranslation=com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO</schemaMapping>
                             </schemaMappings>
                         </configuration>
                     </execution>

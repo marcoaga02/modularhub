@@ -1,16 +1,19 @@
 package com.marcoaga02.modularhub.core.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseControllerTest;
+import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
-import com.marcoaga02.modularhub.core.api.exception.role.ReservedRoleNameException;
+import com.marcoaga02.modularhub.core.api.exception.role.InvalidRoleTranslationsException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleAlreadyExistsException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleInUseException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.core.api.exception.role.SystemRoleNotEditableException;
 import com.marcoaga02.modularhub.core.api.exception.role.UnknownPermissionException;
+import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import com.marcoaga02.modularhub.core.security.RolePermissions;
 import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
@@ -25,6 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -71,8 +75,10 @@ class RoleControllerTest extends BaseControllerTest {
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].id").value(ROLE_ID))
-                    .andExpect(jsonPath("$[0].name").value(ROLE_NAME))
+                    .andExpect(jsonPath("$[0].translations[0].language").value("en"))
+                    .andExpect(jsonPath("$[0].translations[0].name").value(ROLE_NAME))
                     .andExpect(jsonPath("$[0].system").value(false))
+                    .andExpect(jsonPath("$[0].userCount").value(3))
                     .andExpect(jsonPath("$[0].permissions[0]").value(USERS_PERMISSION));
 
             verify(roleService).getAllRoles();
@@ -89,7 +95,8 @@ class RoleControllerTest extends BaseControllerTest {
             perform(get(ROLE, ROLE_ID))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(ROLE_ID))
-                    .andExpect(jsonPath("$.name").value(ROLE_NAME));
+                    .andExpect(jsonPath("$.translations[0].name").value(ROLE_NAME))
+                    .andExpect(jsonPath("$.userCount").value(3));
 
             verify(roleService).getRoleByUuid(ROLE_ID);
         }
@@ -120,27 +127,27 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void createRole_shouldReturnBadRequestWithInvalidFields_whenNameIsBlank() throws Exception {
-            perform(json(post(ROLES), request().name(" ")))
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenATranslatedNameIsBlank() throws Exception {
+            perform(json(post(ROLES), request(translation(LanguageDTO.EN, ROLE_NAME), translation(LanguageDTO.IT, " "))))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
-                    .andExpect(jsonPath(FIELDS).value("name"));
+                    .andExpect(jsonPath(FIELDS).value("translations[1].name"));
 
             verifyNoInteractions(roleService);
         }
 
         @Test
         void createRole_shouldReturnBadRequestWithInvalidFields_whenTextsAreTooLong() throws Exception {
-            perform(json(post(ROLES), request().name("n".repeat(61)).description("d".repeat(501))))
+            perform(json(post(ROLES), request(translation(LanguageDTO.EN, "n".repeat(61)).description("d".repeat(501)))))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("name", "description")));
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("translations[0].name", "translations[0].description")));
 
             verifyNoInteractions(roleService);
         }
 
         @Test
         void createRole_shouldAcceptTextsAtTheMaximumLength() throws Exception {
-            RoleRequestDTO request = request().name("n".repeat(60)).description("d".repeat(500));
+            RoleRequestDTO request = request(translation(LanguageDTO.EN, "n".repeat(60)).description("d".repeat(500)));
             when(roleService.createRole(request)).thenReturn(response());
 
             perform(json(post(ROLES), request)).andExpect(status().isCreated());
@@ -158,14 +165,34 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void createRole_shouldReturnBadRequestWithThePrefix_whenNameIsReserved() throws Exception {
-            RoleRequestDTO request = request().name("SYSTEM_CUSTOM");
-            when(roleService.createRole(request)).thenThrow(new ReservedRoleNameException("SYSTEM_CUSTOM"));
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenALanguageIsNull() throws Exception {
+            perform(json(post(ROLES), request(translation(null, ROLE_NAME))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("translations[0].language"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void createRole_shouldReturnBadRequestWithTheLanguages_whenATranslationIsMissing() throws Exception {
+            RoleRequestDTO request = request(translation(LanguageDTO.EN, ROLE_NAME));
+            when(roleService.createRole(request)).thenThrow(InvalidRoleTranslationsException.missing(Set.of(Language.IT)));
 
             perform(json(post(ROLES), request))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.RESERVED_NAME))
-                    .andExpect(jsonPath("$.params.prefix").value("SYSTEM_"));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING))
+                    .andExpect(jsonPath("$.params.languages").value("it"));
+        }
+
+        @Test
+        void createRole_shouldReturnBadRequestWithTheLanguages_whenATranslationIsDuplicated() throws Exception {
+            RoleRequestDTO request = request();
+            when(roleService.createRole(request)).thenThrow(InvalidRoleTranslationsException.duplicated(Set.of(Language.EN)));
+
+            perform(json(post(ROLES), request))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.TRANSLATIONS_DUPLICATED))
+                    .andExpect(jsonPath("$.params.languages").value("en"));
         }
 
         @Test
@@ -180,14 +207,15 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void createRole_shouldReturnConflictWithTheName_whenNameIsTaken() throws Exception {
+        void createRole_shouldReturnConflictWithNameAndLanguage_whenNameIsTaken() throws Exception {
             RoleRequestDTO request = request();
-            when(roleService.createRole(request)).thenThrow(new RoleAlreadyExistsException(ROLE_NAME));
+            when(roleService.createRole(request)).thenThrow(new RoleAlreadyExistsException(ROLE_NAME, Language.EN));
 
             perform(json(post(ROLES), request))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.ALREADY_EXISTS))
-                    .andExpect(jsonPath("$.params.name").value(ROLE_NAME));
+                    .andExpect(jsonPath("$.params.name").value(ROLE_NAME))
+                    .andExpect(jsonPath("$.params.language").value("en"));
         }
     }
 
@@ -207,10 +235,10 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void updateRole_shouldReturnBadRequestWithInvalidFields_whenNameIsMissing() throws Exception {
+        void updateRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreMissing() throws Exception {
             perform(put(ROLE, ROLE_ID).contentType(MediaType.APPLICATION_JSON).content("{\"permissions\": []}"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath(FIELDS).value("name"));
+                    .andExpect(jsonPath(FIELDS).value("translations"));
 
             verifyNoInteractions(roleService);
         }
@@ -218,12 +246,12 @@ class RoleControllerTest extends BaseControllerTest {
         @Test
         void updateRole_shouldReturnConflict_whenRoleIsASystemRole() throws Exception {
             RoleRequestDTO request = request();
-            when(roleService.updateRole(ROLE_ID, request)).thenThrow(new SystemRoleNotEditableException("SYSTEM_ADMIN"));
+            when(roleService.updateRole(ROLE_ID, request)).thenThrow(new SystemRoleNotEditableException("ADMIN"));
 
             perform(json(put(ROLE, ROLE_ID), request))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE))
-                    .andExpect(jsonPath("$.params.name").value("SYSTEM_ADMIN"));
+                    .andExpect(jsonPath("$.params").isEmpty());
         }
 
         @Test
@@ -250,18 +278,18 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void deleteRoleByUuid_shouldReturnConflictWithTheName_whenRoleIsInUse() throws Exception {
-            doThrow(new RoleInUseException(ROLE_NAME)).when(roleService).deleteRole(ROLE_ID);
+        void deleteRoleByUuid_shouldReturnConflict_whenRoleIsInUse() throws Exception {
+            doThrow(new RoleInUseException(ROLE_ID)).when(roleService).deleteRole(ROLE_ID);
 
             perform(delete(ROLE, ROLE_ID))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.IN_USE))
-                    .andExpect(jsonPath("$.params.name").value(ROLE_NAME));
+                    .andExpect(jsonPath("$.params").isEmpty());
         }
 
         @Test
         void deleteRoleByUuid_shouldReturnConflict_whenRoleIsASystemRole() throws Exception {
-            doThrow(new SystemRoleNotEditableException("SYSTEM_ADMIN")).when(roleService).deleteRole(ROLE_ID);
+            doThrow(new SystemRoleNotEditableException("ADMIN")).when(roleService).deleteRole(ROLE_ID);
 
             perform(delete(ROLE, ROLE_ID))
                     .andExpect(status().isConflict())
@@ -285,16 +313,24 @@ class RoleControllerTest extends BaseControllerTest {
     private static RoleResponseDTO response() {
         return new RoleResponseDTO()
                 .id(ROLE_ID)
-                .name(ROLE_NAME)
+                .translations(List.of(translation(LanguageDTO.EN, ROLE_NAME)))
                 .system(false)
-                .permissions(new LinkedHashSet<>(List.of(USERS_PERMISSION)));
+                .permissions(new LinkedHashSet<>(List.of(USERS_PERMISSION)))
+                .userCount(3L);
     }
 
     private static RoleRequestDTO request() {
+        return request(translation(LanguageDTO.EN, ROLE_NAME), translation(LanguageDTO.IT, "Operatori"));
+    }
+
+    private static RoleRequestDTO request(RoleTranslationDTO... translations) {
         return new RoleRequestDTO()
-                .name(ROLE_NAME)
-                .description("Day to day operators")
+                .translations(new ArrayList<>(List.of(translations)))
                 .permissions(new LinkedHashSet<>(List.of(USERS_PERMISSION)));
+    }
+
+    private static RoleTranslationDTO translation(LanguageDTO language, String name) {
+        return new RoleTranslationDTO().language(language).name(name).description("Day to day " + name);
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {

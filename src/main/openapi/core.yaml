@@ -328,64 +328,87 @@ components:
           description: Permissions in the order declared by the provider, i18n key permissions.<permission>
           items:
             type: string
+    RoleTranslation:
+      type: object
+      required:
+        - language
+        - name
+      properties:
+        language:
+          $ref: '#/components/schemas/Language'
+        name:
+          type: string
+          maxLength: 60
+          description: Unique among all roles in the same language (case insensitive)
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+        description:
+          type: string
+          maxLength: 500
     RoleSummary:
       type: object
       required:
         - id
-        - name
         - system
+        - translations
       properties:
         id:
           type: string
           format: uuid
-        name:
-          type: string
         code:
           type: string
           description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
         system:
           type: boolean
+        translations:
+          type: array
+          description: One translation per supported language
+          items:
+            $ref: '#/components/schemas/RoleTranslation'
     RoleResponse:
       type: object
       required:
         - id
-        - name
         - system
+        - translations
         - permissions
+        - userCount
       properties:
         id:
           type: string
           format: uuid
-        name:
-          type: string
         code:
           type: string
           description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
-        description:
-          type: string
         system:
           type: boolean
           description: System roles cannot be modified or deleted
+        translations:
+          type: array
+          description: One translation per supported language
+          items:
+            $ref: '#/components/schemas/RoleTranslation'
         permissions:
           type: array
           uniqueItems: true
           description: Stored permissions for custom roles, permissions computed from the providers for system roles
           items:
             type: string
+        userCount:
+          type: integer
+          format: int64
+          description: Number of non deleted users the role is assigned to
     RoleRequest:
       type: object
       required:
-        - name
+        - translations
         - permissions
       properties:
-        name:
-          type: string
-          maxLength: 60
-          description: Must not start with the system role prefix SYSTEM_ (case insensitive)
-          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
-        description:
-          type: string
-          maxLength: 500
+        translations:
+          type: array
+          description: Exactly one translation for each supported language
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/RoleTranslation'
         permissions:
           type: array
           uniqueItems: true

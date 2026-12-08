@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,11 +23,10 @@ public class Role extends BaseEntity {
     @Column(name = "code", unique = true, updatable = false)
     private String code;
 
-    @Column(name = "name", nullable = false, unique = true, length = 60)
-    private String name;
-
-    @Column(name = "description", length = 500)
-    private String description;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "role_translations", joinColumns = @JoinColumn(name = "role_id"),
+            uniqueConstraints = @UniqueConstraint(columnNames = {"language", "name"}))
+    private Set<RoleTranslation> translations = new HashSet<>();
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "role_permissions", joinColumns = @JoinColumn(name = "role_id"))

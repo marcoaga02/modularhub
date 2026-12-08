@@ -25,16 +25,19 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { HttpHeader } from 'app/core/api/http-header';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
-import { TableRowDirective } from 'app/core/utils/directives/table-row.directive';
+import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+
+import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 
 @Component({
   selector: 'app-user-list',
   imports: [
+    RoleNamePipe,
     TableModule,
     TranslatePipe,
-    TableRowDirective,
+    TemplateItemDirective,
     InputText,
     Button,
     InputIcon,

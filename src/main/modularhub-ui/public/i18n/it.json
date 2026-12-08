@@ -4,21 +4,21 @@
       "password-updated": "Password aggiornata"
     },
     "components": {
-      "top-bar": {
-        "profile": "Il mio profilo"
-      },
       "sidebar": {
         "collapse": "Riduci",
         "expand": "Espandi",
         "settings": "Impostazioni"
+      },
+      "top-bar": {
+        "profile": "Il mio profilo"
       }
     },
     "pages": {
       "account-detail": {
         "account": "Account",
         "change-password": {
-          "label": "Cambia password",
-          "description": "Scegli una nuova password per il tuo account."
+          "description": "Scegli una nuova password per il tuo account.",
+          "label": "Cambia password"
         },
         "language-hint": "Si applica subito, senza salvare.",
         "managed-by-admin": "Questi dati possono essere modificati solo da un amministratore.",
@@ -28,16 +28,41 @@
         "title": "Il mio profilo"
       },
       "role-list": {
-        "title": "Ruoli e permessi"
+        "all-permissions": "Tutti i permessi",
+        "empty": {
+          "new-role": "Nuovo ruolo",
+          "no-roles": "Inizia creando il primo ruolo.",
+          "title": "Nessun ruolo trovato"
+        },
+        "new-role": "Nuovo ruolo",
+        "permissions-count": {
+          "one": "1 permesso",
+          "other": "{{count}} permessi"
+        },
+        "system": "Sistema",
+        "title": "Ruoli e permessi",
+        "users-count": {
+          "one": "1 utente",
+          "other": "{{count}} utenti"
+        }
       }
     }
   },
   "exception": {
+    "access": {
+      "denied": "Non hai i permessi per eseguire questa operazione",
+      "unauthorized": "Sessione scaduta o non valida: effettuare di nuovo l'accesso"
+    },
+    "generic": {
+      "concurrent-modification": "I dati sono stati modificati da un altro utente: ricaricare e riprovare",
+      "method-not-allowed": "Operazione non consentita",
+      "not-found": "Risorsa non trovata"
+    },
     "identity-provider": {
-      "error": "Errore del provider dell'identità: riprovare più tardi",
-      "not-found": "Elemento non trovato sul provider dell'identità",
       "conflict": "Il provider dell'identità contiene già un elemento con gli stessi dati",
-      "invalid-request": "Richiesta rifiutata dal provider dell'identità: verificare i dati inseriti (es. i requisiti della password)"
+      "error": "Errore del provider dell'identità: riprovare più tardi",
+      "invalid-request": "Richiesta rifiutata dal provider dell'identità: verificare i dati inseriti (es. i requisiti della password)",
+      "not-found": "Elemento non trovato sul provider dell'identità"
     },
     "internal": {
       "error": "Errore interno al server: riprovare più tardi"
@@ -46,36 +71,28 @@
       "account": {
         "self-deletion": "Impossibile eliminare l'utente corrente"
       },
+      "role": {
+        "already-exists": "Esiste già un ruolo con nome {{name}} ({{language}})",
+        "in-use": "Il ruolo è assegnato ad almeno un utente: rimuovilo dagli utenti prima di eliminarlo",
+        "not-found": "Ruolo non trovato",
+        "system-not-editable": "I ruoli di sistema non possono essere modificati né eliminati",
+        "translations-duplicated": "Il ruolo ha più traduzioni per le lingue: {{languages}}",
+        "translations-missing": "Manca il nome del ruolo per le lingue: {{languages}}",
+        "unknown-permission": "Permessi non validi: {{permissions}}"
+      },
       "user": {
         "already-exists": {
           "email": "Esiste già un utente con la stessa email",
           "tax-id": "Esiste già un utente con lo stesso codice fiscale",
           "username": "Esiste già un utente con lo stesso username"
         },
-        "not-found": "Utente non trovato",
-        "last-admin": "Deve restare almeno un amministratore attivo"
-      },
-      "role": {
-        "not-found": "Ruolo non trovato",
-        "already-exists": "Esiste già un ruolo con nome {{name}}",
-        "reserved-name": "Il nome del ruolo non può iniziare con {{prefix}}, riservato ai ruoli di sistema",
-        "unknown-permission": "Permessi non validi: {{permissions}}",
-        "system-not-editable": "Il ruolo di sistema {{name}} non può essere modificato né eliminato",
-        "in-use": "Il ruolo {{name}} è assegnato ad almeno un utente: rimuovilo dagli utenti prima di eliminarlo"
+        "last-admin": "Deve restare almeno un amministratore attivo",
+        "not-found": "Utente non trovato"
       }
     },
     "validation": {
       "invalid-fields": "I seguenti campi non sono validi: {{fields}}",
       "invalid-request": "Richiesta non valida"
-    },
-    "access": {
-      "unauthorized": "Sessione scaduta o non valida: effettuare di nuovo l'accesso",
-      "denied": "Non hai i permessi per eseguire questa operazione"
-    },
-    "generic": {
-      "not-found": "Risorsa non trovata",
-      "method-not-allowed": "Operazione non consentita",
-      "concurrent-modification": "I dati sono stati modificati da un altro utente: ricaricare e riprovare"
     }
   },
   "general": {
@@ -83,12 +100,12 @@
       "label": {
         "add": "Aggiungi",
         "cancel": "Annulla",
+        "close": "Chiudi",
         "confirm": "Conferma",
         "delete": "Elimina",
         "edit": "Modifica",
-        "save": "Salva",
-        "close": "Chiudi",
-        "more": "Altre azioni"
+        "more": "Altre azioni",
+        "save": "Salva"
       }
     },
     "error": "Errore",
@@ -138,9 +155,9 @@
       "lastname": "Cognome",
       "mobile-number": "Cellulare",
       "password": "Password",
+      "roles": "Ruoli",
       "tax-id-number": "Codice fiscale",
-      "username": "Username",
-      "roles": "Ruoli"
+      "username": "Username"
     }
   },
   "modules": {
@@ -148,62 +165,66 @@
       "description": "Gestione Utenti",
       "pages": {
         "user-detail": {
-          "no-roles": "Nessun ruolo assegnato",
-          "contacts": "Contatti",
-          "personal-details": "Dati anagrafici",
           "access": "Accesso",
+          "contacts": "Contatti",
+          "edit": "Modifica utente",
           "history": "Cronologia",
-          "edit": "Modifica utente"
+          "no-roles": "Nessun ruolo assegnato",
+          "personal-details": "Dati anagrafici"
         },
         "user-form": {
           "confirmation-cancel-dialog": {
             "message": "Tutte le modifiche andranno perse. Continuare?",
             "title": "Conferma annullamento modifiche"
           },
+          "create": "Crea utente",
           "creation-title": "Nuovo utente",
           "edit-title": "Modifica utente",
+          "enabled-hint": {
+            "false": "Non può accedere",
+            "true": "Può accedere"
+          },
+          "errors": {
+            "email": "Email non valida",
+            "mobile-number": "Solo cifre",
+            "password-mismatch": "Le password non coincidono",
+            "required": "Campo obbligatorio",
+            "tax-id-number": "Codice fiscale non valido"
+          },
+          "password-confirmation": "Conferma password",
+          "placeholders": {
+            "email": "nome@example.com",
+            "firstname": "Es. Mario",
+            "lastname": "Es. Rossi",
+            "mobile-number": "Solo cifre",
+            "password": "Inserisci una password",
+            "password-confirmation": "Ripeti la password",
+            "tax-id-number": "16 caratteri",
+            "username": "nome.cognome"
+          },
+          "required-fields": "Campi obbligatori",
           "reset-password": {
             "description": "La password non viene mai mostrata. Il reset invia all'utente un link per sceglierne una nuova."
           },
-          "select-language-placeholder": "Seleziona lingua",
           "roles": {
-            "filter-placeholder": "Filtra ruoli",
-            "system": "Sistema",
             "empty": "Nessun ruolo disponibile",
-            "selected-count": "{{selected}} di {{total}} selezionati"
+            "filter-placeholder": "Filtra ruoli",
+            "selected-count": "{{selected}} di {{total}} selezionati",
+            "system": "Sistema"
           },
+          "save": "Salva modifiche",
           "sections": {
-            "personal-details": "Dati anagrafici",
             "account": "Account",
+            "personal-details": "Dati anagrafici",
             "security": "Sicurezza"
           },
-          "enabled-hint": {
-            "true": "Può accedere",
-            "false": "Non può accedere"
-          },
-          "required-fields": "Campi obbligatori",
-          "save": "Salva modifiche",
-          "create": "Crea utente",
-          "password-confirmation": "Conferma password",
-          "placeholders": {
-            "firstname": "Es. Mario",
-            "lastname": "Es. Rossi",
-            "tax-id-number": "16 caratteri",
-            "mobile-number": "Solo cifre",
-            "email": "nome@example.com",
-            "username": "nome.cognome",
-            "password": "Inserisci una password",
-            "password-confirmation": "Ripeti la password"
-          },
-          "errors": {
-            "required": "Campo obbligatorio",
-            "email": "Email non valida",
-            "tax-id-number": "Codice fiscale non valido",
-            "mobile-number": "Solo cifre",
-            "password-mismatch": "Le password non coincidono"
-          }
+          "select-language-placeholder": "Seleziona lingua"
         },
         "user-list": {
+          "columns": {
+            "status": "Stato",
+            "user": "Utente"
+          },
           "confirmation-delete-dialog": {
             "message": "Sei sicuro di voler eliminare questo utente?",
             "title": "Conferma eliminazione utente"
@@ -212,25 +233,21 @@
           "delete-message": "Utente eliminato con successo",
           "edit-message": "L'utente è stato modificato con successo",
           "empty": {
-            "title": "Nessun utente trovato",
-            "filtered": "Nessun utente corrisponde alla ricerca.",
             "clear-filters": "Azzera filtri",
-            "no-users": "Inizia creando il primo utente."
+            "filtered": "Nessun utente corrisponde alla ricerca.",
+            "no-users": "Inizia creando il primo utente.",
+            "title": "Nessun utente trovato"
           },
           "filter-placeholder": "Filtra utenti",
-          "title": "Utenti",
           "new-user": "Nuovo utente",
           "no-roles": "Nessun ruolo",
-          "columns": {
-            "user": "Utente",
-            "status": "Stato"
-          }
+          "title": "Utenti"
         }
       },
       "reset-password": {
-        "label": "Reimposta password",
-        "confirmation-title": "Conferma reset password",
         "confirmation-message": "Sei sicuro di voler inviare una mail all'utente per reimpostare la password?",
+        "confirmation-title": "Conferma reset password",
+        "label": "Reimposta password",
         "success": "Email per reset della password inviata con successo"
       }
     }

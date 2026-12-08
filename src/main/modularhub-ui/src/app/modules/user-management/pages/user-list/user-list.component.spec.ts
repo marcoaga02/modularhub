@@ -174,9 +174,27 @@ describe('UserListComponent', () => {
     });
 
     it('should show the roles of the users', async () => {
-      await setUp([{ ...mario, roles: [{ id: 'role-id' as UUID, name: 'ADMIN', system: true }] }]);
+      await setUp([
+        {
+          ...mario,
+          roles: [
+            {
+              id: 'admin-id' as UUID,
+              code: 'ADMIN',
+              system: true,
+              translations: [{ language: Language.En, name: 'Administrator' }],
+            },
+            {
+              id: 'role-id' as UUID,
+              system: false,
+              translations: [{ language: Language.En, name: 'Operators' }],
+            },
+          ],
+        },
+      ]);
 
-      expect(rows()[0].textContent).toContain('ADMIN');
+      expect(rows()[0].textContent).toContain('Administrator');
+      expect(rows()[0].textContent).toContain('Operators');
       expect(rows()[0].textContent).not.toContain(
         'modules.user-management.pages.user-list.no-roles',
       );

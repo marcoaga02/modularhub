@@ -1,0 +1,19 @@
+import { RoleSummary, RoleTranslation } from 'app/core/api/generated';
+import { DEFAULT_LANGUAGE } from 'app/core/utils/constants/languages';
+
+export type TranslatedRole = Pick<RoleSummary, 'translations'>;
+
+export function getRoleTranslation(
+  role: TranslatedRole,
+  language: string,
+): RoleTranslation | undefined {
+  return (
+    role.translations.find((translation) => translation.language === language) ??
+    role.translations.find((translation) => translation.language === DEFAULT_LANGUAGE) ??
+    role.translations.at(0)
+  );
+}
+
+export function getRoleName(role: TranslatedRole, language: string): string {
+  return getRoleTranslation(role, language)?.name ?? '';
+}

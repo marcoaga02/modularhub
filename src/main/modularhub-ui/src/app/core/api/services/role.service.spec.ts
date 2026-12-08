@@ -2,23 +2,26 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
-import { provideApi, RoleRequest, RoleResponse } from 'app/core/api/generated';
+import { Language, provideApi, RoleRequest, RoleResponse } from 'app/core/api/generated';
 import { RoleService } from 'app/core/api/services/role.service';
 import { UUID } from 'app/core/api/models/uuid';
 
 describe('RoleService', () => {
   const apiUrl = 'http://test/api';
   const roleId = 'role-id' as UUID;
+  const translations = [
+    { language: Language.En, name: 'Operators', description: 'Front office' },
+    { language: Language.It, name: 'Operatori', description: 'Sportello' },
+  ];
   const role: RoleResponse = {
     id: roleId,
-    name: 'Operators',
-    description: 'Front office',
     system: false,
+    translations,
     permissions: ['USER_MANAGEMENT'],
+    userCount: 2,
   };
   const roleRequest: RoleRequest = {
-    name: 'Operators',
-    description: 'Front office',
+    translations,
     permissions: ['USER_MANAGEMENT'],
   };
 

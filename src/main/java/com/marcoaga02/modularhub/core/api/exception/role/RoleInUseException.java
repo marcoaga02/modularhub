@@ -7,7 +7,7 @@ import java.util.Map;
 
 public class RoleInUseException extends ConflictException {
 
-    public RoleInUseException(String name) {
-        super("Role is assigned to active users: " + name, CoreExceptionCodes.Model.Role.IN_USE, Map.of("name", name));
+    public RoleInUseException(String uuid) {
+        super("Role is assigned to active users: " + uuid, CoreExceptionCodes.Model.Role.IN_USE, Map.of());
     }
 }

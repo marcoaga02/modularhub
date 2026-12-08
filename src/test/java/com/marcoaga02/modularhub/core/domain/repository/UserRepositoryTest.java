@@ -253,6 +253,46 @@ class UserRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class CountUsersByRole {
+
+        private Role shared;
+
+        private Role single;
+
+        private Role onlyDeleted;
+
+        @BeforeEach
+        void setUpRoles() {
+            shared = roleRepository.save(role("shared"));
+            single = roleRepository.save(role("single"));
+            onlyDeleted = roleRepository.save(role("only-deleted"));
+            roleRepository.save(role("unassigned"));
+            saveWithRoles("count-first", false, false, shared, single);
+            saveWithRoles("count-disabled", true, false, shared);
+            saveWithRoles("count-deleted", false, true, shared, onlyDeleted);
+            entityManager.flush();
+        }
+
+        @Test
+        void countUsersByRole_shouldCountNotDeletedUsersEvenIfDisabledAndSkipRolesWithoutThem() {
+            assertThat(userRepository.countUsersByRole())
+                    .containsExactlyInAnyOrder(
+                            new RoleUserCount(shared.getUuid(), 2L),
+                            new RoleUserCount(single.getUuid(), 1L));
+        }
+
+        @Test
+        void countByRolesUuidAndDeletedOnIsNull_shouldCountNotDeletedUsersEvenIfDisabled() {
+            assertThat(userRepository.countByRolesUuidAndDeletedOnIsNull(shared.getUuid())).isEqualTo(2L);
+        }
+
+        @Test
+        void countByRolesUuidAndDeletedOnIsNull_shouldReturnZero_whenOnlyDeletedUsersHaveTheRole() {
+            assertThat(userRepository.countByRolesUuidAndDeletedOnIsNull(onlyDeleted.getUuid())).isZero();
+        }
+    }
+
+    @Nested
     class FindActiveRolePermissionsByIdentityId {
 
         @BeforeEach

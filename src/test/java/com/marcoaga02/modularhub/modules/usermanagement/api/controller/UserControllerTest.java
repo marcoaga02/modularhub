@@ -4,6 +4,7 @@ import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.api.exception.account.SelfDeletionException;
@@ -305,15 +306,16 @@ class UserControllerTest extends BaseControllerTest {
         @Test
         void getAssignableRoles_shouldReturnOkWithTheRoleSummaries() throws Exception {
             when(roleService.getAssignableRoles()).thenReturn(List.of(
-                    new RoleSummaryDTO().id("admin-id").name("SYSTEM_ADMIN").code("ADMIN").system(true),
-                    new RoleSummaryDTO().id("custom-id").name("Operators").system(false)));
+                    new RoleSummaryDTO().id("admin-id").code("ADMIN").system(true),
+                    new RoleSummaryDTO().id("custom-id").system(false)
+                            .translations(List.of(new RoleTranslationDTO().language(LanguageDTO.EN).name("Operators")))));
 
             perform(get(USERS + "/assignable-roles"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(2))
                     .andExpect(jsonPath("$[0].id").value("admin-id"))
                     .andExpect(jsonPath("$[0].system").value(true))
-                    .andExpect(jsonPath("$[1].name").value("Operators"))
+                    .andExpect(jsonPath("$[1].translations[0].name").value("Operators"))
                     .andExpect(jsonPath("$[1].permissions").doesNotExist());
 
             verify(roleService).getAssignableRoles();

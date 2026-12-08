@@ -130,7 +130,13 @@ describe('UserService', () => {
   });
 
   it('should get the assignable roles', async () => {
-    const roles: RoleSummary[] = [{ id: 'role-id' as UUID, name: 'Operators', system: false }];
+    const roles: RoleSummary[] = [
+      {
+        id: 'role-id' as UUID,
+        system: false,
+        translations: [{ language: Language.En, name: 'Operators' }],
+      },
+    ];
     const result = firstValueFrom(service.getAssignableRoles());
 
     const request = httpTesting.expectOne(`${apiUrl}/users/assignable-roles`);

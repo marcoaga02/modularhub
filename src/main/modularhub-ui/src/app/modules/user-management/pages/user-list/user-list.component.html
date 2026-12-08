@@ -17,7 +17,6 @@
       />
     </p-iconfield>
     <p-button
-      icon="pi pi-plus"
       [label]="'modules.user-management.pages.user-list.new-user' | translate"
       (onClick)="onAddClick()"
     />
@@ -89,7 +88,7 @@
           <th class="w-0"></th>
         </tr>
       </ng-template>
-      <ng-template #body [appTableRow]="users()" let-user>
+      <ng-template #body [appTemplateItem]="users()" let-user>
         <tr [pSelectableRow]="user" class="cursor-pointer" [class.text-muted]="!user.enabled">
           <td>
             <div class="flex min-w-56 items-center gap-3">
@@ -117,7 +116,7 @@
           <td class="hidden @3xl:table-cell">
             <div class="flex flex-wrap gap-1">
               @for (role of user.roles; track role.id) {
-                <p-tag [value]="role.name" severity="secondary" class="border bg-content" />
+                <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
               } @empty {
                 <span class="text-sm text-muted">
                   {{ 'modules.user-management.pages.user-list.no-roles' | translate }}

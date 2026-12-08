@@ -51,6 +51,9 @@ function passwordsMatch(form: AbstractControl): ValidationErrors | null {
   return password === passwordConfirmation ? null : { passwordMismatch: true };
 }
 
+import { getRoleName } from 'app/core/utils/functions/role-name';
+import { injectCurrentLang } from 'app/core/utils/functions/language';
+
 @Component({
   selector: 'app-user-form',
   imports: [
@@ -76,6 +79,7 @@ function passwordsMatch(form: AbstractControl): ValidationErrors | null {
 })
 export class UserFormComponent {
   private readonly formBuilder = inject(FormBuilder);
+  private readonly currentLang = injectCurrentLang();
   private readonly config = inject<DynamicDialogConfig<UserFormConfig>>(DynamicDialogConfig);
   private readonly ref = inject(DynamicDialogRef);
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -130,6 +134,9 @@ export class UserFormComponent {
     initialValue: this.userForm.controls.roleIds.value,
   });
   protected readonly roles = signal<RoleSummary[]>([]);
+  protected readonly roleOptions = computed(() =>
+    this.roles().map((role) => ({ ...role, label: getRoleName(role, this.currentLang()) })),
+  );
   protected readonly selectedRolesCount = computed(() => this.selectedRoleIds().length);
 
   protected readonly languages = LANGUAGES;
