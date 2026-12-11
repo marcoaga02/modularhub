@@ -103,6 +103,16 @@ describe('RoleListComponent', () => {
     return options().map((option) => optionLines(option)[0]);
   }
 
+  function detail(): RoleDetailComponent {
+    return fixture.debugElement.query(By.directive(RoleDetailComponent))
+      .componentInstance as RoleDetailComponent;
+  }
+
+  async function clickNewRole() {
+    element.querySelector<HTMLButtonElement>('p-button button')!.click();
+    await fixture.whenStable();
+  }
+
   async function useLanguage(language: Language) {
     TestBed.inject(TranslateService).use(language);
     await fixture.whenStable();
@@ -251,6 +261,64 @@ describe('RoleListComponent', () => {
     expect(optionNames()).toEqual(['Administrator', 'Account manager', 'Auditor']);
     expect(options()[1].getAttribute('aria-selected')).toBe('true');
     expect(detail.role()).toEqual({ ...saved, label: 'Account manager' });
+  });
+
+  it('should open an empty detail and clear the selection on new role', async () => {
+    await render(of([admin, projectManager]));
+    options().at(-1)!.click();
+    await fixture.whenStable();
+
+    await clickNewRole();
+
+    expect(detail().role()).toBeNull();
+    expect(detail().catalog()).toEqual(catalog);
+    expect(options().map((option) => option.getAttribute('aria-selected'))).toEqual([
+      'false',
+      'false',
+    ]);
+  });
+
+  it('should leave the new role when a role is selected', async () => {
+    await render(of([admin, projectManager]));
+    await clickNewRole();
+
+    options().at(-1)!.click();
+    await fixture.whenStable();
+
+    expect(detail().role()).toEqual({ ...projectManager, label: 'Project manager' });
+  });
+
+  it('should close the new role on cancel', async () => {
+    await render(of([admin, projectManager]));
+    await clickNewRole();
+
+    detail().cancelled.emit();
+    await fixture.whenStable();
+
+    expect(detailPanel()).toBeNull();
+  });
+
+  it('should add the created role and select it', async () => {
+    await render(of([admin, projectManager]));
+    await clickNewRole();
+
+    detail().saved.emit(auditor);
+    await fixture.whenStable();
+
+    expect(optionNames()).toEqual(['Administrator', 'Auditor', 'Project manager']);
+    expect(options()[1].getAttribute('aria-selected')).toBe('true');
+    expect(element.querySelector('p-badge')?.textContent.trim()).toBe('3');
+    expect(detail().role()).toEqual({ ...auditor, label: 'Auditor' });
+  });
+
+  it('should open the new role from the empty state', async () => {
+    await render(of([]));
+
+    element.querySelector<HTMLButtonElement>('.text-center p-button button')!.click();
+    await fixture.whenStable();
+
+    expect(element.textContent).not.toContain('core.pages.role-list.empty.title');
+    expect(detail().role()).toBeNull();
   });
 
   it('should show the empty state when there are no roles', async () => {

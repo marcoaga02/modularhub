@@ -42,7 +42,10 @@
         "select-all": "Select all",
         "deselect-all": "Deselect all",
         "required-fields": "Required fields",
-        "save": "Save changes"
+        "save": "Save changes",
+        "create-role": "Create role",
+        "new-role": "New role",
+        "create": "Create role"
       },
       "role-list": {
         "all-permissions": "All permissions",

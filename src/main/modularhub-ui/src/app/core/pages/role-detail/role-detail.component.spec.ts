@@ -63,10 +63,16 @@ describe('RoleDetailComponent', () => {
 
   let fixture: ComponentFixture<RoleDetailComponent>;
   let element: HTMLElement;
-  let roleService: { updateRole: ReturnType<typeof vi.fn> };
+  let roleService: {
+    createRole: ReturnType<typeof vi.fn>;
+    updateRole: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
-    roleService = { updateRole: vi.fn().mockReturnValue(of(savedRole)) };
+    roleService = {
+      createRole: vi.fn().mockReturnValue(of(savedRole)),
+      updateRole: vi.fn().mockReturnValue(of(savedRole)),
+    };
     TestBed.configureTestingModule({
       providers: [provideTranslateService(), { provide: RoleService, useValue: roleService }],
     });
@@ -76,7 +82,7 @@ describe('RoleDetailComponent', () => {
     await setRole(operators);
   });
 
-  async function setRole(role: RoleItem) {
+  async function setRole(role: RoleItem | null) {
     fixture.componentRef.setInput('role', role);
     await fixture.whenStable();
   }
@@ -194,7 +200,9 @@ describe('RoleDetailComponent', () => {
     it('should count the selected permissions of every provider and in total', async () => {
       const translateService = TestBed.inject(TranslateService);
       translateService.setTranslation('en', {
-        core: { pages: { 'role-detail': { 'selected-count': '{{selected}} of {{total}} selected' } } },
+        core: {
+          pages: { 'role-detail': { 'selected-count': '{{selected}} of {{total}} selected' } },
+        },
       });
       await translateService.use('en');
       await fixture.whenStable();
@@ -336,6 +344,77 @@ describe('RoleDetailComponent', () => {
 
       expect(saved).not.toHaveBeenCalled();
       expect(footerButton('core.pages.role-detail.save').disabled).toBe(false);
+    });
+  });
+
+  describe('create', () => {
+    beforeEach(async () => {
+      await setRole(admin);
+      await setRole(null);
+    });
+
+    it('should show the new role header', () => {
+      expect(text('h2')).toBe('core.pages.role-detail.new-role');
+      expect(text('header .flex-col > span')).toBe('core.pages.role-detail.create-role');
+      expect(element.querySelector('header .pi-plus')).not.toBeNull();
+      expect(element.querySelector('header p-tag')).toBeNull();
+    });
+
+    it('should show an empty and editable form', () => {
+      expect(field('name-en').value).toBe('');
+      expect(field('description-it').value).toBe('');
+      expect(field('name-en').disabled).toBe(false);
+      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
+      expect(checkbox('ROLE_MANAGEMENT').disabled).toBe(false);
+      expect(errors()).toEqual([]);
+    });
+
+    it('should enable cancel and disable create until the form changes', async () => {
+      expect(footerButton('general.button.label.cancel').disabled).toBe(false);
+      expect(footerButton('core.pages.role-detail.create').disabled).toBe(true);
+
+      await type('name-en', 'Operators');
+
+      expect(footerButton('core.pages.role-detail.create').disabled).toBe(false);
+    });
+
+    it('should emit cancelled on cancel', async () => {
+      const cancelled = vi.fn();
+      fixture.componentInstance.cancelled.subscribe(cancelled);
+
+      await click(footerButton('general.button.label.cancel'));
+
+      expect(cancelled).toHaveBeenCalledOnce();
+    });
+
+    it('should create the role with every translation and emit the created role', async () => {
+      const saved = vi.fn();
+      fixture.componentInstance.saved.subscribe(saved);
+      await type('name-en', 'Operators');
+      await type('name-it', 'Operatori');
+      await type('description-en', 'Daily operations');
+      await click(checkbox('USER_DELETION'));
+
+      await click(footerButton('core.pages.role-detail.create'));
+
+      expect(roleService.createRole).toHaveBeenCalledWith({
+        translations: [
+          { language: Language.En, name: 'Operators', description: 'Daily operations' },
+          { language: Language.It, name: 'Operatori', description: '' },
+        ],
+        permissions: ['USER_DELETION'],
+      });
+      expect(roleService.updateRole).not.toHaveBeenCalled();
+      expect(saved).toHaveBeenCalledWith(savedRole);
+    });
+
+    it('should show the errors instead of creating an invalid form', async () => {
+      await type('name-en', 'Operators');
+
+      await click(footerButton('core.pages.role-detail.create'));
+
+      expect(roleService.createRole).not.toHaveBeenCalled();
+      expect(errors()).toEqual(['core.pages.role-detail.errors.required']);
     });
   });
 });

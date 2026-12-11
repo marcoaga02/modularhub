@@ -38,9 +38,10 @@ const MAX_LENGTHS = {
   host: { class: 'flex min-w-0 flex-1 flex-col rounded-xl border bg-content' },
 })
 export class RoleDetailComponent {
-  readonly role = input.required<RoleItem>();
+  readonly role = input.required<RoleItem | null>();
   readonly catalog = input.required<PermissionGroup[]>();
   readonly saved = output<RoleResponse>();
+  readonly cancelled = output<void>();
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly roleService = inject(RoleService);
@@ -49,6 +50,7 @@ export class RoleDetailComponent {
   protected readonly maxLengths = MAX_LENGTHS;
   protected readonly getNameInitials = getNameInitials;
   protected readonly saving = signal(false);
+  protected readonly readOnly = computed(() => this.role()?.system ?? false);
 
   protected readonly roleForm = this.formBuilder.nonNullable.group({
     translations: this.createTranslationsGroup(),
@@ -98,7 +100,12 @@ export class RoleDetailComponent {
   }
 
   protected onCancelClick() {
-    this.fillForm(this.role());
+    const role = this.role();
+    if (role) {
+      this.fillForm(role);
+    } else {
+      this.cancelled.emit();
+    }
   }
 
   protected onSaveClick() {
@@ -113,17 +120,28 @@ export class RoleDetailComponent {
       permissions,
     };
 
+    const role = this.role();
+    const save$ = role
+      ? this.roleService.updateRole(role.id, request)
+      : this.roleService.createRole(request);
+
     this.saving.set(true);
-    this.roleService.updateRole(this.role().id, request).subscribe({
-      next: (role) => {
+    save$.subscribe({
+      next: (saved) => {
         this.saving.set(false);
-        this.saved.emit(role);
+        this.saved.emit(saved);
       },
       error: () => this.saving.set(false),
     });
   }
 
-  private fillForm(role: RoleItem) {
+  private fillForm(role: RoleItem | null) {
+    if (!role) {
+      this.roleForm.reset();
+      this.roleForm.enable();
+      return;
+    }
+
     this.roleForm.reset({
       translations: Object.fromEntries(
         role.translations.map((t) => [

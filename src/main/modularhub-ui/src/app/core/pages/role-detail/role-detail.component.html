@@ -1,32 +1,47 @@
 <header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
-  <p-avatar
-    [label]="getNameInitials(role().label)"
-    shape="circle"
-    size="large"
-    class="shrink-0 bg-highlight text-on-highlight"
-  />
-  <div class="flex min-w-0 flex-1 flex-col">
-    <span class="text-sm text-muted">
-      {{
-        (role().system ? 'core.pages.role-detail.system-role' : 'core.pages.role-detail.edit-role')
-          | translate
-      }}
-    </span>
-    <h2 class="truncate text-xl font-semibold">{{ role().label }}</h2>
-  </div>
-  @if (role().system) {
-    <p-tag
-      icon="pi pi-lock"
-      [value]="'core.pages.role-list.system' | translate"
-      severity="secondary"
-      class="shrink-0"
+  @if (role(); as role) {
+    <p-avatar
+      [label]="getNameInitials(role.label)"
+      shape="circle"
+      size="large"
+      class="shrink-0 bg-highlight text-on-highlight"
     />
+    <div class="flex min-w-0 flex-1 flex-col">
+      <span class="text-sm text-muted">
+        {{
+          (role.system ? 'core.pages.role-detail.system-role' : 'core.pages.role-detail.edit-role')
+            | translate
+        }}
+      </span>
+      <h2 class="truncate text-xl font-semibold">{{ role.label }}</h2>
+    </div>
+    @if (role.system) {
+      <p-tag
+        icon="pi pi-lock"
+        [value]="'core.pages.role-list.system' | translate"
+        severity="secondary"
+        class="shrink-0"
+      />
+    }
+  } @else {
+    <p-avatar
+      icon="pi pi-plus"
+      shape="circle"
+      size="large"
+      class="shrink-0 bg-highlight text-on-highlight"
+    />
+    <div class="flex min-w-0 flex-1 flex-col">
+      <span class="text-sm text-muted">{{ 'core.pages.role-detail.create-role' | translate }}</span>
+      <h2 class="truncate text-xl font-semibold">
+        {{ 'core.pages.role-detail.new-role' | translate }}
+      </h2>
+    </div>
   }
 </header>
 
 <div class="min-h-0 flex-1 overflow-y-auto">
   <form class="flex flex-col gap-4 px-6 py-4" [formGroup]="roleForm">
-    @if (role().system) {
+    @if (readOnly()) {
       <p-message severity="secondary" icon="pi pi-info-circle">
         {{ 'core.pages.role-detail.system-hint' | translate }}
       </p-message>
@@ -120,7 +135,7 @@
           >
             {{ selectedCounts()[group.namespace] }}/{{ group.permissions.length }}
           </span>
-          @if (!role().system) {
+          @if (!readOnly()) {
             <p-button
               size="small"
               severity="secondary"
@@ -141,7 +156,7 @@
             <label
               [for]="permission"
               class="flex items-start gap-3 px-4 py-3"
-              [class]="role().system ? '' : 'cursor-pointer hover:bg-content-hover'"
+              [class]="readOnly() ? '' : 'cursor-pointer hover:bg-content-hover'"
             >
               <p-checkbox
                 formControlName="permissions"
@@ -166,7 +181,7 @@
   </form>
 </div>
 
-@if (!role().system) {
+@if (!readOnly()) {
   <footer
     class="flex shrink-0 items-center justify-between gap-4 rounded-b-xl border-t bg-content-hover px-6 py-3"
   >
@@ -179,11 +194,13 @@
         severity="secondary"
         [outlined]="true"
         [label]="'general.button.label.cancel' | translate"
-        [disabled]="roleForm.pristine || saving()"
+        [disabled]="(role() && roleForm.pristine) || saving()"
         (onClick)="onCancelClick()"
       />
       <p-button
-        [label]="'core.pages.role-detail.save' | translate"
+        [label]="
+          (role() ? 'core.pages.role-detail.save' : 'core.pages.role-detail.create') | translate
+        "
         [loading]="saving()"
         [disabled]="roleForm.pristine"
         (onClick)="onSaveClick()"

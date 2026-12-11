@@ -53,6 +53,7 @@ export class RoleListComponent {
       );
   });
 
+  protected readonly creating = signal(false);
   private readonly selectedRoleId = signal<string | null>(null);
   protected readonly selectedRole = computed(
     () => this.roleItems().find((role) => role.id === this.selectedRoleId()) ?? null,
@@ -82,14 +83,26 @@ export class RoleListComponent {
   }
 
   protected onRoleSelect(role: RoleItem | null) {
+    this.creating.set(false);
     this.selectedRoleId.set(role?.id ?? null);
   }
 
   protected onRoleSaved(saved: RoleResponse) {
-    this.roles.update((roles) => roles.map((role) => (role.id === saved.id ? saved : role)));
+    this.roles.update((roles) =>
+      roles.some((role) => role.id === saved.id)
+        ? roles.map((role) => (role.id === saved.id ? saved : role))
+        : [...roles, saved],
+    );
+    this.creating.set(false);
+    this.selectedRoleId.set(saved.id);
   }
 
   protected onAddClick() {
-    // TODO implementare
+    this.selectedRoleId.set(null);
+    this.creating.set(true);
+  }
+
+  protected onCreateCancelled() {
+    this.creating.set(false);
   }
 }
