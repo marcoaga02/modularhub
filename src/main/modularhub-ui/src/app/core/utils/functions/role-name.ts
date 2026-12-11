@@ -1,7 +1,9 @@
-import { RoleSummary, RoleTranslation } from 'app/core/api/generated';
+import { RoleResponse, RoleSummary, RoleTranslation } from 'app/core/api/generated';
 import { DEFAULT_LANGUAGE } from 'app/core/utils/constants/languages';
 
 export type TranslatedRole = Pick<RoleSummary, 'translations'>;
+
+export type RoleItem = RoleResponse & { label: string };
 
 export function getRoleTranslation(
   role: TranslatedRole,

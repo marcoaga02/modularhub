@@ -1,0 +1,193 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  <p-avatar
+    [label]="getNameInitials(role().label)"
+    shape="circle"
+    size="large"
+    class="shrink-0 bg-highlight text-on-highlight"
+  />
+  <div class="flex min-w-0 flex-1 flex-col">
+    <span class="text-sm text-muted">
+      {{
+        (role().system ? 'core.pages.role-detail.system-role' : 'core.pages.role-detail.edit-role')
+          | translate
+      }}
+    </span>
+    <h2 class="truncate text-xl font-semibold">{{ role().label }}</h2>
+  </div>
+  @if (role().system) {
+    <p-tag
+      icon="pi pi-lock"
+      [value]="'core.pages.role-list.system' | translate"
+      severity="secondary"
+      class="shrink-0"
+    />
+  }
+</header>
+
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <form class="flex flex-col gap-4 px-6 py-4" [formGroup]="roleForm">
+    @if (role().system) {
+      <p-message severity="secondary" icon="pi pi-info-circle">
+        {{ 'core.pages.role-detail.system-hint' | translate }}
+      </p-message>
+    }
+
+    <div class="flex items-center gap-3">
+      <app-section-title icon="pi pi-id-card">
+        {{ 'core.pages.role-detail.sections.texts' | translate }}
+      </app-section-title>
+      <div class="flex-1 border-t"></div>
+    </div>
+    <div class="flex flex-col divide-y rounded-lg border" formGroupName="translations">
+      @for (language of languages(); track language) {
+        <div class="flex flex-col gap-2 px-4 py-3" [formGroupName]="language">
+          <div class="flex items-center gap-2">
+            <span
+              class="rounded bg-highlight px-1.5 py-0.5 font-mono text-xs font-semibold text-on-highlight uppercase"
+            >
+              {{ language }}
+            </span>
+            <span class="text-sm text-muted">{{ 'model.language.' + language | translate }}</span>
+          </div>
+          <div class="grid grid-cols-[2fr_3fr] gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label [for]="'name-' + language" class="text-sm font-medium">
+                {{ 'model.role.name' | translate }} <span class="text-danger">*</span>
+              </label>
+              <input
+                [id]="'name-' + language"
+                pInputText
+                formControlName="name"
+                [attr.maxlength]="maxLengths.name"
+                [invalid]="isNameMissing(language)"
+              />
+              @if (isNameMissing(language)) {
+                <p-message severity="error" size="small" variant="simple">{{
+                  'core.pages.role-detail.errors.required' | translate
+                }}</p-message>
+              }
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label [for]="'description-' + language" class="text-sm font-medium">
+                {{ 'model.role.description' | translate }}
+              </label>
+              <input
+                [id]="'description-' + language"
+                pInputText
+                formControlName="description"
+                [attr.maxlength]="maxLengths.description"
+              />
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="mt-2 flex items-center gap-3">
+      <app-section-title icon="pi pi-shield">
+        {{ 'core.pages.role-detail.sections.permissions' | translate }}
+      </app-section-title>
+      <div class="flex-1 border-t"></div>
+      <span class="text-sm font-medium">
+        {{
+          'core.pages.role-detail.selected-count'
+            | translate: { selected: totalSelected(), total: totalPermissions() }
+        }}
+      </span>
+    </div>
+    @for (group of catalog(); track group.namespace) {
+      <div class="overflow-hidden rounded-lg border">
+        <div class="flex items-center gap-3 border-b bg-content-hover px-4 py-3">
+          <p-avatar
+            [label]="getNameInitials('permissions.providers.' + group.namespace | translate)"
+            class="shrink-0 bg-highlight text-on-highlight"
+          />
+          <div class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate font-semibold">
+              {{ 'permissions.providers.' + group.namespace | translate }}
+            </span>
+            <span class="truncate text-sm text-muted">
+              {{ 'permissions.provider-descriptions.' + group.namespace | translate }}
+            </span>
+          </div>
+          <span
+            class="shrink-0 rounded px-2 py-0.5 text-xs font-semibold"
+            [class]="
+              selectedCounts()[group.namespace] > 0
+                ? 'bg-accent-subtle text-accent'
+                : 'bg-content text-muted'
+            "
+          >
+            {{ selectedCounts()[group.namespace] }}/{{ group.permissions.length }}
+          </span>
+          @if (!role().system) {
+            <p-button
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              class="shrink-0"
+              [label]="
+                (selectedCounts()[group.namespace] === group.permissions.length
+                  ? 'core.pages.role-detail.deselect-all'
+                  : 'core.pages.role-detail.select-all'
+                ) | translate
+              "
+              (onClick)="onToggleGroupClick(group)"
+            />
+          }
+        </div>
+        <div class="flex flex-col divide-y">
+          @for (permission of group.permissions; track permission) {
+            <label
+              [for]="permission"
+              class="flex items-start gap-3 px-4 py-3"
+              [class]="role().system ? '' : 'cursor-pointer hover:bg-content-hover'"
+            >
+              <p-checkbox
+                formControlName="permissions"
+                [value]="permission"
+                [inputId]="permission"
+                class="mt-0.5"
+              />
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="font-medium">{{ 'permissions.' + permission | translate }}</span>
+                <span class="text-sm text-muted">
+                  {{ 'permissions.descriptions.' + permission | translate }}
+                </span>
+              </span>
+              <code class="shrink-0 rounded bg-content-hover px-1.5 py-0.5 text-xs text-muted">
+                {{ permission }}
+              </code>
+            </label>
+          }
+        </div>
+      </div>
+    }
+  </form>
+</div>
+
+@if (!role().system) {
+  <footer
+    class="flex shrink-0 items-center justify-between gap-4 rounded-b-xl border-t bg-content-hover px-6 py-3"
+  >
+    <span class="text-sm text-muted">
+      <span class="text-danger">*</span>
+      {{ 'core.pages.role-detail.required-fields' | translate }}
+    </span>
+    <div class="flex gap-3">
+      <p-button
+        severity="secondary"
+        [outlined]="true"
+        [label]="'general.button.label.cancel' | translate"
+        [disabled]="roleForm.pristine || saving()"
+        (onClick)="onCancelClick()"
+      />
+      <p-button
+        [label]="'core.pages.role-detail.save' | translate"
+        [loading]="saving()"
+        [disabled]="roleForm.pristine"
+        (onClick)="onSaveClick()"
+      />
+    </div>
+  </footer>
+}

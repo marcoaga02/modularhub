@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { RoleListComponent } from 'app/core/pages/role-list/role-list.component';
 import { RoleService } from 'app/core/api/services/role.service';
-import { Language, RoleResponse } from 'app/core/api/generated';
+import { PermissionService } from 'app/core/api/services/permission.service';
+import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
+import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { UUID } from 'app/core/api/models/uuid';
 
 describe('RoleListComponent', () => {
@@ -50,14 +53,28 @@ describe('RoleListComponent', () => {
     userCount: 0,
   };
 
+  const catalog: PermissionGroup[] = [
+    { namespace: 'CORE', permissions: ['ROLE_MANAGEMENT'] },
+    { namespace: 'USER_MANAGEMENT', permissions: ['USER_MANAGEMENT'] },
+  ];
+
   let fixture: ComponentFixture<RoleListComponent>;
   let element: HTMLElement;
   let roleService: { getAllRoles: ReturnType<typeof vi.fn> };
+  let permissionService: { getPermissionCatalog: ReturnType<typeof vi.fn> };
 
-  async function render(roles: Observable<RoleResponse[]>) {
+  async function render(
+    roles: Observable<RoleResponse[]>,
+    permissionCatalog: Observable<PermissionGroup[]> = of(catalog),
+  ) {
     roleService = { getAllRoles: vi.fn().mockReturnValue(roles) };
+    permissionService = { getPermissionCatalog: vi.fn().mockReturnValue(permissionCatalog) };
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), { provide: RoleService, useValue: roleService }],
+      providers: [
+        provideTranslateService(),
+        { provide: RoleService, useValue: roleService },
+        { provide: PermissionService, useValue: permissionService },
+      ],
     });
     fixture = TestBed.createComponent(RoleListComponent);
     element = fixture.nativeElement;
@@ -69,7 +86,7 @@ describe('RoleListComponent', () => {
   }
 
   function detailPanel(): HTMLElement | null {
-    return element.querySelector('p-listbox + div');
+    return element.querySelector('app-role-detail');
   }
 
   function optionTexts(option: HTMLElement): string[] {
@@ -97,10 +114,11 @@ describe('RoleListComponent', () => {
     expect(element.querySelector('h1')?.textContent.trim()).toBe('core.pages.role-list.title');
   });
 
-  it('should load the roles once on creation', async () => {
+  it('should load the roles and the permission catalog once on creation', async () => {
     await render(of([admin]));
 
     expect(roleService.getAllRoles).toHaveBeenCalledOnce();
+    expect(permissionService.getPermissionCatalog).toHaveBeenCalledOnce();
   });
 
   it('should show the number of roles in the badge', async () => {
@@ -200,6 +218,41 @@ describe('RoleListComponent', () => {
     expect(detailPanel()).not.toBeNull();
   });
 
+  it('should pass the selected role and the permission catalog to the detail', async () => {
+    await render(of([admin, projectManager]));
+
+    options().at(-1)!.click();
+    await fixture.whenStable();
+
+    const detail = fixture.debugElement.query(By.directive(RoleDetailComponent))
+      .componentInstance as RoleDetailComponent;
+    expect(detail.role()).toEqual({ ...projectManager, label: 'Project manager' });
+    expect(detail.catalog()).toEqual(catalog);
+  });
+
+  it('should replace the saved role and keep it selected', async () => {
+    await render(of([admin, projectManager, auditor]));
+    options().at(-1)!.click();
+    await fixture.whenStable();
+    const detail = fixture.debugElement.query(By.directive(RoleDetailComponent))
+      .componentInstance as RoleDetailComponent;
+    const saved: RoleResponse = {
+      ...projectManager,
+      translations: [
+        { language: Language.En, name: 'Account manager' },
+        { language: Language.It, name: 'Responsabile clienti' },
+      ],
+      permissions: [],
+    };
+
+    detail.saved.emit(saved);
+    await fixture.whenStable();
+
+    expect(optionNames()).toEqual(['Administrator', 'Account manager', 'Auditor']);
+    expect(options()[1].getAttribute('aria-selected')).toBe('true');
+    expect(detail.role()).toEqual({ ...saved, label: 'Account manager' });
+  });
+
   it('should show the empty state when there are no roles', async () => {
     await render(of([]));
 
@@ -211,5 +264,15 @@ describe('RoleListComponent', () => {
     await render(throwError(() => new Error('boom')));
 
     expect(element.textContent).toContain('core.pages.role-list.empty.title');
+  });
+
+  it('should show the empty state when loading the permission catalog fails', async () => {
+    await render(
+      of([admin]),
+      throwError(() => new Error('boom')),
+    );
+
+    expect(element.textContent).toContain('core.pages.role-list.empty.title');
+    expect(element.querySelector('p-listbox')).toBeNull();
   });
 });

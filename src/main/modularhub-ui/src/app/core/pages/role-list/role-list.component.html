@@ -83,9 +83,7 @@
     </p-listbox>
 
     @if (selectedRole(); as role) {
-      <div class="min-w-0 flex-1 rounded-xl border bg-content p-6">
-        <!--        TODO implementare vista permessi-->
-      </div>
+      <app-role-detail [role]="role" [catalog]="catalog()" (saved)="onRoleSaved($event)" />
     }
   </div>
 }

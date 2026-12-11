@@ -27,6 +27,23 @@
         "security": "Security",
         "title": "My profile"
       },
+      "role-detail": {
+        "edit-role": "Edit role",
+        "system-role": "System role",
+        "system-hint": "System roles are managed by the application and cannot be edited.",
+        "sections": {
+          "texts": "Role details",
+          "permissions": "Permissions by module"
+        },
+        "errors": {
+          "required": "Required field"
+        },
+        "selected-count": "{{selected}} of {{total}} selected",
+        "select-all": "Select all",
+        "deselect-all": "Deselect all",
+        "required-fields": "Required fields",
+        "save": "Save changes"
+      },
       "role-list": {
         "all-permissions": "All permissions",
         "empty": {
@@ -158,6 +175,10 @@
       "roles": "Roles",
       "tax-id-number": "Tax ID number",
       "username": "Username"
+    },
+    "role": {
+      "name": "Name",
+      "description": "Description"
     }
   },
   "modules": {
@@ -254,6 +275,18 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Role and permission management",
-    "USER_MANAGEMENT": "User and role management"
+    "USER_MANAGEMENT": "User and role management",
+    "providers": {
+      "CORE": "Settings",
+      "USER_MANAGEMENT": "User management"
+    },
+    "descriptions": {
+      "ROLE_MANAGEMENT": "Create roles and choose their permissions",
+      "USER_MANAGEMENT": "Create and edit users and assign their roles"
+    },
+    "provider-descriptions": {
+      "CORE": "Platform roles and permissions",
+      "USER_MANAGEMENT": "Platform users and their roles"
+    }
   }
 }

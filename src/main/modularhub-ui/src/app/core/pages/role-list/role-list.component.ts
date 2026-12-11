@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoleService } from 'app/core/api/services/role.service';
-import { RoleResponse } from 'app/core/api/generated';
+import { PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
@@ -11,23 +11,36 @@ import { Avatar } from 'primeng/avatar';
 import { getNameInitials } from 'app/core/utils/functions/text';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
-import { getRoleName } from 'app/core/utils/functions/role-name';
+import { getRoleName, RoleItem } from 'app/core/utils/functions/role-name';
 import { injectCurrentLang } from 'app/core/utils/functions/language';
-
-type RoleItem = RoleResponse & { label: string };
+import { forkJoin } from 'rxjs';
+import { PermissionService } from 'app/core/api/services/permission.service';
+import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 
 @Component({
   selector: 'app-role-list',
-  imports: [TranslatePipe, Badge, Button, FormsModule, Tag, Listbox, Avatar, TemplateItemDirective],
+  imports: [
+    TranslatePipe,
+    Badge,
+    Button,
+    FormsModule,
+    Tag,
+    Listbox,
+    Avatar,
+    TemplateItemDirective,
+    RoleDetailComponent,
+  ],
   templateUrl: './role-list.component.html',
   host: { class: 'flex h-full flex-col gap-6' },
 })
 export class RoleListComponent {
   private readonly roleService = inject(RoleService);
+  private readonly permissionService = inject(PermissionService);
   private readonly currentLang = injectCurrentLang();
 
   protected readonly loading = signal(true);
   protected readonly roles = signal<RoleResponse[]>([]);
+  protected readonly catalog = signal<PermissionGroup[]>([]);
   protected readonly isEmpty = computed(() => !this.loading() && this.roles().length === 0);
 
   protected readonly roleItems = computed(() => {
@@ -51,23 +64,29 @@ export class RoleListComponent {
   // TODO sistemare retry
 
   constructor() {
-    this.loadRoles();
+    this.loadData();
   }
 
-  private loadRoles() {
-    this.roleService.getAllRoles().subscribe({
-      next: (roles) => {
+  private loadData() {
+    forkJoin({
+      roles: this.roleService.getAllRoles(),
+      catalog: this.permissionService.getPermissionCatalog(),
+    }).subscribe({
+      next: ({ roles, catalog }) => {
         this.roles.set(roles);
+        this.catalog.set(catalog);
         this.loading.set(false);
       },
-      error: () => {
-        this.loading.set(false);
-      },
+      error: () => this.loading.set(false),
     });
   }
 
   protected onRoleSelect(role: RoleItem | null) {
     this.selectedRoleId.set(role?.id ?? null);
+  }
+
+  protected onRoleSaved(saved: RoleResponse) {
+    this.roles.update((roles) => roles.map((role) => (role.id === saved.id ? saved : role)));
   }
 
   protected onAddClick() {

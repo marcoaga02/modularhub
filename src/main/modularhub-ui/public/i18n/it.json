@@ -27,6 +27,23 @@
         "security": "Sicurezza",
         "title": "Il mio profilo"
       },
+      "role-detail": {
+        "edit-role": "Modifica ruolo",
+        "system-role": "Ruolo di sistema",
+        "system-hint": "I ruoli di sistema sono gestiti dall'applicazione e non si possono modificare.",
+        "sections": {
+          "texts": "Dati del ruolo",
+          "permissions": "Permessi per modulo"
+        },
+        "errors": {
+          "required": "Campo obbligatorio"
+        },
+        "selected-count": "{{selected}} di {{total}} selezionati",
+        "select-all": "Seleziona tutti",
+        "deselect-all": "Deseleziona tutti",
+        "required-fields": "Campi obbligatori",
+        "save": "Salva modifiche"
+      },
       "role-list": {
         "all-permissions": "Tutti i permessi",
         "empty": {
@@ -158,6 +175,10 @@
       "roles": "Ruoli",
       "tax-id-number": "Codice fiscale",
       "username": "Username"
+    },
+    "role": {
+      "name": "Nome",
+      "description": "Descrizione"
     }
   },
   "modules": {
@@ -254,6 +275,18 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Gestione ruoli e permessi",
-    "USER_MANAGEMENT": "Gestione utenti e ruoli"
+    "USER_MANAGEMENT": "Gestione utenti e ruoli",
+    "providers": {
+      "CORE": "Impostazioni",
+      "USER_MANAGEMENT": "Gestione utenti"
+    },
+    "descriptions": {
+      "ROLE_MANAGEMENT": "Crea ruoli e sceglie i loro permessi",
+      "USER_MANAGEMENT": "Crea e modifica gli utenti e assegna i ruoli"
+    },
+    "provider-descriptions": {
+      "CORE": "Ruoli e permessi della piattaforma",
+      "USER_MANAGEMENT": "Utenti della piattaforma e loro ruoli"
+    }
   }
 }
