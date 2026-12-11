@@ -14,3 +14,5 @@ spring:
 
 modularhub:
   initial-admin-username: admin
+  sample-roles:
+    enabled: false

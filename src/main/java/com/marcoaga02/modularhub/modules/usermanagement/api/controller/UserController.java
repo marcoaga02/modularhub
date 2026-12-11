@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@PreAuthorize("@userPermissions.canManageUsers()")
 public class UserController implements UserApi {
 
     private final UserService userService;
@@ -32,17 +31,20 @@ public class UserController implements UserApi {
     }
 
     @Override
+    @PreAuthorize("@userPermissions.canReadUsers()")
     public ResponseEntity<List<UserResponseDTO>> getAllUsers(String text, Pageable pageable) {
         Page<UserResponseDTO> pageResult = userService.getAllUsers(new UserCriteriaDTO(text), pageable);
         return PageResponseEntity.fromPage(pageResult);
     }
 
     @Override
+    @PreAuthorize("@userPermissions.canReadUsers()")
     public ResponseEntity<UserResponseDTO> getUserByUuid(String uuid) {
         return ResponseEntity.ok(userService.getUserByUuid(uuid));
     }
 
     @Override
+    @PreAuthorize("@userPermissions.canCreateUsers()")
     public ResponseEntity<UserResponseDTO> createUser(UserCreateRequestDTO user) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -50,11 +52,13 @@ public class UserController implements UserApi {
     }
 
     @Override
+    @PreAuthorize("@userPermissions.canUpdateUsers()")
     public ResponseEntity<UserResponseDTO> updateUser(String uuid, UserUpdateRequestDTO user) {
         return ResponseEntity.ok(userService.updateUser(uuid, user));
     }
 
     @Override
+    @PreAuthorize("@userPermissions.canDeleteUsers()")
     public ResponseEntity<Void> deleteUserByUuid(String uuid) {
         userService.deleteUser(uuid);
 
@@ -62,6 +66,7 @@ public class UserController implements UserApi {
     }
 
     @Override
+    @PreAuthorize("@userPermissions.canResetPasswords()")
     public ResponseEntity<Void> resetPassword(String uuid) {
         userService.resetPassword(uuid);
 
@@ -69,6 +74,7 @@ public class UserController implements UserApi {
     }
 
     @Override
+    @PreAuthorize("@userPermissions.canAssignRoles()")
     public ResponseEntity<List<RoleSummaryDTO>> getAssignableRoles() {
         return ResponseEntity.ok(roleService.getAssignableRoles());
     }

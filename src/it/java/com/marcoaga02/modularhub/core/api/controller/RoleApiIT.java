@@ -101,7 +101,7 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void getAllRoles_shouldListTheSystemRolesByCodeFirstThenTheCustomRolesInCreationOrder() throws Exception {
-            roleRepository.save(role("zeta", UserManagementPermissions.USER_MANAGEMENT));
+            roleRepository.save(role("zeta", UserManagementPermissions.USER_READ));
             roleRepository.save(role("Alpha", CorePermissions.ROLE_MANAGEMENT));
 
             mockMvc.perform(get(ROLES).with(asRoleManager()))
@@ -115,7 +115,7 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void getAllRoles_shouldCountTheNotDeletedUsersOfEachRole() throws Exception {
-            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_MANAGEMENT));
+            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
             saveUserWithRole("holder", operators, false);
             saveUserWithRole("deleted-holder", operators, true);
 
@@ -129,9 +129,15 @@ class RoleApiIT extends BaseApiIT {
             mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].permissions", hasItems(CorePermissions.ROLE_MANAGEMENT,
-                            UserManagementPermissions.USER_MANAGEMENT)))
+                            UserManagementPermissions.USER_READ)))
                     .andExpect(jsonPath("$[1].permissions", contains(CorePermissions.ROLE_MANAGEMENT)))
-                    .andExpect(jsonPath("$[2].permissions", contains(UserManagementPermissions.USER_MANAGEMENT)));
+                    .andExpect(jsonPath("$[2].permissions", contains(
+                            UserManagementPermissions.USER_READ,
+                            UserManagementPermissions.USER_CREATE,
+                            UserManagementPermissions.USER_UPDATE,
+                            UserManagementPermissions.USER_DELETE,
+                            UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                            UserManagementPermissions.USER_PASSWORD_RESET)));
         }
     }
 
@@ -140,7 +146,7 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void getRoleByUuid_shouldReturnTheCustomRoleWithItsStoredPermissions() throws Exception {
-            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_MANAGEMENT));
+            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
 
             mockMvc.perform(get(ROLE, operators.getUuid()).with(asRoleManager()))
                     .andExpect(status().isOk())
@@ -150,7 +156,7 @@ class RoleApiIT extends BaseApiIT {
                     .andExpect(jsonPath("$.translations[*].description",
                             contains("description-" + OPERATORS, "description-" + OPERATORS)))
                     .andExpect(jsonPath("$.system").value(false))
-                    .andExpect(jsonPath("$.permissions", contains(UserManagementPermissions.USER_MANAGEMENT)))
+                    .andExpect(jsonPath("$.permissions", contains(UserManagementPermissions.USER_READ)))
                     .andExpect(jsonPath("$.userCount").value(0));
         }
 
@@ -178,7 +184,7 @@ class RoleApiIT extends BaseApiIT {
         @Test
         void createRole_shouldPersistTheRoleWithTheStrippedNames() throws Exception {
             mockMvc.perform(json(post(ROLES), body("  " + OPERATORS + " ", OPERATORS_IT, CorePermissions.ROLE_MANAGEMENT,
-                            UserManagementPermissions.USER_MANAGEMENT)))
+                            UserManagementPermissions.USER_READ)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath(ENGLISH_NAME).value(OPERATORS))
                     .andExpect(jsonPath("$.system").value(false))
@@ -191,14 +197,14 @@ class RoleApiIT extends BaseApiIT {
                             new RoleTranslation(Language.EN, OPERATORS, "Role description"),
                             new RoleTranslation(Language.IT, OPERATORS_IT, "Role description"));
             assertThat(saved.getPermissions())
-                    .containsExactlyInAnyOrder(CorePermissions.ROLE_MANAGEMENT, UserManagementPermissions.USER_MANAGEMENT);
+                    .containsExactlyInAnyOrder(CorePermissions.ROLE_MANAGEMENT, UserManagementPermissions.USER_READ);
         }
 
         @Test
         void createRole_shouldReturnConflict_whenAnotherRoleHasTheSameNameInALanguageIgnoringCase() throws Exception {
             roleRepository.save(role(OPERATORS));
 
-            mockMvc.perform(json(post(ROLES), body("Unique", OPERATORS.toUpperCase(), UserManagementPermissions.USER_MANAGEMENT)))
+            mockMvc.perform(json(post(ROLES), body("Unique", OPERATORS.toUpperCase(), UserManagementPermissions.USER_READ)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.ALREADY_EXISTS))
                     .andExpect(jsonPath("$.params.language").value("it"));
@@ -206,7 +212,7 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void createRole_shouldReturnConflict_whenTheNameIsTheTranslatedNameOfASystemRole() throws Exception {
-            mockMvc.perform(json(post(ROLES), body("Custom admin", "Amministratore", UserManagementPermissions.USER_MANAGEMENT)))
+            mockMvc.perform(json(post(ROLES), body("Custom admin", "Amministratore", UserManagementPermissions.USER_READ)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.ALREADY_EXISTS));
 
@@ -241,7 +247,7 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void updateRole_shouldPersistTheChanges() throws Exception {
-            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_MANAGEMENT));
+            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
             saveUserWithRole("holder", operators, false);
 
             mockMvc.perform(json(put(ROLE, operators.getUuid()), body("Supervisors", "Supervisori",
@@ -259,14 +265,14 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void updateRole_shouldAllowSwappingTheNamesBetweenLanguages() throws Exception {
-            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_MANAGEMENT));
+            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
             operators.setTranslations(new HashSet<>(Set.of(
                     new RoleTranslation(Language.EN, "First", null),
                     new RoleTranslation(Language.IT, "Second", null))));
             roleRepository.save(operators);
 
             mockMvc.perform(json(put(ROLE, operators.getUuid()), body("Second", "First",
-                            UserManagementPermissions.USER_MANAGEMENT)))
+                            UserManagementPermissions.USER_READ)))
                     .andExpect(status().isOk());
 
             assertThat(roleRepository.findByTranslatedName(Language.EN, "Second"))
@@ -279,7 +285,7 @@ class RoleApiIT extends BaseApiIT {
             Role admin = roleRepository.findByCode(SecurityConstants.ADMIN_ROLE_CODE).orElseThrow();
 
             mockMvc.perform(json(put(ROLE, admin.getUuid()), body(OPERATORS, OPERATORS_IT,
-                            UserManagementPermissions.USER_MANAGEMENT)))
+                            UserManagementPermissions.USER_READ)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.SYSTEM_NOT_EDITABLE));
 
@@ -296,7 +302,7 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void deleteRoleByUuid_shouldRemoveTheRole_whenNoActiveUserHasIt() throws Exception {
-            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_MANAGEMENT));
+            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
 
             mockMvc.perform(delete(ROLE, operators.getUuid()).with(asRoleManager()))
                     .andExpect(status().isNoContent());
@@ -306,7 +312,7 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void deleteRoleByUuid_shouldReturnConflictAndKeepTheRole_whenAnActiveUserHasIt() throws Exception {
-            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_MANAGEMENT));
+            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
             saveUserWithRole("holder", operators, false);
 
             mockMvc.perform(delete(ROLE, operators.getUuid()).with(asRoleManager()))

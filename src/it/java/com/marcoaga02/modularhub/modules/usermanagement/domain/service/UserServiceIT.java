@@ -23,6 +23,8 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserA
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
 import jakarta.persistence.EntityManager;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
+import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -31,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -89,6 +92,9 @@ class UserServiceIT extends BaseITWithMockIdentity {
         userRepository.save(deleted);
 
         flushAndClear();
+
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("user", "password",
+                SecurityConstants.PERMISSION_PREFIX + UserManagementPermissions.USER_ROLE_ASSIGNMENT));
     }
 
     @AfterEach

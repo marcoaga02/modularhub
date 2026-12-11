@@ -159,7 +159,7 @@ class UserApiIT extends BaseApiIT {
 
         @Test
         void getAssignableRoles_shouldListTheSystemRolesFirstThenTheCustomRoles() throws Exception {
-            roleRepository.save(role("custom", UserManagementPermissions.USER_MANAGEMENT));
+            roleRepository.save(role("custom", UserManagementPermissions.USER_READ));
 
             mockMvc.perform(get("/users/assignable-roles").with(asAdmin()))
                     .andExpect(status().isOk())
@@ -303,6 +303,33 @@ class UserApiIT extends BaseApiIT {
         }
 
         @Test
+        void updateUser_shouldReturnForbiddenAndKeepTheRoles_whenChangingRolesWithoutRoleAssignmentPermission() throws Exception {
+            UserUpdateRequestDTO request = updateRequest(mario).roleIds(Set.of(adminRole.getUuid()));
+
+            mockMvc.perform(put(USER, mario.getUuid())
+                            .with(jwtOf(admin.getIdentityId(), UserManagementPermissions.USER_UPDATE))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(UserManagementExceptionCodes.Model.User.ROLE_ASSIGNMENT_FORBIDDEN));
+
+            mockMvc.perform(get(USER, mario.getUuid()).with(asAdmin()))
+                    .andExpect(jsonPath("$.roles").isEmpty());
+            verify(identityProvider, never()).updateUser(anyString(), any());
+        }
+
+        @Test
+        void updateUser_shouldPersistChanges_whenRolesAreUnchangedWithoutRoleAssignmentPermission() throws Exception {
+            mockMvc.perform(put(USER, mario.getUuid())
+                            .with(jwtOf(admin.getIdentityId(), UserManagementPermissions.USER_UPDATE))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(updateRequest(mario).firstname("Luigi"))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.firstname").value("Luigi"));
+        }
+
+        @Test
         void updateUser_shouldReturnNotFound_whenARoleDoesNotExist() throws Exception {
             UserUpdateRequestDTO request = updateRequest(mario).roleIds(Set.of("unknown-role"));
 
@@ -342,7 +369,7 @@ class UserApiIT extends BaseApiIT {
         @Test
         void deleteUserByUuid_shouldReturnForbiddenAndKeepUser_whenDeletingTheLastAdmin() throws Exception {
             mockMvc.perform(delete(USER, admin.getUuid())
-                            .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_MANAGEMENT)))
+                            .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_DELETE)))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
 
@@ -376,7 +403,13 @@ class UserApiIT extends BaseApiIT {
     }
 
     private RequestPostProcessor asAdmin() {
-        return jwtOf(admin.getIdentityId(), UserManagementPermissions.USER_MANAGEMENT);
+        return jwtOf(admin.getIdentityId(),
+                UserManagementPermissions.USER_READ,
+                UserManagementPermissions.USER_CREATE,
+                UserManagementPermissions.USER_UPDATE,
+                UserManagementPermissions.USER_DELETE,
+                UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                UserManagementPermissions.USER_PASSWORD_RESET);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {

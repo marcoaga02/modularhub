@@ -37,6 +37,8 @@ keycloak:
 
 modularhub:
   initial-admin-username: ${MODULARHUB_INITIAL_ADMIN_USERNAME:admin}
+  sample-roles:
+    enabled: ${MODULARHUB_SAMPLE_ROLES_ENABLED:true}
 
 cors:
   allowed-origins:

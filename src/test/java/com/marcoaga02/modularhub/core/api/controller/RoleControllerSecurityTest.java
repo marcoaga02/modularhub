@@ -53,7 +53,7 @@ class RoleControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void getAllRoles_shouldReturnForbidden_whenUserHasOnlyUserManagementPermission() throws Exception {
-            assertForbidden(request(), UserManagementPermissions.USER_MANAGEMENT);
+            assertForbidden(request(), UserManagementPermissions.USER_UPDATE);
 
             verifyNoInteractions(roleService);
         }

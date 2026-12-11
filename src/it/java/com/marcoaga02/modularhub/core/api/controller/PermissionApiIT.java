@@ -21,12 +21,18 @@ class PermissionApiIT extends BaseApiIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].namespace", contains(CorePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE)))
                 .andExpect(jsonPath("$[0].permissions", contains(CorePermissions.ROLE_MANAGEMENT)))
-                .andExpect(jsonPath("$[1].permissions", contains(UserManagementPermissions.USER_MANAGEMENT)));
+                .andExpect(jsonPath("$[1].permissions", contains(
+                        UserManagementPermissions.USER_READ,
+                        UserManagementPermissions.USER_CREATE,
+                        UserManagementPermissions.USER_UPDATE,
+                        UserManagementPermissions.USER_DELETE,
+                        UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                        UserManagementPermissions.USER_PASSWORD_RESET)));
     }
 
     @Test
-    void getPermissionCatalog_shouldReturnForbidden_whenUserHasOnlyUserManagementPermission() throws Exception {
-        mockMvc.perform(get(PERMISSIONS).with(jwtOf("user-manager", UserManagementPermissions.USER_MANAGEMENT)))
+    void getPermissionCatalog_shouldReturnForbidden_whenUserHasOnlyUserManagementPermissions() throws Exception {
+        mockMvc.perform(get(PERMISSIONS).with(jwtOf("user-manager", UserManagementPermissions.USER_UPDATE)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
     }

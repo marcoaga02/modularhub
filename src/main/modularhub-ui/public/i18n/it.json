@@ -107,6 +107,7 @@
           "username": "Esiste già un utente con lo stesso username"
         },
         "last-admin": "Deve restare almeno un amministratore attivo",
+        "role-assignment-forbidden": "Non hai il permesso di modificare i ruoli dell'utente",
         "not-found": "Utente non trovato"
       }
     },
@@ -282,14 +283,24 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Gestione ruoli e permessi",
-    "USER_MANAGEMENT": "Gestione utenti e ruoli",
+    "USER_READ": "Consultazione utenti",
+    "USER_CREATE": "Creazione utenti",
+    "USER_UPDATE": "Modifica utenti",
+    "USER_DELETE": "Eliminazione utenti",
+    "USER_ROLE_ASSIGNMENT": "Assegnazione ruoli",
+    "USER_PASSWORD_RESET": "Reimpostazione password",
     "providers": {
       "CORE": "Impostazioni",
       "USER_MANAGEMENT": "Gestione utenti"
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Crea ruoli e sceglie i loro permessi",
-      "USER_MANAGEMENT": "Crea e modifica gli utenti e assegna i ruoli"
+      "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
+      "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
+      "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",
+      "USER_DELETE": "Elimina gli utenti (include la consultazione)",
+      "USER_ROLE_ASSIGNMENT": "Assegna e toglie i ruoli agli utenti (include la consultazione)",
+      "USER_PASSWORD_RESET": "Invia agli utenti l'email per reimpostare la password (include la consultazione)"
     },
     "provider-descriptions": {
       "CORE": "Ruoli e permessi della piattaforma",

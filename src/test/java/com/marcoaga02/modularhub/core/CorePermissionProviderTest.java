@@ -29,4 +29,9 @@ class CorePermissionProviderTest {
                     assertThat(text.description()).isNotBlank();
                 });
     }
+
+    @Test
+    void getSampleRoles_shouldDeclareNoSampleRoles() {
+        assertThat(provider.getSampleRoles()).isEmpty();
+    }
 }

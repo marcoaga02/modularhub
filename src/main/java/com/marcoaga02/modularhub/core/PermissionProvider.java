@@ -13,4 +13,8 @@ public interface PermissionProvider {
 
     Map<Language, RoleText> getSystemRoleTexts();
 
+    default List<SampleRole> getSampleRoles() {
+        return List.of();
+    }
+
 }

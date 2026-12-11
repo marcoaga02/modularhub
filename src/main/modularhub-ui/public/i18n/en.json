@@ -107,6 +107,7 @@
           "username": "A user with the same username already exists"
         },
         "last-admin": "At least one active administrator must remain",
+        "role-assignment-forbidden": "You are not allowed to change the user's roles",
         "not-found": "User not found"
       }
     },
@@ -282,14 +283,24 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Role and permission management",
-    "USER_MANAGEMENT": "User and role management",
+    "USER_READ": "View users",
+    "USER_CREATE": "Create users",
+    "USER_UPDATE": "Edit users",
+    "USER_DELETE": "Delete users",
+    "USER_ROLE_ASSIGNMENT": "Assign roles",
+    "USER_PASSWORD_RESET": "Reset passwords",
     "providers": {
       "CORE": "Settings",
       "USER_MANAGEMENT": "User management"
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Create roles and choose their permissions",
-      "USER_MANAGEMENT": "Create and edit users and assign their roles"
+      "USER_READ": "View the list and details of users",
+      "USER_CREATE": "Create new users (includes viewing)",
+      "USER_UPDATE": "Edit the data of existing users (includes viewing)",
+      "USER_DELETE": "Delete users (includes viewing)",
+      "USER_ROLE_ASSIGNMENT": "Assign and remove user roles (includes viewing)",
+      "USER_PASSWORD_RESET": "Send users the password reset email (includes viewing)"
     },
     "provider-descriptions": {
       "CORE": "Platform roles and permissions",

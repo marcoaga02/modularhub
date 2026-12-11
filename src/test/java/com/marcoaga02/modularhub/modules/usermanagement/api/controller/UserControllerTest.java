@@ -82,7 +82,7 @@ class UserControllerTest extends BaseControllerTest {
             Page<UserResponseDTO> page = new PageImpl<>(List.of(user()), pageable, 3);
             when(userService.getAllUsers(new UserCriteriaDTO("mario"), pageable)).thenReturn(page);
 
-            perform(get(USERS)
+            perform(UserManagementPermissions.USER_READ, get(USERS)
                             .param("text", "mario")
                             .param("page", "1")
                             .param("size", "2")
@@ -103,7 +103,7 @@ class UserControllerTest extends BaseControllerTest {
         void getAllUsers_shouldUseDefaultPaginationAndNoText_whenNoParameterIsGiven() throws Exception {
             when(userService.getAllUsers(any(), any())).thenReturn(Page.empty());
 
-            perform(get(USERS))
+            perform(UserManagementPermissions.USER_READ, get(USERS))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(0));
 
@@ -118,7 +118,7 @@ class UserControllerTest extends BaseControllerTest {
         void getUserByUuid_shouldReturnOkWithUser_whenUserExists() throws Exception {
             when(userService.getUserByUuid(USER_ID)).thenReturn(user());
 
-            perform(get(USER, USER_ID))
+            perform(UserManagementPermissions.USER_READ, get(USER, USER_ID))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(USER_ID))
                     .andExpect(jsonPath("$.username").value("mario.rossi"));
@@ -130,7 +130,7 @@ class UserControllerTest extends BaseControllerTest {
         void getUserByUuid_shouldReturnNotFound_whenUserDoesNotExist() throws Exception {
             when(userService.getUserByUuid(USER_ID)).thenThrow(new UserNotFoundException(USER_ID));
 
-            perform(get(USER, USER_ID))
+            perform(UserManagementPermissions.USER_READ, get(USER, USER_ID))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.NOT_FOUND));
         }
@@ -144,7 +144,7 @@ class UserControllerTest extends BaseControllerTest {
             UserCreateRequestDTO request = createRequest();
             when(userService.createUser(request)).thenReturn(user());
 
-            perform(json(post(USERS), request))
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), request))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").value(USER_ID));
 
@@ -153,7 +153,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void createUser_shouldReturnBadRequestWithInvalidFields_whenPasswordIsMissing() throws Exception {
-            perform(json(post(USERS), createRequest().password(null)))
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().password(null)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath(FIELDS).value("password"));
@@ -163,7 +163,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void createUser_shouldReturnBadRequestWithInvalidFields_whenEmailIsMalformed() throws Exception {
-            perform(json(post(USERS), createRequest().email("not-an-email")))
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().email("not-an-email")))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("email"));
 
@@ -172,7 +172,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void createUser_shouldReturnBadRequestWithInvalidFields_whenRequiredTextIsBlank() throws Exception {
-            perform(json(post(USERS), createRequest().firstname(" ").username("")))
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().firstname(" ").username("")))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder("firstname", "username")));
 
@@ -181,7 +181,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void createUser_shouldReturnBadRequestWithInvalidFields_whenLanguageIsMissing() throws Exception {
-            perform(json(post(USERS), createRequest().language(null)))
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().language(null)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath(FIELDS).value("language"));
@@ -193,7 +193,7 @@ class UserControllerTest extends BaseControllerTest {
         void createUser_shouldReturnBadRequest_whenLanguageIsNotSupported() throws Exception {
             String body = objectMapper.writeValueAsString(createRequest()).replace("\"en\"", "\"fr\"");
 
-            perform(post(USERS).contentType(MediaType.APPLICATION_JSON).content(body))
+            perform(UserManagementPermissions.USER_CREATE, post(USERS).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_REQUEST));
 
@@ -202,7 +202,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void createUser_shouldReturnBadRequest_whenBodyIsMalformed() throws Exception {
-            perform(post(USERS).contentType(MediaType.APPLICATION_JSON).content("{"))
+            perform(UserManagementPermissions.USER_CREATE, post(USERS).contentType(MediaType.APPLICATION_JSON).content("{"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_REQUEST));
 
@@ -214,7 +214,7 @@ class UserControllerTest extends BaseControllerTest {
             UserCreateRequestDTO request = createRequest();
             when(userService.createUser(request)).thenThrow(UserAlreadyExistsException.username("mario.rossi"));
 
-            perform(json(post(USERS), request))
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), request))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode")
                             .value(UserManagementExceptionCodes.Model.User.ALREADY_EXISTS_USERNAME))
@@ -230,7 +230,7 @@ class UserControllerTest extends BaseControllerTest {
             UserUpdateRequestDTO request = updateRequest();
             when(userService.updateUser(USER_ID, request)).thenReturn(user());
 
-            perform(json(put(USER, USER_ID), request))
+            perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), request))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(USER_ID));
 
@@ -239,7 +239,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void updateUser_shouldReturnBadRequestWithInvalidFields_whenRequiredFieldsAreMissing() throws Exception {
-            perform(json(put(USER, USER_ID), new UserUpdateRequestDTO()))
+            perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), new UserUpdateRequestDTO()))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS));
 
@@ -251,7 +251,7 @@ class UserControllerTest extends BaseControllerTest {
             UserUpdateRequestDTO request = updateRequest();
             when(userService.updateUser(USER_ID, request)).thenThrow(new UserNotFoundException(USER_ID));
 
-            perform(json(put(USER, USER_ID), request))
+            perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), request))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.NOT_FOUND));
         }
@@ -262,7 +262,7 @@ class UserControllerTest extends BaseControllerTest {
             when(userService.updateUser(USER_ID, request))
                     .thenThrow(UserAlreadyExistsException.email("mario@test.com"));
 
-            perform(json(put(USER, USER_ID), request))
+            perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), request))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode")
                             .value(UserManagementExceptionCodes.Model.User.ALREADY_EXISTS_EMAIL))
@@ -275,7 +275,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void deleteUserByUuid_shouldReturnNoContent_whenUserIsDeleted() throws Exception {
-            perform(delete(USER, USER_ID))
+            perform(UserManagementPermissions.USER_DELETE, delete(USER, USER_ID))
                     .andExpect(status().isNoContent());
 
             verify(userService).deleteUser(USER_ID);
@@ -285,7 +285,7 @@ class UserControllerTest extends BaseControllerTest {
         void deleteUserByUuid_shouldReturnNotFound_whenUserDoesNotExist() throws Exception {
             doThrow(new UserNotFoundException(USER_ID)).when(userService).deleteUser(USER_ID);
 
-            perform(delete(USER, USER_ID))
+            perform(UserManagementPermissions.USER_DELETE, delete(USER, USER_ID))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.NOT_FOUND));
         }
@@ -294,7 +294,7 @@ class UserControllerTest extends BaseControllerTest {
         void deleteUserByUuid_shouldReturnForbidden_whenUserDeletesItself() throws Exception {
             doThrow(new SelfDeletionException("identity-id")).when(userService).deleteUser(USER_ID);
 
-            perform(delete(USER, USER_ID))
+            perform(UserManagementPermissions.USER_DELETE, delete(USER, USER_ID))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Account.SELF_DELETION));
         }
@@ -310,7 +310,7 @@ class UserControllerTest extends BaseControllerTest {
                     new RoleSummaryDTO().id("custom-id").system(false)
                             .translations(List.of(new RoleTranslationDTO().language(LanguageDTO.EN).name("Operators")))));
 
-            perform(get(USERS + "/assignable-roles"))
+            perform(UserManagementPermissions.USER_ROLE_ASSIGNMENT, get(USERS + "/assignable-roles"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(2))
                     .andExpect(jsonPath("$[0].id").value("admin-id"))
@@ -328,7 +328,7 @@ class UserControllerTest extends BaseControllerTest {
 
         @Test
         void resetPassword_shouldReturnNoContent_whenEmailIsSent() throws Exception {
-            perform(post(USER + "/reset-password", USER_ID))
+            perform(UserManagementPermissions.USER_PASSWORD_RESET, post(USER + "/reset-password", USER_ID))
                     .andExpect(status().isNoContent());
 
             verify(userService).resetPassword(USER_ID);
@@ -338,7 +338,7 @@ class UserControllerTest extends BaseControllerTest {
         void resetPassword_shouldReturnNotFound_whenUserDoesNotExist() throws Exception {
             doThrow(new UserNotFoundException(USER_ID)).when(userService).resetPassword(USER_ID);
 
-            perform(post(USER + "/reset-password", USER_ID))
+            perform(UserManagementPermissions.USER_PASSWORD_RESET, post(USER + "/reset-password", USER_ID))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.NOT_FOUND));
         }
@@ -379,7 +379,7 @@ class UserControllerTest extends BaseControllerTest {
                 .enabled(true);
     }
 
-    private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
-        return performWithPermissions(request, UserManagementPermissions.USER_MANAGEMENT);
+    private ResultActions perform(String permission, MockHttpServletRequestBuilder request) throws Exception {
+        return performWithPermissions(request, permission);
     }
 }

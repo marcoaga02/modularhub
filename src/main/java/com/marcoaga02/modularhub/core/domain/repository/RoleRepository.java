@@ -19,6 +19,8 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
 
     Optional<Role> findByUuid(String uuid);
 
+    boolean existsByCodeIsNull();
+
     @Query("select r from Role r join r.translations t where t.language = :language and lower(t.name) = lower(:name)")
     Optional<Role> findByTranslatedName(Language language, String name);
 }

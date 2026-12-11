@@ -15,6 +15,8 @@ class SecurityUtilsTest {
 
     private static final String PERMISSION = "SOME_PERMISSION";
 
+    private static final String OTHER_PERMISSION = "OTHER_PERMISSION";
+
     @AfterEach
     void clearContext() {
         SecurityContextHolder.clearContext();
@@ -29,7 +31,7 @@ class SecurityUtilsTest {
 
     @Test
     void hasPermission_shouldReturnFalse_whenAuthenticationHasAnotherPermission() {
-        authenticateWith(new SimpleGrantedAuthority("PERMISSION_OTHER_PERMISSION"));
+        authenticateWith(new SimpleGrantedAuthority("PERMISSION_" + OTHER_PERMISSION));
 
         assertThat(SecurityUtils.hasPermission(PERMISSION)).isFalse();
     }
@@ -54,6 +56,34 @@ class SecurityUtilsTest {
         SecurityContextHolder.getContext().setAuthentication(null);
 
         assertThat(SecurityUtils.hasPermission(PERMISSION)).isFalse();
+    }
+
+    @Test
+    void hasAnyPermission_shouldReturnTrue_whenAuthenticationHasOneOfThePermissions() {
+        authenticateWith(new SimpleGrantedAuthority("PERMISSION_" + PERMISSION));
+
+        assertThat(SecurityUtils.hasAnyPermission(OTHER_PERMISSION, PERMISSION)).isTrue();
+    }
+
+    @Test
+    void hasAnyPermission_shouldReturnFalse_whenAuthenticationHasNoneOfThePermissions() {
+        authenticateWith(new SimpleGrantedAuthority("PERMISSION_THIRD_PERMISSION"));
+
+        assertThat(SecurityUtils.hasAnyPermission(OTHER_PERMISSION, PERMISSION)).isFalse();
+    }
+
+    @Test
+    void hasAnyPermission_shouldReturnFalse_whenAuthorityIsNotPrefixed() {
+        authenticateWith(new SimpleGrantedAuthority(PERMISSION));
+
+        assertThat(SecurityUtils.hasAnyPermission(OTHER_PERMISSION, PERMISSION)).isFalse();
+    }
+
+    @Test
+    void hasAnyPermission_shouldReturnFalse_whenNoAuthentication() {
+        SecurityContextHolder.getContext().setAuthentication(null);
+
+        assertThat(SecurityUtils.hasAnyPermission(OTHER_PERMISSION, PERMISSION)).isFalse();
     }
 
     private static void authenticateWith(GrantedAuthority authority) {

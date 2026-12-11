@@ -1,10 +1,15 @@
 package com.marcoaga02.modularhub.modules.usermanagement;
 
+import com.marcoaga02.modularhub.core.SampleRole;
 import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class UserManagementPluginTest {
 
@@ -36,8 +41,14 @@ class UserManagementPluginTest {
     }
 
     @Test
-    void getPermissions_shouldDeclareOnlyTheUserManagementPermission() {
-        assertThat(plugin.getPermissions()).containsExactly(UserManagementPermissions.USER_MANAGEMENT);
+    void getPermissions_shouldDeclareTheUserManagementPermissionsInDisplayOrder() {
+        assertThat(plugin.getPermissions()).containsExactly(
+                UserManagementPermissions.USER_READ,
+                UserManagementPermissions.USER_CREATE,
+                UserManagementPermissions.USER_UPDATE,
+                UserManagementPermissions.USER_DELETE,
+                UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                UserManagementPermissions.USER_PASSWORD_RESET);
     }
 
     @Test
@@ -48,5 +59,29 @@ class UserManagementPluginTest {
                     assertThat(text.name()).isNotBlank();
                     assertThat(text.description()).isNotBlank();
                 });
+    }
+
+    @Test
+    void getSampleRoles_shouldDeclareTheUserManagementSampleRoles() {
+        assertThat(plugin.getSampleRoles())
+                .extracting(role -> role.texts().get(Language.EN).name(), SampleRole::permissions)
+                .containsExactly(
+                        tuple("User viewer", Set.of(UserManagementPermissions.USER_READ)),
+                        tuple("User editor", Set.of(UserManagementPermissions.USER_UPDATE,
+                                UserManagementPermissions.USER_PASSWORD_RESET)),
+                        tuple("User access manager", Set.of(UserManagementPermissions.USER_CREATE,
+                                UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                                CorePermissions.ROLE_MANAGEMENT)));
+    }
+
+    @Test
+    void getSampleRoles_shouldDeclareANonBlankNameAndDescriptionForEveryLanguage() {
+        assertThat(plugin.getSampleRoles())
+                .allSatisfy(role -> assertThat(role.texts())
+                        .containsOnlyKeys(Language.values())
+                        .allSatisfy((language, text) -> {
+                            assertThat(text.name()).isNotBlank();
+                            assertThat(text.description()).isNotBlank();
+                        }));
     }
 }

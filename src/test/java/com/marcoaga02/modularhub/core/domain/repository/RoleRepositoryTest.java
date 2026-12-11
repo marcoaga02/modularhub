@@ -42,6 +42,23 @@ class RoleRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class ExistsByCodeIsNull {
+
+        @Test
+        void existsByCodeIsNull_shouldReturnTrue_whenACustomRoleExists() {
+            assertThat(roleRepository.existsByCodeIsNull()).isTrue();
+        }
+
+        @Test
+        void existsByCodeIsNull_shouldReturnFalse_whenOnlySystemRolesExist() {
+            entityManager.remove(entityManager.find(Role.class, custom.getId()));
+            entityManager.flush();
+
+            assertThat(roleRepository.existsByCodeIsNull()).isFalse();
+        }
+    }
+
+    @Nested
     class FindByCode {
 
         @Test

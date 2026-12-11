@@ -21,9 +21,11 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.LastAdminException;
+import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.RoleAssignmentForbiddenException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.mapper.UserMapper;
+import com.marcoaga02.modularhub.modules.usermanagement.security.UserPermissions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,6 +97,9 @@ class UserServiceTest {
 
     @Mock
     private RoleRepository roleRepository;
+
+    @Mock
+    private UserPermissions userPermissions;
 
     @InjectMocks
     private UserService userService;
@@ -309,6 +314,7 @@ class UserServiceTest {
         void createUser_shouldAssignRequestedRoles_whenRolesExist() {
             Role custom = role("custom");
             UserCreateRequestDTO request = createRequest().roleIds(Set.of(custom.getUuid()));
+            allowRoleAssignment();
             mockValidCreation();
             when(roleRepository.findAllByUuidIn(Set.of(custom.getUuid()))).thenReturn(List.of(custom));
 
@@ -320,6 +326,7 @@ class UserServiceTest {
         @Test
         void createUser_shouldThrowRoleNotFoundException_whenARoleDoesNotExist() {
             UserCreateRequestDTO request = createRequest().roleIds(Set.of(UNKNOWN_UUID));
+            allowRoleAssignment();
             when(roleRepository.findAllByUuidIn(Set.of(UNKNOWN_UUID))).thenReturn(List.of());
 
             assertThatThrownBy(() -> userService.createUser(request))
@@ -327,6 +334,26 @@ class UserServiceTest {
                             assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Model.Role.NOT_FOUND));
 
             assertNothingCreated();
+        }
+
+        @Test
+        void createUser_shouldThrowRoleAssignmentForbiddenException_whenRolesAreRequestedWithoutPermission() {
+            UserCreateRequestDTO request = createRequest().roleIds(Set.of(role("custom").getUuid()));
+
+            assertRoleAssignmentForbidden(() -> userService.createUser(request));
+
+            verifyNoInteractions(roleRepository);
+            assertNothingCreated();
+        }
+
+        @Test
+        void createUser_shouldCreateUserWithoutRoles_whenNoRoleIsRequestedWithoutPermission() {
+            UserCreateRequestDTO request = createRequest().roleIds(Set.of());
+            mockValidCreation();
+
+            userService.createUser(request);
+
+            assertThat(captureSavedUser().getRoles()).isEmpty();
         }
 
         private void mockValidCreation() {
@@ -475,6 +502,7 @@ class UserServiceTest {
             Role requested = role("requested");
             existingUser.getRoles().add(previous);
             UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(requested.getUuid()));
+            allowRoleAssignment();
             mockExistingUser();
             when(roleRepository.findAllByUuidIn(Set.of(requested.getUuid()))).thenReturn(List.of(requested));
 
@@ -487,6 +515,7 @@ class UserServiceTest {
         @Test
         void updateUser_shouldThrowRoleNotFoundException_whenARoleDoesNotExist() {
             UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(UNKNOWN_UUID));
+            allowRoleAssignment();
             mockExistingUser();
             when(roleRepository.findAllByUuidIn(Set.of(UNKNOWN_UUID))).thenReturn(List.of());
 
@@ -501,6 +530,7 @@ class UserServiceTest {
         void updateUser_shouldThrowLastAdminException_whenRemovingAdminFromTheLastActiveAdmin() {
             existingUser.getRoles().add(adminRole());
             UserUpdateRequestDTO request = updateRequestKeepingUniqueFields();
+            allowRoleAssignment();
             mockExistingUser();
             when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
                     .thenReturn(0L);
@@ -534,6 +564,7 @@ class UserServiceTest {
         void updateUser_shouldRemoveAdmin_whenAnotherActiveAdminExists() {
             existingUser.getRoles().add(adminRole());
             UserUpdateRequestDTO request = updateRequestKeepingUniqueFields();
+            allowRoleAssignment();
             mockExistingUser();
             when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
                     .thenReturn(1L);
@@ -555,6 +586,45 @@ class UserServiceTest {
             userService.updateUser(existingUser.getUuid(), request);
 
             verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
+            verify(userRepository).saveAndFlush(existingUser);
+        }
+
+        @Test
+        void updateUser_shouldThrowRoleAssignmentForbiddenException_whenRolesChangeWithoutPermission() {
+            Role previous = role("previous");
+            existingUser.getRoles().add(previous);
+            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(role("requested").getUuid()));
+            mockExistingUser();
+
+            assertRoleAssignmentForbidden(() -> userService.updateUser(existingUser.getUuid(), request));
+
+            assertThat(existingUser.getRoles()).containsExactly(previous);
+            verifyNoInteractions(roleRepository);
+            assertNothingUpdated();
+        }
+
+        @Test
+        void updateUser_shouldThrowRoleAssignmentForbiddenException_whenRolesAreRemovedWithoutPermission() {
+            existingUser.getRoles().add(role("previous"));
+            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields();
+            mockExistingUser();
+
+            assertRoleAssignmentForbidden(() -> userService.updateUser(existingUser.getUuid(), request));
+
+            assertNothingUpdated();
+        }
+
+        @Test
+        void updateUser_shouldKeepRoles_whenRolesAreUnchangedWithoutPermission() {
+            Role previous = role("previous");
+            existingUser.getRoles().add(previous);
+            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(previous.getUuid()));
+            mockExistingUser();
+            when(roleRepository.findAllByUuidIn(Set.of(previous.getUuid()))).thenReturn(List.of(previous));
+
+            userService.updateUser(existingUser.getUuid(), request);
+
+            assertThat(existingUser.getRoles()).containsExactly(previous);
             verify(userRepository).saveAndFlush(existingUser);
         }
 
@@ -676,6 +746,10 @@ class UserServiceTest {
         }
     }
 
+    private void allowRoleAssignment() {
+        when(userPermissions.canAssignRoles()).thenReturn(true);
+    }
+
     private void mockExistingUser() {
         when(userRepository.findByUuidAndDeletedOnIsNull(existingUser.getUuid())).thenReturn(Optional.of(existingUser));
     }
@@ -691,6 +765,13 @@ class UserServiceTest {
                     assertThat(ex.getErrorCode()).isEqualTo(UserManagementExceptionCodes.Model.User.NOT_FOUND);
                     assertThat(ex).hasMessage("User not found: " + UNKNOWN_UUID);
                 });
+    }
+
+    private static void assertRoleAssignmentForbidden(ThrowingCallable call) {
+        assertThatThrownBy(call)
+                .isInstanceOfSatisfying(RoleAssignmentForbiddenException.class, ex ->
+                        assertThat(ex.getErrorCode())
+                                .isEqualTo(UserManagementExceptionCodes.Model.User.ROLE_ASSIGNMENT_FORBIDDEN));
     }
 
     private static void assertLastAdmin(ThrowingCallable call) {
