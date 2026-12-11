@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoleService } from 'app/core/api/services/role.service';
 import { PermissionGroup, RoleResponse } from 'app/core/api/generated';
@@ -16,6 +16,8 @@ import { injectCurrentLang } from 'app/core/utils/functions/language';
 import { forkJoin } from 'rxjs';
 import { PermissionService } from 'app/core/api/services/permission.service';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
+import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
+import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 
 @Component({
   selector: 'app-role-list',
@@ -31,11 +33,15 @@ import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.comp
     RoleDetailComponent,
   ],
   templateUrl: './role-list.component.html',
-  host: { class: 'flex h-full flex-col gap-6' },
+  host: {
+    class: 'flex h-full flex-col gap-6',
+    '(window:beforeunload)': 'onBeforeUnload($event)',
+  },
 })
-export class RoleListComponent {
+export class RoleListComponent implements HasUnsavedChanges {
   private readonly roleService = inject(RoleService);
   private readonly permissionService = inject(PermissionService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly currentLang = injectCurrentLang();
 
   protected readonly loading = signal(true);
@@ -58,6 +64,9 @@ export class RoleListComponent {
   protected readonly selectedRole = computed(
     () => this.roleItems().find((role) => role.id === this.selectedRoleId()) ?? null,
   );
+
+  private readonly listbox = viewChild(Listbox);
+  private readonly detail = viewChild(RoleDetailComponent);
 
   protected readonly getNameInitials = getNameInitials;
   protected readonly adminRoleCode = ADMIN_ROLE_CODE;
@@ -82,9 +91,24 @@ export class RoleListComponent {
     });
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.detail()?.hasChanges() ?? false;
+  }
+
+  protected onBeforeUnload(event: BeforeUnloadEvent) {
+    if (this.hasUnsavedChanges()) {
+      event.preventDefault();
+    }
+  }
+
   protected onRoleSelect(role: RoleItem | null) {
-    this.creating.set(false);
-    this.selectedRoleId.set(role?.id ?? null);
+    this.confirmLeave(
+      () => {
+        this.creating.set(false);
+        this.selectedRoleId.set(role?.id ?? null);
+      },
+      () => this.listbox()?.writeValue(this.selectedRole()),
+    );
   }
 
   protected onRoleSaved(saved: RoleResponse) {
@@ -98,11 +122,25 @@ export class RoleListComponent {
   }
 
   protected onAddClick() {
-    this.selectedRoleId.set(null);
-    this.creating.set(true);
+    if (this.creating()) {
+      return;
+    }
+
+    this.confirmLeave(() => {
+      this.selectedRoleId.set(null);
+      this.creating.set(true);
+    });
   }
 
   protected onCreateCancelled() {
     this.creating.set(false);
+  }
+
+  private confirmLeave(leave: () => void, stay?: () => void) {
+    if (this.hasUnsavedChanges()) {
+      this.confirmDialog.confirmDiscardChanges(leave, stay);
+    } else {
+      leave();
+    }
   }
 }

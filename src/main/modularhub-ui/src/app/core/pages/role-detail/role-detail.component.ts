@@ -15,6 +15,7 @@ import { LANGUAGES } from 'app/core/utils/constants/languages';
 import { injectCurrentLang } from 'app/core/utils/functions/language';
 import { RoleItem } from 'app/core/utils/functions/role-name';
 import { getNameInitials } from 'app/core/utils/functions/text';
+import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 
 const MAX_LENGTHS = {
   name: 60,
@@ -45,6 +46,7 @@ export class RoleDetailComponent {
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly roleService = inject(RoleService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly currentLang = injectCurrentLang();
 
   protected readonly maxLengths = MAX_LENGTHS;
@@ -84,7 +86,12 @@ export class RoleDetailComponent {
     Object.values(this.selectedCounts()).reduce((total, count) => total + count, 0),
   );
 
+  private initialValue = this.currentValue();
   private readonly syncForm = effect(() => this.fillForm(this.role()));
+
+  hasChanges(): boolean {
+    return this.currentValue() !== this.initialValue;
+  }
 
   protected isNameMissing(language: string): boolean {
     const control = this.roleForm.controls.translations.controls[language].controls.name;
@@ -100,11 +107,10 @@ export class RoleDetailComponent {
   }
 
   protected onCancelClick() {
-    const role = this.role();
-    if (role) {
-      this.fillForm(role);
+    if (this.hasChanges()) {
+      this.confirmDialog.confirmDiscardChanges(() => this.discardChanges());
     } else {
-      this.cancelled.emit();
+      this.discardChanges();
     }
   }
 
@@ -135,10 +141,25 @@ export class RoleDetailComponent {
     });
   }
 
+  private discardChanges() {
+    const role = this.role();
+    if (role) {
+      this.fillForm(role);
+    } else {
+      this.cancelled.emit();
+    }
+  }
+
+  private currentValue(): string {
+    const value = this.roleForm.getRawValue();
+    return JSON.stringify({ ...value, permissions: [...value.permissions].sort() });
+  }
+
   private fillForm(role: RoleItem | null) {
     if (!role) {
       this.roleForm.reset();
       this.roleForm.enable();
+      this.initialValue = this.currentValue();
       return;
     }
 
@@ -156,6 +177,7 @@ export class RoleDetailComponent {
     } else {
       this.roleForm.enable();
     }
+    this.initialValue = this.currentValue();
   }
 
   private createTranslationsGroup() {

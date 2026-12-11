@@ -49,4 +49,31 @@ describe('ConfirmDialogService', () => {
 
     expect(accept).toHaveBeenCalledOnce();
   });
+
+  it('should run the reject action when the confirmation is rejected', () => {
+    const accept = vi.fn();
+    const reject = vi.fn();
+
+    service.confirm('dialog.title', 'dialog.message', accept, reject);
+    confirmations[0].reject!();
+
+    expect(reject).toHaveBeenCalledOnce();
+    expect(accept).not.toHaveBeenCalled();
+  });
+
+  it('should ask to discard the unsaved changes', () => {
+    const accept = vi.fn();
+    const reject = vi.fn();
+
+    service.confirmDiscardChanges(accept, reject);
+
+    expect(confirmations[0]).toEqual(
+      expect.objectContaining({
+        header: 'general.unsaved-changes-dialog.title',
+        message: 'general.unsaved-changes-dialog.message',
+        accept,
+        reject,
+      }),
+    );
+  });
 });

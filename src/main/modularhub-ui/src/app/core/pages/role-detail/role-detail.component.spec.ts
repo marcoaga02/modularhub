@@ -6,6 +6,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { RoleService } from 'app/core/api/services/role.service';
 import { RoleItem } from 'app/core/utils/functions/role-name';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
+import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 
 describe('RoleDetailComponent', () => {
   const operators: RoleItem = {
@@ -67,14 +68,20 @@ describe('RoleDetailComponent', () => {
     createRole: ReturnType<typeof vi.fn>;
     updateRole: ReturnType<typeof vi.fn>;
   };
+  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    confirmDialog = { confirmDiscardChanges: vi.fn() };
     roleService = {
       createRole: vi.fn().mockReturnValue(of(savedRole)),
       updateRole: vi.fn().mockReturnValue(of(savedRole)),
     };
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), { provide: RoleService, useValue: roleService }],
+      providers: [
+        provideTranslateService(),
+        { provide: RoleService, useValue: roleService },
+        { provide: ConfirmDialogService, useValue: confirmDialog },
+      ],
     });
     fixture = TestBed.createComponent(RoleDetailComponent);
     element = fixture.nativeElement;
@@ -292,11 +299,14 @@ describe('RoleDetailComponent', () => {
       expect(footerButton('core.pages.role-detail.save').disabled).toBe(false);
     });
 
-    it('should restore the role values on cancel', async () => {
+    it('should restore the role values when the discard is confirmed on cancel', async () => {
       await type('name-en', 'Edited');
       await click(checkbox('ROLE_MANAGEMENT'));
 
       await click(footerButton('general.button.label.cancel'));
+      expect(field('name-en').value).toBe('Edited');
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
+      await fixture.whenStable();
 
       expect(field('name-en').value).toBe('Operators');
       expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
@@ -347,6 +357,58 @@ describe('RoleDetailComponent', () => {
     });
   });
 
+  describe('unsaved changes', () => {
+    it('should have no changes after the role is filled', () => {
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
+    });
+
+    it('should have changes after a text or a permission changes', async () => {
+      await type('description-it', 'Turni');
+      expect(fixture.componentInstance.hasChanges()).toBe(true);
+
+      await type('description-it', '');
+      await click(checkbox('ROLE_MANAGEMENT'));
+      expect(fixture.componentInstance.hasChanges()).toBe(true);
+    });
+
+    it('should have no changes when the original values are restored by hand', async () => {
+      await type('name-en', 'Edited');
+      await type('name-en', 'Operators');
+      await click(checkbox('ROLE_MANAGEMENT'));
+      await click(checkbox('USER_MANAGEMENT'));
+      await click(checkbox('USER_MANAGEMENT'));
+      await click(checkbox('ROLE_MANAGEMENT'));
+
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
+    });
+
+    it('should restore without asking when cancel is clicked without real changes', async () => {
+      await type('name-en', 'Edited');
+      await type('name-en', 'Operators');
+
+      await click(footerButton('general.button.label.cancel'));
+
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
+      expect(footerButton('general.button.label.cancel').disabled).toBe(true);
+    });
+
+    it('should keep the changes when the discard is rejected on cancel', async () => {
+      await type('name-en', 'Edited');
+
+      await click(footerButton('general.button.label.cancel'));
+
+      expect(confirmDialog.confirmDiscardChanges).toHaveBeenCalledOnce();
+      expect(field('name-en').value).toBe('Edited');
+      expect(fixture.componentInstance.hasChanges()).toBe(true);
+    });
+
+    it('should have no changes on a system role', async () => {
+      await setRole(admin);
+
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
+    });
+  });
+
   describe('create', () => {
     beforeEach(async () => {
       await setRole(admin);
@@ -378,11 +440,24 @@ describe('RoleDetailComponent', () => {
       expect(footerButton('core.pages.role-detail.create').disabled).toBe(false);
     });
 
-    it('should emit cancelled on cancel', async () => {
+    it('should emit cancelled without asking on cancel when nothing was typed', async () => {
       const cancelled = vi.fn();
       fixture.componentInstance.cancelled.subscribe(cancelled);
 
       await click(footerButton('general.button.label.cancel'));
+
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
+      expect(cancelled).toHaveBeenCalledOnce();
+    });
+
+    it('should emit cancelled on cancel only when the discard is confirmed', async () => {
+      const cancelled = vi.fn();
+      fixture.componentInstance.cancelled.subscribe(cancelled);
+      await type('name-en', 'Operators');
+
+      await click(footerButton('general.button.label.cancel'));
+      expect(cancelled).not.toHaveBeenCalled();
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
 
       expect(cancelled).toHaveBeenCalledOnce();
     });

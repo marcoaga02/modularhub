@@ -131,6 +131,10 @@
     "error": "Error",
     "logout": {
       "label": "Logout"
+    },
+    "unsaved-changes-dialog": {
+      "title": "Unsaved changes",
+      "message": "Your unsaved changes will be lost. Continue?"
     }
   },
   "model": {

@@ -8,6 +8,7 @@ import { PermissionService } from 'app/core/api/services/permission.service';
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { UUID } from 'app/core/api/models/uuid';
+import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 
 describe('RoleListComponent', () => {
   const admin: RoleResponse = {
@@ -62,6 +63,7 @@ describe('RoleListComponent', () => {
   let element: HTMLElement;
   let roleService: { getAllRoles: ReturnType<typeof vi.fn> };
   let permissionService: { getPermissionCatalog: ReturnType<typeof vi.fn> };
+  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
 
   async function render(
     roles: Observable<RoleResponse[]>,
@@ -69,11 +71,13 @@ describe('RoleListComponent', () => {
   ) {
     roleService = { getAllRoles: vi.fn().mockReturnValue(roles) };
     permissionService = { getPermissionCatalog: vi.fn().mockReturnValue(permissionCatalog) };
+    confirmDialog = { confirmDiscardChanges: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         { provide: RoleService, useValue: roleService },
         { provide: PermissionService, useValue: permissionService },
+        { provide: ConfirmDialogService, useValue: confirmDialog },
       ],
     });
     fixture = TestBed.createComponent(RoleListComponent);
@@ -111,6 +115,27 @@ describe('RoleListComponent', () => {
   async function clickNewRole() {
     element.querySelector<HTMLButtonElement>('p-button button')!.click();
     await fixture.whenStable();
+  }
+
+  async function select(option: HTMLElement) {
+    option.click();
+    await fixture.whenStable();
+  }
+
+  async function editName(value: string) {
+    const input = element.querySelector<HTMLInputElement>('#name-en')!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  async function resolveDiscard(confirmed: boolean) {
+    confirmDialog.confirmDiscardChanges.mock.lastCall![confirmed ? 0 : 1]?.();
+    await fixture.whenStable();
+  }
+
+  function selectedStates(): (string | null)[] {
+    return options().map((option) => option.getAttribute('aria-selected'));
   }
 
   async function useLanguage(language: Language) {
@@ -319,6 +344,92 @@ describe('RoleListComponent', () => {
 
     expect(element.textContent).not.toContain('core.pages.role-list.empty.title');
     expect(detail().role()).toBeNull();
+  });
+
+  describe('unsaved changes', () => {
+    it('should select another role without asking when the detail has no changes', async () => {
+      await render(of([projectManager, auditor]));
+      await select(options()[0]);
+
+      await select(options()[1]);
+
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
+      expect(detail().role()?.id).toBe(projectManager.id);
+    });
+
+    it('should select another role when the discard is confirmed', async () => {
+      await render(of([projectManager, auditor]));
+      await select(options()[0]);
+      await editName('Edited');
+
+      await select(options()[1]);
+      expect(detail().role()?.id).toBe(auditor.id);
+      await resolveDiscard(true);
+
+      expect(detail().role()?.id).toBe(projectManager.id);
+      expect(selectedStates()).toEqual(['false', 'true']);
+    });
+
+    it('should keep the edited role selected when the discard is rejected', async () => {
+      await render(of([projectManager, auditor]));
+      await select(options()[0]);
+      await editName('Edited');
+
+      await select(options()[1]);
+      await resolveDiscard(false);
+
+      expect(detail().role()?.id).toBe(auditor.id);
+      expect(selectedStates()).toEqual(['true', 'false']);
+      expect(element.querySelector<HTMLInputElement>('#name-en')!.value).toBe('Edited');
+    });
+
+    it('should open the new role only when the discard is confirmed', async () => {
+      await render(of([projectManager]));
+      await select(options()[0]);
+      await editName('Edited');
+
+      await clickNewRole();
+      expect(detail().role()).not.toBeNull();
+      await resolveDiscard(true);
+
+      expect(detail().role()).toBeNull();
+    });
+
+    it('should keep the typed values when new role is clicked during creation', async () => {
+      await render(of([projectManager]));
+      await clickNewRole();
+      await editName('Operators');
+
+      await clickNewRole();
+
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
+      expect(element.querySelector<HTMLInputElement>('#name-en')!.value).toBe('Operators');
+    });
+
+    it('should report the unsaved changes of the detail', async () => {
+      await render(of([projectManager]));
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+
+      await select(options()[0]);
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+
+      await editName('Edited');
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('should block the page unload only with unsaved changes', async () => {
+      await render(of([projectManager]));
+      await select(options()[0]);
+      const clean = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(clean);
+      expect(clean.defaultPrevented).toBe(false);
+
+      await editName('Edited');
+      const dirty = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(dirty);
+
+      expect(dirty.defaultPrevented).toBe(true);
+    });
   });
 
   it('should show the empty state when there are no roles', async () => {

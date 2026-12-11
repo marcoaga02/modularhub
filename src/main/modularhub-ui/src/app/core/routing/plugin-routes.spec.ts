@@ -10,6 +10,7 @@ import { PluginService } from 'app/core/api/services/plugin.service';
 import { buildRoutes, FALLBACK_PATH, providePluginRoutes } from 'app/core/routing/plugin-routes';
 import { CorePage } from 'app/core/routing/core-pages';
 import { CorePermissions } from 'app/core/utils/constants/permissions';
+import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 
 @Component({ template: '' })
 class DummyComponent {}
@@ -52,8 +53,18 @@ describe('plugin routes', () => {
       const routes = buildRoutes([users, reports], [], registry);
 
       expect(routes.slice(1, -1)).toEqual([
-        { path: 'users', loadComponent: loadDummy, data: { title: 'users.description' } },
-        { path: 'reports', loadComponent: loadDummy, data: { title: 'reports.description' } },
+        {
+          path: 'users',
+          loadComponent: loadDummy,
+          canDeactivate: [unsavedChangesGuard],
+          data: { title: 'users.description' },
+        },
+        {
+          path: 'reports',
+          loadComponent: loadDummy,
+          canDeactivate: [unsavedChangesGuard],
+          data: { title: 'reports.description' },
+        },
       ]);
     });
 
@@ -74,8 +85,18 @@ describe('plugin routes', () => {
       const routes = buildRoutes([users], [roles], registry);
 
       expect(routes.slice(1, -1)).toEqual([
-        { path: 'users', loadComponent: loadDummy, data: { title: 'users.description' } },
-        { path: 'roles', loadComponent: loadDummy, data: { title: 'roles.title' } },
+        {
+          path: 'users',
+          loadComponent: loadDummy,
+          canDeactivate: [unsavedChangesGuard],
+          data: { title: 'users.description' },
+        },
+        {
+          path: 'roles',
+          loadComponent: loadDummy,
+          canDeactivate: [unsavedChangesGuard],
+          data: { title: 'roles.title' },
+        },
       ]);
     });
 

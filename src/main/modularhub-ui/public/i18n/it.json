@@ -131,6 +131,10 @@
     "error": "Errore",
     "logout": {
       "label": "Esci"
+    },
+    "unsaved-changes-dialog": {
+      "title": "Modifiche non salvate",
+      "message": "Le modifiche non salvate andranno perse. Continuare?"
     }
   },
   "model": {

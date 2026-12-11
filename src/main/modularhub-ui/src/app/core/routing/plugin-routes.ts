@@ -6,6 +6,7 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { PluginService } from 'app/core/api/services/plugin.service';
 import { AuthService } from 'app/core/auth/auth.service';
 import { authorizedCorePages, CorePage } from 'app/core/routing/core-pages';
+import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { PLUGIN_REGISTRY } from 'app/plugin-registry';
 
@@ -41,11 +42,13 @@ export function buildRoutes(
     .map((p) => ({
       path: p.path,
       loadComponent: registry[p.path],
+      canDeactivate: [unsavedChangesGuard],
       data: { title: p.description },
     }));
   const coreRoutes: Routes = corePages.map((page) => ({
     path: page.path,
     loadComponent: page.loadComponent,
+    canDeactivate: [unsavedChangesGuard],
     data: { title: page.title },
   }));
 
