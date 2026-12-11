@@ -44,6 +44,10 @@ export class AccountService {
     this.loaded.next();
   }
 
+  hasPermission(permission: string): boolean {
+    return this.currentAccount()?.permissions.includes(permission) ?? false;
+  }
+
   whenLoaded(): Promise<void> {
     return firstValueFrom(this.loaded);
   }

@@ -15,6 +15,7 @@ import { Account, Gender, Language } from 'app/core/api/generated';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 describe('UserListComponent', () => {
   const FILTER_DEBOUNCE_MS = 250;
@@ -65,7 +66,9 @@ describe('UserListComponent', () => {
   let accountService: {
     account: Signal<Account | null>;
     reload: ReturnType<typeof vi.fn>;
+    hasPermission: (permission: string) => boolean;
   };
+  let granted: string[];
   let dialogService: { open: ReturnType<typeof vi.fn> };
   let formDialogClose: Subject<UserResponse | undefined>;
   let confirmDialog: { confirm: ReturnType<typeof vi.fn> };
@@ -80,6 +83,7 @@ describe('UserListComponent', () => {
     accountService = {
       account: signal(account).asReadonly(),
       reload: vi.fn().mockResolvedValue(undefined),
+      hasPermission: (permission) => granted.includes(permission),
     };
     dialogService = {
       open: vi.fn(() => {
@@ -110,6 +114,10 @@ describe('UserListComponent', () => {
     element = fixture.nativeElement;
     await fixture.whenStable();
   }
+
+  beforeEach(() => {
+    granted = Object.values(UserManagementPermissions);
+  });
 
   const LIST = 'modules.user-management.pages.user-list';
 
@@ -232,6 +240,14 @@ describe('UserListComponent', () => {
       expect(dialogService.open).toHaveBeenCalledOnce();
     });
 
+    it('should not offer to create a user from the empty state without the create permission', async () => {
+      granted = [UserManagementPermissions.USER_READ];
+      await setUp(null);
+
+      expect(element.textContent).toContain(`${LIST}.empty.no-users`);
+      expect(button(`${LIST}.new-user`)).toBeUndefined();
+    });
+
     it('should reload the users filtered by the typed text', async () => {
       await setUp();
 
@@ -302,6 +318,13 @@ describe('UserListComponent', () => {
   });
 
   describe('add', () => {
+    it('should not show the new user button without the create permission', async () => {
+      granted = [UserManagementPermissions.USER_READ, UserManagementPermissions.USER_UPDATE];
+      await setUp();
+
+      expect(button(`${LIST}.new-user`)).toBeUndefined();
+    });
+
     it('should open the user form without a user', async () => {
       await setUp();
 

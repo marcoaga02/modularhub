@@ -238,6 +238,8 @@
           "roles": {
             "empty": "Nessun ruolo disponibile",
             "filter-placeholder": "Filtra ruoli",
+            "none": "Nessun ruolo assegnato",
+            "read-only": "Non hai il permesso di modificare i ruoli",
             "selected-count": "{{selected}} di {{total}} selezionati",
             "system": "Sistema"
           },

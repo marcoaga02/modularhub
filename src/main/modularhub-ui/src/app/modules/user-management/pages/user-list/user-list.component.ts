@@ -28,6 +28,7 @@ import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 
@@ -68,6 +69,9 @@ export class UserListComponent {
   protected readonly totalRecords = signal(0);
   protected readonly first = signal(0);
   protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
+  protected readonly canCreate = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_CREATE),
+  );
 
   protected readonly filterSubject = new Subject<void>();
   protected readonly criteria = new UserCriteria(0, 20);

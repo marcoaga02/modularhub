@@ -16,10 +16,12 @@
         [attr.aria-label]="'modules.user-management.pages.user-list.filter-placeholder' | translate"
       />
     </p-iconfield>
-    <p-button
-      [label]="'modules.user-management.pages.user-list.new-user' | translate"
-      (onClick)="onAddClick()"
-    />
+    @if (canCreate()) {
+      <p-button
+        [label]="'modules.user-management.pages.user-list.new-user' | translate"
+        (onClick)="onAddClick()"
+      />
+    }
   </div>
 </div>
 
@@ -50,7 +52,7 @@
           [label]="'modules.user-management.pages.user-list.empty.clear-filters' | translate"
           (onClick)="onClearFiltersClick()"
         />
-      } @else {
+      } @else if (canCreate()) {
         <p-button
           icon="pi pi-plus"
           [label]="'modules.user-management.pages.user-list.new-user' | translate"

@@ -18,6 +18,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 
@@ -57,21 +58,43 @@ export class UserDetailComponent {
     () => this.user().username === this.accountService.account()?.username,
   );
 
-  protected readonly actions = computed<MenuItem[]>(() => [
-    {
-      label: 'modules.user-management.reset-password.label',
-      icon: 'pi pi-refresh',
-      command: () => this.passwordReset.resetPassword(this.user().id),
-    },
-    { separator: true },
-    {
-      label: 'general.button.label.delete',
-      icon: 'pi pi-trash',
-      danger: true,
-      disabled: this.isCurrentAccount(),
-      command: () => this.remove.emit(this.user()),
-    },
-  ]);
+  protected readonly canUpdate = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_UPDATE),
+  );
+  private readonly canDelete = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_DELETE),
+  );
+  private readonly canResetPassword = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_PASSWORD_RESET),
+  );
+
+  protected readonly actions = computed<MenuItem[]>(() => {
+    const resetPassword: MenuItem[] = this.canResetPassword()
+      ? [
+          {
+            label: 'modules.user-management.reset-password.label',
+            icon: 'pi pi-refresh',
+            command: () => this.passwordReset.resetPassword(this.user().id),
+          },
+        ]
+      : [];
+    const remove: MenuItem[] = this.canDelete()
+      ? [
+          {
+            label: 'general.button.label.delete',
+            icon: 'pi pi-trash',
+            danger: true,
+            disabled: this.isCurrentAccount(),
+            command: () => this.remove.emit(this.user()),
+          },
+        ]
+      : [];
+    const separator: MenuItem[] =
+      resetPassword.length && remove.length ? [{ separator: true }] : [];
+
+    return [...resetPassword, ...separator, ...remove];
+  });
+  protected readonly hasActions = computed(() => this.canUpdate() || this.actions().length > 0);
 
   protected readonly audit = toSignal(
     toObservable(this.user).pipe(switchMap((user) => this.loadAudit(user.id))),

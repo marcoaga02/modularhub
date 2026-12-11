@@ -9,6 +9,8 @@ import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
+import { AccountService } from 'app/core/api/services/account.service';
 
 describe('UserFormComponent', () => {
   const FORM = 'modules.user-management.pages.user-form';
@@ -71,8 +73,10 @@ describe('UserFormComponent', () => {
   };
   let confirmDialog: { confirm: ReturnType<typeof vi.fn> };
   let passwordReset: { resetPassword: ReturnType<typeof vi.fn> };
+  let granted: string[];
 
   beforeEach(() => {
+    granted = Object.values(UserManagementPermissions);
     ref = new DynamicDialogRef();
     closedWith = [];
     ref.onClose.subscribe((result) => closedWith.push(result));
@@ -96,6 +100,10 @@ describe('UserFormComponent', () => {
         { provide: DynamicDialogRef, useValue: ref },
         { provide: UserService, useValue: userService },
         { provide: PasswordResetService, useValue: passwordReset },
+        {
+          provide: AccountService,
+          useValue: { hasPermission: (permission: string) => granted.includes(permission) },
+        },
       ],
     }).compileComponents();
 
@@ -474,6 +482,90 @@ describe('UserFormComponent', () => {
         user.id,
         expect.objectContaining({ roleIds: [adminRole.id] }),
       );
+    });
+  });
+
+  describe('without the role assignment permission', () => {
+    beforeEach(() => {
+      granted = [
+        UserManagementPermissions.USER_CREATE,
+        UserManagementPermissions.USER_UPDATE,
+        UserManagementPermissions.USER_PASSWORD_RESET,
+      ];
+    });
+
+    function readOnlyRoleNames(): string[] {
+      return Array.from(element.querySelectorAll<HTMLElement>('form p-tag')).map((tag) =>
+        tag.textContent!.trim(),
+      );
+    }
+
+    it('should not load the assignable roles', async () => {
+      await setUp(user.id);
+
+      expect(userService.getAssignableRoles).not.toHaveBeenCalled();
+      expect(input('firstname').value).toBe('Mario');
+    });
+
+    it('should show the roles of the edited user read only', async () => {
+      await setUp(user.id);
+
+      expect(element.querySelector('#roles')).toBeNull();
+      expect(readOnlyRoleNames()).toEqual(['Operators']);
+      expect(element.textContent).toContain(`${FORM}.roles.read-only`);
+    });
+
+    it('should show that the edited user has no roles', async () => {
+      userService.getUserById.mockReturnValue(of({ ...user, roles: [] }));
+      await setUp(user.id);
+
+      expect(readOnlyRoleNames()).toEqual([]);
+      expect(element.textContent).toContain(`${FORM}.roles.none`);
+    });
+
+    it('should update the user keeping the same roles', async () => {
+      await setUp(user.id);
+      await type(input('firstname'), 'Marco');
+
+      await click(button(SAVE));
+
+      expect(userService.updateUser).toHaveBeenCalledWith(
+        user.id,
+        expect.objectContaining({ firstname: 'Marco', roleIds: [role.id] }),
+      );
+    });
+
+    it('should not show the roles in creation and create the user without roles', async () => {
+      await setUp();
+      await fillValidForm();
+
+      expect(element.textContent).not.toContain('model.user.roles');
+
+      await click(button(CREATE));
+
+      expect(userService.createUser).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'luigi.verdi', roleIds: [] }),
+      );
+    });
+  });
+
+  describe('without the password reset permission', () => {
+    beforeEach(() => {
+      granted = [UserManagementPermissions.USER_UPDATE];
+    });
+
+    it('should not show the password reset in edit', async () => {
+      await setUp(user.id);
+
+      expect(button(RESET_PASSWORD)).toBeUndefined();
+      expect(element.textContent).not.toContain(`${FORM}.sections.security`);
+    });
+
+    it('should still show the password fields in creation', async () => {
+      await setUp();
+
+      expect(input('password')).not.toBeNull();
+      expect(input('password-confirmation')).not.toBeNull();
     });
   });
 });

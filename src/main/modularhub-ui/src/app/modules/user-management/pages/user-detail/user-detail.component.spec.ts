@@ -12,6 +12,7 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { Account, Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 describe('UserDetailComponent', () => {
   const DETAIL = 'modules.user-management.pages.user-detail';
@@ -61,8 +62,10 @@ describe('UserDetailComponent', () => {
   let element: HTMLElement;
   let userService: { getUserById: ReturnType<typeof vi.fn> };
   let passwordReset: { resetPassword: ReturnType<typeof vi.fn> };
+  let granted: string[];
 
   beforeEach(() => {
+    granted = Object.values(UserManagementPermissions);
     userService = { getUserById: vi.fn().mockReturnValue(of(loadedUser)) };
     passwordReset = { resetPassword: vi.fn() };
   });
@@ -78,7 +81,13 @@ describe('UserDetailComponent', () => {
         provideTranslateService({ lang: 'en' }),
         { provide: UserService, useValue: userService },
         { provide: PasswordResetService, useValue: passwordReset },
-        { provide: AccountService, useValue: { account: signal(signedIn).asReadonly() } },
+        {
+          provide: AccountService,
+          useValue: {
+            account: signal(signedIn).asReadonly(),
+            hasPermission: (permission: string) => granted.includes(permission),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -295,5 +304,64 @@ describe('UserDetailComponent', () => {
 
     expect(action('general.button.label.delete').getAttribute('aria-disabled')).toBe('true');
     expect(removed).toEqual([]);
+  });
+
+  describe('permissions', () => {
+    const RESET_PASSWORD = 'modules.user-management.reset-password.label';
+    const DELETE = 'general.button.label.delete';
+
+    function separators(): HTMLElement[] {
+      return Array.from(document.querySelectorAll<HTMLElement>('.p-menu-separator'));
+    }
+
+    it('should not show the edit button without the update permission', async () => {
+      granted = [UserManagementPermissions.USER_DELETE];
+      await setUp();
+
+      expect(button(`${DETAIL}.edit`)).toBeUndefined();
+      expect(button('general.button.label.more')).toBeDefined();
+    });
+
+    it('should show only the reset password action with only the password reset permission', async () => {
+      granted = [UserManagementPermissions.USER_PASSWORD_RESET];
+      await setUp();
+      await openActions();
+
+      expect(action(RESET_PASSWORD)).toBeDefined();
+      expect(action(DELETE)).toBeUndefined();
+      expect(separators()).toHaveLength(0);
+    });
+
+    it('should show only the delete action with only the delete permission', async () => {
+      granted = [UserManagementPermissions.USER_DELETE];
+      await setUp();
+      await openActions();
+
+      expect(action(DELETE)).toBeDefined();
+      expect(action(RESET_PASSWORD)).toBeUndefined();
+      expect(separators()).toHaveLength(0);
+    });
+
+    it('should separate the reset password and delete actions when both are allowed', async () => {
+      await setUp();
+      await openActions();
+
+      expect(separators()).toHaveLength(1);
+    });
+
+    it('should not show the actions menu when no action is allowed', async () => {
+      granted = [UserManagementPermissions.USER_UPDATE];
+      await setUp();
+
+      expect(button(`${DETAIL}.edit`)).toBeDefined();
+      expect(button('general.button.label.more')).toBeUndefined();
+    });
+
+    it('should not show the footer when no action is allowed', async () => {
+      granted = [UserManagementPermissions.USER_READ];
+      await setUp();
+
+      expect(element.querySelector('footer')).toBeNull();
+    });
   });
 });

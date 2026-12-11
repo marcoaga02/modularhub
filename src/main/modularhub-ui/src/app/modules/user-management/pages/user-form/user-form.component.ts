@@ -36,6 +36,9 @@ import {
 } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
+import { AccountService } from 'app/core/api/services/account.service';
+import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 
 export type UserFormConfig = { userId?: UUID };
 
@@ -72,6 +75,7 @@ import { injectCurrentLang } from 'app/core/utils/functions/language';
     Message,
     ProgressSpinner,
     SectionTitleComponent,
+    RoleNamePipe,
   ],
   templateUrl: './user-form.component.html',
   styleUrl: './user-form.component.css',
@@ -85,6 +89,14 @@ export class UserFormComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly userService = inject(UserService);
   private readonly passwordReset = inject(PasswordResetService);
+  private readonly accountService = inject(AccountService);
+
+  protected readonly canAssignRoles = this.accountService.hasPermission(
+    UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+  );
+  protected readonly canResetPassword = this.accountService.hasPermission(
+    UserManagementPermissions.USER_PASSWORD_RESET,
+  );
 
   protected readonly userForm = this.formBuilder.nonNullable.group(
     {
@@ -146,6 +158,11 @@ export class UserFormComponent {
   ];
 
   constructor() {
+    if (!this.canAssignRoles) {
+      this.loadEditedUser();
+      return;
+    }
+
     this.userService
       .getAssignableRoles()
       .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
@@ -155,15 +172,19 @@ export class UserFormComponent {
             this.roles.set(roles);
           }
 
-          if (this.config.data?.userId) {
-            this.loadUser(this.config.data.userId);
-            return;
-          }
-
-          this.loading.set(false);
+          this.loadEditedUser();
         },
         error: () => this.loading.set(false),
       });
+  }
+
+  private loadEditedUser() {
+    if (this.config.data?.userId) {
+      this.loadUser(this.config.data.userId);
+      return;
+    }
+
+    this.loading.set(false);
   }
 
   private loadUser(userId: UUID) {
