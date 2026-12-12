@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { injectCurrentLang } from 'app/core/utils/functions/language';
+import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 
 @Component({ template: '' })
 class HostComponent {

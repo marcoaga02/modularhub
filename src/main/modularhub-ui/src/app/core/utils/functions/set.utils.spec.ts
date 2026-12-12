@@ -1,4 +1,4 @@
-import { withValue } from 'app/core/utils/functions/set';
+import { withValue } from 'app/core/utils/functions/set.utils';
 
 describe('withValue', () => {
   it('should add the value when it must be present', () => {

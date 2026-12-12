@@ -1,5 +1,5 @@
 import { PermissionGroup, RoleResponse } from 'app/core/api/generated';
-import { getRoleName, RoleItem } from 'app/core/utils/functions/role-name';
+import { getRoleName, RoleItem } from 'app/core/utils/functions/role-name.utils';
 
 export interface RoleGroup {
   namespace: string;

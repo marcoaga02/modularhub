@@ -27,7 +27,8 @@ import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/ret
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
@@ -148,7 +149,7 @@ export class UserListComponent {
           return;
         }
 
-        if (user.username === this.accountService.account()?.username) {
+        if (isCurrentAccount(user.username, this.accountService.account())) {
           this.accountService.reload();
         }
 

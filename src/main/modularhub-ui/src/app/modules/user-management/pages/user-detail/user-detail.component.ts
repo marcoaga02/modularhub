@@ -13,7 +13,8 @@ import { SectionTitleComponent } from 'app/core/components/section-title/section
 import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { LocalizedDatePipe } from 'app/core/utils/pipes/localized-date-pipe';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { UUID } from 'app/core/api/models/uuid';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
@@ -54,8 +55,8 @@ export class UserDetailComponent {
   protected readonly initials = computed(() =>
     getInitials(this.user().firstname, this.user().lastname),
   );
-  private readonly isCurrentAccount = computed(
-    () => this.user().username === this.accountService.account()?.username,
+  private readonly isOwnAccount = computed(() =>
+    isCurrentAccount(this.user().username, this.accountService.account()),
   );
 
   protected readonly canUpdate = computed(() =>
@@ -84,7 +85,7 @@ export class UserDetailComponent {
             label: 'general.button.label.delete',
             icon: 'pi pi-trash',
             danger: true,
-            disabled: this.isCurrentAccount(),
+            disabled: this.isOwnAccount(),
             command: () => this.remove.emit(this.user()),
           },
         ]

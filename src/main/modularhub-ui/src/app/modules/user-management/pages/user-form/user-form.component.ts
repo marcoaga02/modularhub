@@ -28,7 +28,8 @@ import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import {
   UserCreateRequest,
   UserResponse,
@@ -54,8 +55,8 @@ function passwordsMatch(form: AbstractControl): ValidationErrors | null {
   return password === passwordConfirmation ? null : { passwordMismatch: true };
 }
 
-import { getRoleName } from 'app/core/utils/functions/role-name';
-import { injectCurrentLang } from 'app/core/utils/functions/language';
+import { getRoleName } from 'app/core/utils/functions/role-name.utils';
+import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 
 @Component({
   selector: 'app-user-form',
@@ -267,8 +268,7 @@ export class UserFormComponent {
   }
 
   private currentFormValue(): string {
-    const value = this.userForm.getRawValue();
-    return JSON.stringify({ ...value, roleIds: [...value.roleIds].sort() });
+    return formSnapshot(this.userForm.getRawValue(), ['roleIds']);
   }
 
   protected onCancelClick() {

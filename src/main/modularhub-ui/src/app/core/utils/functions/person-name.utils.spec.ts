@@ -1,4 +1,4 @@
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 
 describe('person name', () => {
   describe('getFullName', () => {

@@ -1,5 +1,5 @@
 import { Language, RoleTranslation } from 'app/core/api/generated';
-import { getRoleName, getRoleTranslation } from 'app/core/utils/functions/role-name';
+import { getRoleName, getRoleTranslation } from 'app/core/utils/functions/role-name.utils';
 
 describe('role name', () => {
   const english: RoleTranslation = {

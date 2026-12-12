@@ -1,6 +1,6 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { getRoleName, TranslatedRole } from 'app/core/utils/functions/role-name';
+import { getRoleName, TranslatedRole } from 'app/core/utils/functions/role-name.utils';
 
 @Pipe({
   name: 'roleName',

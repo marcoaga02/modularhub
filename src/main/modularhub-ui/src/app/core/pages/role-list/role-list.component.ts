@@ -12,9 +12,9 @@ import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.comp
 import { groupRolesByScope, RoleGroup, upsertRole } from 'app/core/pages/role-list/role-list.utils';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
-import { injectCurrentLang } from 'app/core/utils/functions/language';
-import { RoleItem } from 'app/core/utils/functions/role-name';
-import { withValue } from 'app/core/utils/functions/set';
+import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
+import { RoleItem } from 'app/core/utils/functions/role-name.utils';
+import { withValue } from 'app/core/utils/functions/set.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 
 interface RoleNode extends TreeNode<RoleItem> {

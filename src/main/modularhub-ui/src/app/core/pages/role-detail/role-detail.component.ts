@@ -20,9 +20,10 @@ import { SectionTitleComponent } from 'app/core/components/section-title/section
 import { LANGUAGES } from 'app/core/utils/constants/languages';
 import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
-import { injectCurrentLang } from 'app/core/utils/functions/language';
-import { RoleItem } from 'app/core/utils/functions/role-name';
-import { getNameInitials } from 'app/core/utils/functions/text';
+import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
+import { RoleItem } from 'app/core/utils/functions/role-name.utils';
+import { getNameInitials } from 'app/core/utils/functions/text.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 
 const MAX_LENGTHS = {
@@ -200,8 +201,7 @@ export class RoleDetailComponent {
   }
 
   private currentValue(): string {
-    const value = this.roleForm.getRawValue();
-    return JSON.stringify({ ...value, permissions: [...value.permissions].sort() });
+    return formSnapshot(this.roleForm.getRawValue(), ['permissions']);
   }
 
   private fillForm(role: RoleItem | null) {

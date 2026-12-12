@@ -1,4 +1,4 @@
-import { getNameInitials } from 'app/core/utils/functions/text';
+import { getNameInitials } from 'app/core/utils/functions/text.utils';
 
 describe('getNameInitials', () => {
   it('should return the first letter of the first two words in upper case', () => {

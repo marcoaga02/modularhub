@@ -9,7 +9,7 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { AuthService } from 'app/core/auth/auth.service';
 import { Language } from 'app/core/api/generated';
 import { LANGUAGES } from 'app/core/utils/constants/languages';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
 

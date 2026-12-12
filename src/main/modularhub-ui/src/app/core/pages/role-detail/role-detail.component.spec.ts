@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { RoleService } from 'app/core/api/services/role.service';
-import { RoleItem } from 'app/core/utils/functions/role-name';
+import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 

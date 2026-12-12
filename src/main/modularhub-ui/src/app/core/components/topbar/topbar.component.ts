@@ -9,7 +9,7 @@ import { Popover, PopoverPassThroughOptions } from 'primeng/popover';
 import { DialogService } from 'primeng/dynamicdialog';
 import { AccountService } from 'app/core/api/services/account.service';
 import { AuthService } from 'app/core/auth/auth.service';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { AccountDetailComponent } from 'app/core/pages/account-detail/account-detail.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 
