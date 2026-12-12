@@ -6,6 +6,7 @@ import { Button } from 'primeng/button';
 import { Tree } from 'primeng/tree';
 import { forkJoin } from 'rxjs';
 import { PermissionGroup, RoleResponse } from 'app/core/api/generated';
+import { UUID } from 'app/core/api/models/uuid';
 import { PermissionService } from 'app/core/api/services/permission.service';
 import { RoleService } from 'app/core/api/services/role.service';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
@@ -76,7 +77,7 @@ export class RoleListComponent implements HasUnsavedChanges {
   protected readonly catalog = signal<PermissionGroup[]>([]);
   private readonly collapsedScopes = signal<ReadonlySet<string>>(new Set());
   protected readonly creating = signal(false);
-  private readonly selectedRoleId = signal<string | null>(null);
+  private readonly selectedRoleId = signal<UUID | null>(null);
 
   protected readonly isEmpty = computed(() => !this.loading() && this.roles().length === 0);
   private readonly roleGroups = computed(() =>
@@ -88,7 +89,7 @@ export class RoleListComponent implements HasUnsavedChanges {
   });
   protected readonly roleNodes = computed(() => this.roleTree().flatMap((scope) => scope.children));
   protected readonly selectedNode = computed(
-    () => this.roleNodes().find((node) => node.key === this.selectedRoleId()) ?? null,
+    () => this.roleNodes().find((node) => node.data.id === this.selectedRoleId()) ?? null,
   );
   protected readonly selectedRole = computed(() => this.selectedNode()?.data ?? null);
 
@@ -117,10 +118,11 @@ export class RoleListComponent implements HasUnsavedChanges {
       return;
     }
 
+    const role: RoleItem = selection.data;
     this.confirmLeave(
       () => {
         this.creating.set(false);
-        this.selectedRoleId.set(selection.key ?? null);
+        this.selectedRoleId.set(role.id);
       },
       () => this.restoreSelection(),
     );
