@@ -13,6 +13,7 @@ import { UUID } from 'app/core/api/models/uuid';
 export class UserService {
   private readonly userApi = inject(UserApiService);
 
+  /** Returns the full HTTP response: the total count is in the pagination headers. */
   getUsers(criteria: UserCriteria) {
     return this.userApi.getAllUsers(
       criteria.filter.text,

@@ -4,6 +4,7 @@ interface TemplateItemContext<Titem extends object> {
   $implicit: Titem;
 }
 
+/** Types the `let-` variables of an `ng-template` after the items it renders. */
 @Directive({
   selector: '[appTemplateItem]',
 })

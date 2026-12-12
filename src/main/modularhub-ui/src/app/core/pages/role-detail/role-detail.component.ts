@@ -107,6 +107,10 @@ export class RoleDetailComponent {
     effect(() => this.fillForm(this.role()));
   }
 
+  /**
+   * Whether the form differs from the role it was filled with. The order of the permissions does
+   * not count.
+   */
   hasChanges(): boolean {
     return this.currentValue() !== this.initialValue;
   }

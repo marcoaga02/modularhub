@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
+/** Current UI language as a signal. Must be called in an injection context. */
 export function injectCurrentLang(): Signal<string> {
   const translateService = inject(TranslateService);
 

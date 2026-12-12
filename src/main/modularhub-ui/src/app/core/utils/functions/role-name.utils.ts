@@ -5,6 +5,10 @@ export type TranslatedRole = Pick<RoleSummary, 'translations'>;
 
 export type RoleItem = RoleResponse & { label: string };
 
+/**
+ * Translation in the given language, falling back to the default language and then to the first one
+ * available.
+ */
 export function getRoleTranslation(
   role: TranslatedRole,
   language: string,
@@ -16,6 +20,10 @@ export function getRoleTranslation(
   );
 }
 
+/**
+ * Role name with the same fallback as `getRoleTranslation`, empty when the role has no
+ * translations.
+ */
 export function getRoleName(role: TranslatedRole, language: string): string {
   return getRoleTranslation(role, language)?.name ?? '';
 }

@@ -16,11 +16,15 @@ export interface UserFormValue {
   enabled: boolean;
 }
 
+/** Form validator that reports `passwordMismatch` when the password and its confirmation differ. */
 export function passwordsMatch(form: AbstractControl): ValidationErrors | null {
   const { password, passwordConfirmation } = form.value;
   return password === passwordConfirmation ? null : { passwordMismatch: true };
 }
 
+/**
+ * Form value for an existing user: missing optional fields become empty and roles become their ids.
+ */
 export function toUserFormValue(user: UserResponse): UserFormValue {
   return {
     firstname: user.firstname,
@@ -36,6 +40,9 @@ export function toUserFormValue(user: UserResponse): UserFormValue {
   };
 }
 
+/**
+ * Request body from a valid form; gender and language are required there, so they are never null.
+ */
 export function toUserRequest(value: UserFormValue): UserUpdateRequest {
   return {
     firstname: value.firstname,

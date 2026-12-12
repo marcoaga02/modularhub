@@ -7,6 +7,10 @@ export interface RoleGroup {
   roles: RoleItem[];
 }
 
+/**
+ * Groups the roles by scope in catalog order, leaving out empty scopes. Within a scope system roles
+ * come first, then the others by name.
+ */
 export function groupRolesByScope(
   catalog: PermissionGroup[],
   roles: RoleResponse[],
@@ -27,6 +31,7 @@ export function groupRolesByScope(
     .filter((group) => group.roles.length > 0);
 }
 
+/** Replaces the role with the same id, or appends it when it is new. */
 export function upsertRole(roles: RoleResponse[], saved: RoleResponse): RoleResponse[] {
   return roles.some((role) => role.id === saved.id)
     ? roles.map((role) => (role.id === saved.id ? saved : role))

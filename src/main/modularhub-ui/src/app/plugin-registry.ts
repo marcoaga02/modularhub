@@ -1,5 +1,8 @@
 import { Route } from '@angular/router';
 
+/**
+ * Page loaded for each plugin path returned by the backend. A plugin missing here gets no route.
+ */
 export const PLUGIN_REGISTRY: Record<string, Route['loadComponent']> = {
   // TODO rimuovere/aggiornare home ed aggiungere gli altri plugin
   home: () =>

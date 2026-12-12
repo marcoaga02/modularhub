@@ -2,6 +2,7 @@ import { inject, Pipe, PipeTransform } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { TranslateService } from '@ngx-translate/core';
 
+/** Formats dates with the locale of the current UI language. */
 @Pipe({
   name: 'localizedDate',
   pure: false,

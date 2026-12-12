@@ -1,5 +1,9 @@
 type ArrayKeys<T> = { [K in keyof T]: T[K] extends readonly unknown[] ? K : never }[keyof T];
 
+/**
+ * Serializes a form value to compare it with a later one. The listed arrays are sorted first, so
+ * their order does not count as a change.
+ */
 export function formSnapshot<T extends object>(value: T, unorderedArrays: ArrayKeys<T>[]): string {
   const unordered: readonly PropertyKey[] = unorderedArrays;
   return JSON.stringify(

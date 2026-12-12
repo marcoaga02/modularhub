@@ -12,6 +12,10 @@ import { PLUGIN_REGISTRY } from 'app/plugin-registry';
 
 export const FALLBACK_PATH = 'dashboard';
 
+/**
+ * Loads the authorized plugins at startup, once the user is logged in and the account is loaded,
+ * and replaces the router configuration.
+ */
 export function providePluginRoutes(): EnvironmentProviders {
   return provideAppInitializer(async () => {
     const authService = inject(AuthService);
@@ -31,6 +35,11 @@ export function providePluginRoutes(): EnvironmentProviders {
   });
 }
 
+/**
+ * Routes for the plugins and the core pages. Plugins missing from the registry get no route; the
+ * root and unknown paths redirect to the first plugin, then to the first core page, then to the
+ * fallback.
+ */
 export function buildRoutes(
   plugins: Plugin[],
   corePages: CorePage[],
