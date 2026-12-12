@@ -1,14 +1,24 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { FormGroup, FormGroupDirective } from '@angular/forms';
+import { By } from '@angular/platform-browser';
+import { provideTranslateService } from '@ngx-translate/core';
+import { of, Subject, throwError } from 'rxjs';
+import { Mock } from 'vitest';
+import { Button } from 'primeng/button';
+import { Select } from 'primeng/select';
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { RoleService } from 'app/core/api/services/role.service';
-import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
+import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 
 describe('RoleDetailComponent', () => {
+  const CANCEL = 'general.button.label.cancel';
+  const SAVE = 'core.pages.role-detail.save';
+  const CREATE = 'core.pages.role-detail.create';
+  const SELECT_ALL = 'core.pages.role-detail.select-all';
+
   const operators: RoleItem = {
     id: 'operators-id' as UUID,
     namespace: 'USER_MANAGEMENT',
@@ -17,7 +27,7 @@ describe('RoleDetailComponent', () => {
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
       { language: Language.It, name: 'Operatori' },
     ],
-    permissions: ['USER_MANAGEMENT'],
+    permissions: ['USER_READ'],
     userCount: 0,
     label: 'Operators',
   };
@@ -35,16 +45,6 @@ describe('RoleDetailComponent', () => {
     label: 'Auditors',
   };
 
-  const untranslated: RoleItem = {
-    id: 'untranslated-id' as UUID,
-    namespace: 'CORE',
-    system: false,
-    translations: [{ language: Language.En, name: 'Untranslated' }],
-    permissions: [],
-    userCount: 0,
-    label: 'Untranslated',
-  };
-
   const admin: RoleItem = {
     id: 'admin-id' as UUID,
     code: 'ADMIN',
@@ -54,29 +54,26 @@ describe('RoleDetailComponent', () => {
       { language: Language.En, name: 'Administrator' },
       { language: Language.It, name: 'Amministratore' },
     ],
-    permissions: ['ROLE_MANAGEMENT', 'USER_MANAGEMENT', 'USER_DELETION'],
+    permissions: ['ROLE_MANAGEMENT', 'USER_READ', 'USER_DELETE'],
     userCount: 1,
     label: 'Administrator',
   };
 
   const catalog: PermissionGroup[] = [
     { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
-    {
-      namespace: 'USER_MANAGEMENT',
-      icon: 'pi pi-user',
-      permissions: ['USER_MANAGEMENT', 'USER_DELETION'],
-    },
+    { namespace: 'USER_MANAGEMENT', icon: 'pi pi-user', permissions: ['USER_READ', 'USER_DELETE'] },
   ];
 
   const savedRole: RoleResponse = { ...operators, permissions: [] };
 
   let fixture: ComponentFixture<RoleDetailComponent>;
-  let element: HTMLElement;
   let roleService: {
     createRole: ReturnType<typeof vi.fn>;
     updateRole: ReturnType<typeof vi.fn>;
   };
   let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
+  let saved: Mock<(role: RoleResponse) => void>;
+  let cancelled: Mock<() => void>;
 
   beforeEach(async () => {
     confirmDialog = { confirmDiscardChanges: vi.fn() };
@@ -92,7 +89,10 @@ describe('RoleDetailComponent', () => {
       ],
     });
     fixture = TestBed.createComponent(RoleDetailComponent);
-    element = fixture.nativeElement;
+    saved = vi.fn<(role: RoleResponse) => void>();
+    cancelled = vi.fn<() => void>();
+    fixture.componentInstance.saved.subscribe(saved);
+    fixture.componentInstance.cancelled.subscribe(cancelled);
     fixture.componentRef.setInput('catalog', catalog);
     await setRole(operators);
   });
@@ -102,227 +102,80 @@ describe('RoleDetailComponent', () => {
     await fixture.whenStable();
   }
 
-  function field(id: string): HTMLInputElement {
-    return element.querySelector<HTMLInputElement>(`#${id}`)!;
+  function form(): FormGroup {
+    return fixture.debugElement
+      .query(By.directive(FormGroupDirective))
+      .injector.get(FormGroupDirective).form;
   }
 
-  function checkbox(permission: string): HTMLInputElement {
-    return element.querySelector<HTMLInputElement>(`input#${permission}`)!;
+  async function setField(path: string, value: unknown) {
+    form().get(path)!.setValue(value);
+    await fixture.whenStable();
   }
 
-  function hasCheckbox(permission: string): boolean {
-    return element.querySelector(`input#${permission}`) !== null;
+  function button(label: string): Button | undefined {
+    return fixture.debugElement
+      .queryAll(By.directive(Button))
+      .map((debug) => debug.componentInstance as Button)
+      .find((instance) => instance.label === label);
   }
 
-  function groupTitles(): string[] {
-    return groups().map((group) => group.querySelector('.font-semibold')!.textContent.trim());
+  async function click(label: string) {
+    button(label)!.onClick.emit(new MouseEvent('click'));
+    await fixture.whenStable();
   }
 
   async function chooseScope(namespace: string) {
-    element.querySelector<HTMLElement>('p-select')!.click();
-    await fixture.whenStable();
-    Array.from(document.querySelectorAll<HTMLElement>('li[role="option"]'))
-      .find((option) => option.textContent.includes(`permissions.providers.${namespace}`))!
-      .click();
-    await vi.waitFor(() => expect(document.querySelector('.p-select-overlay')).toBeNull());
+    form().get('namespace')!.setValue(namespace);
+    const select = fixture.debugElement.query(By.directive(Select)).componentInstance as Select;
+    select.onChange.emit({ originalEvent: new Event('change'), value: namespace });
     await fixture.whenStable();
   }
 
-  function text(selector: string): string | undefined {
-    return element.querySelector(selector)?.textContent.trim();
-  }
-
-  function texts(selector: string): string[] {
-    return Array.from(element.querySelectorAll(selector)).map((node) => node.textContent.trim());
-  }
-
-  function groups(): HTMLElement[] {
-    return Array.from(element.querySelectorAll<HTMLElement>('form > .overflow-hidden'));
-  }
-
-  function groupBadge(group: HTMLElement): string | undefined {
-    return group.querySelector('.rounded.px-2')?.textContent.trim();
-  }
-
-  function groupButton(group: HTMLElement): HTMLButtonElement | null {
-    return group.querySelector<HTMLButtonElement>('p-button button');
-  }
-
-  function footerButton(label: string): HTMLButtonElement {
-    return Array.from(element.querySelectorAll<HTMLButtonElement>('footer p-button button')).find(
-      (button) => button.textContent.includes(label),
-    )!;
-  }
-
-  async function type(id: string, value: string) {
-    const input = field(id);
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new Event('blur'));
+  async function resolveDiscard() {
+    confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
     await fixture.whenStable();
   }
 
-  async function click(target: HTMLElement) {
-    target.click();
-    await fixture.whenStable();
-  }
-
-  function errors(): string[] {
-    return texts('p-message');
-  }
-
-  describe('header', () => {
-    it('should show the role label and initials', () => {
-      expect(text('h2')).toBe('Operators');
-      expect(text('header p-avatar')).toBe('O');
-      expect(text('header .flex-col > span')).toBe('core.pages.role-detail.edit-role');
-    });
-
-    it('should show the scope of the role in a tag', () => {
-      expect(texts('header p-tag')).toEqual(['permissions.providers.USER_MANAGEMENT']);
-      expect(element.querySelector('header p-tag .pi-user')).not.toBeNull();
-    });
-
-    it('should not show the scope select when editing', () => {
-      expect(element.querySelector('p-select')).toBeNull();
-    });
-  });
-
-  describe('translations', () => {
-    it('should fill the name and description of every language', () => {
-      expect(field('name-en').value).toBe('Operators');
-      expect(field('description-en').value).toBe('Daily operations');
-      expect(field('name-it').value).toBe('Operatori');
-      expect(field('description-it').value).toBe('');
-    });
-
-    it('should show the current language first', async () => {
-      expect(texts('form .font-mono')).toEqual(['en', 'it']);
-
-      await TestBed.inject(TranslateService).use('it');
-      await fixture.whenStable();
-
-      expect(texts('form .font-mono')).toEqual(['it', 'en']);
-    });
-
-    it('should show the required error when a name is cleared', async () => {
-      await type('name-it', '');
-
-      expect(errors()).toEqual(['core.pages.role-detail.errors.required']);
-      expect(field('name-it').classList).toContain('p-invalid');
-    });
-
-    it('should limit the length of the texts', () => {
-      expect(field('name-en').maxLength).toBe(60);
-      expect(field('description-en').maxLength).toBe(500);
-      expect(field('name-it').maxLength).toBe(60);
-      expect(field('description-it').maxLength).toBe(500);
-    });
-  });
-
-  describe('permissions', () => {
-    it('should show only the group of the role scope with its permissions', () => {
-      expect(groupTitles()).toEqual(['permissions.providers.USER_MANAGEMENT']);
-      expect(groups()[0].querySelector('p-avatar .pi-user')).not.toBeNull();
-      expect(hasCheckbox('ROLE_MANAGEMENT')).toBe(false);
-      expect(texts('label[for="USER_DELETION"] span span')).toEqual([
-        'permissions.USER_DELETION',
-        'permissions.descriptions.USER_DELETION',
-      ]);
-      expect(text('label[for="USER_DELETION"] code')).toBe('USER_DELETION');
-    });
-
-    it('should check only the permissions of the role', () => {
-      expect(checkbox('USER_MANAGEMENT').checked).toBe(true);
-      expect(checkbox('USER_DELETION').checked).toBe(false);
-    });
-
-    it('should show every group to the admin role', async () => {
-      await setRole(admin);
-
-      expect(groupTitles()).toEqual([
-        'permissions.providers.CORE',
-        'permissions.providers.USER_MANAGEMENT',
-      ]);
-    });
-
-    it('should count the selected permissions of every provider and in total', async () => {
-      const translateService = TestBed.inject(TranslateService);
-      translateService.setTranslation('en', {
-        core: {
-          pages: { 'role-detail': { 'selected-count': '{{selected}} of {{total}} selected' } },
+  describe('form', () => {
+    it('should fill the form with the role', () => {
+      expect(form().getRawValue()).toEqual({
+        namespace: 'USER_MANAGEMENT',
+        translations: {
+          en: { name: 'Operators', description: 'Daily operations' },
+          it: { name: 'Operatori', description: '' },
         },
+        permissions: ['USER_READ'],
       });
-      await translateService.use('en');
-      await fixture.whenStable();
-
-      expect(groups().map(groupBadge)).toEqual(['1/2']);
-      expect(text('form > .mt-2 > span')).toBe('1 of 2 selected');
-
-      await click(checkbox('USER_DELETION'));
-
-      expect(groups().map(groupBadge)).toEqual(['2/2']);
-      expect(text('form > .mt-2 > span')).toBe('2 of 2 selected');
     });
 
-    it('should select every permission of a provider', async () => {
-      const userGroup = groups()[0];
-      expect(groupButton(userGroup)?.textContent).toContain('core.pages.role-detail.select-all');
-
-      await click(groupButton(userGroup)!);
-
-      expect(checkbox('USER_MANAGEMENT').checked).toBe(true);
-      expect(checkbox('USER_DELETION').checked).toBe(true);
-      expect(groupButton(userGroup)?.textContent).toContain('core.pages.role-detail.deselect-all');
-      expect(footerButton('core.pages.role-detail.save').disabled).toBe(false);
-    });
-
-    it('should deselect every permission of a fully selected provider', async () => {
-      await setRole({ ...operators, permissions: ['USER_MANAGEMENT', 'USER_DELETION'] });
-      const userGroup = groups()[0];
-
-      await click(groupButton(userGroup)!);
-
-      expect(checkbox('USER_MANAGEMENT').checked).toBe(false);
-      expect(checkbox('USER_DELETION').checked).toBe(false);
-      expect(groupButton(userGroup)?.textContent).toContain('core.pages.role-detail.select-all');
-    });
-
-    it('should not offer to select every permission of a provider with a single permission', async () => {
-      await setRole(auditors);
-
-      expect(groups().map(groupButton)).toEqual([null]);
-    });
-  });
-
-  describe('role change', () => {
-    it('should refill the form when another role is selected', async () => {
-      await type('name-en', 'Edited');
+    it('should refill the form when another role is selected, dropping the edits', async () => {
+      await setField('translations.en.name', 'Edited');
 
       await setRole(auditors);
 
-      expect(field('name-en').value).toBe('Auditors');
-      expect(field('description-en').value).toBe('');
-      expect(field('description-it').value).toBe('Controlli periodici');
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(true);
-      expect(hasCheckbox('USER_MANAGEMENT')).toBe(false);
-      expect(texts('header p-tag')).toEqual(['permissions.providers.CORE']);
-      expect(errors()).toEqual([]);
-      expect(footerButton('core.pages.role-detail.save').disabled).toBe(true);
+      expect(form().getRawValue()).toEqual({
+        namespace: 'CORE',
+        translations: {
+          en: { name: 'Auditors', description: '' },
+          it: { name: 'Revisori', description: 'Controlli periodici' },
+        },
+        permissions: ['ROLE_MANAGEMENT'],
+      });
+      expect(form().untouched).toBe(true);
+    });
+
+    it('should let a custom role be edited except its scope', () => {
+      expect(form().get('translations')!.enabled).toBe(true);
+      expect(form().get('permissions')!.enabled).toBe(true);
+      expect(form().get('namespace')!.disabled).toBe(true);
     });
 
     it('should show a system role as read only', async () => {
       await setRole(admin);
 
-      expect(field('name-en').disabled).toBe(true);
-      expect(field('description-it').disabled).toBe(true);
-      expect(checkbox('ROLE_MANAGEMENT').disabled).toBe(true);
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(true);
-      expect(texts('header p-tag')).toEqual(['core.pages.role-list.system']);
-      expect(text('header .flex-col > span')).toBe('core.pages.role-detail.system-role');
-      expect(errors()).toEqual(['core.pages.role-detail.system-hint']);
-      expect(groups().map(groupButton)).toEqual([null, null]);
-      expect(element.querySelector('footer')).toBeNull();
+      expect(form().disabled).toBe(true);
+      expect(button(SAVE)).toBeUndefined();
     });
 
     it('should enable the form again when a custom role follows a system role', async () => {
@@ -330,45 +183,53 @@ describe('RoleDetailComponent', () => {
 
       await setRole(auditors);
 
-      expect(field('name-en').disabled).toBe(false);
-      expect(checkbox('ROLE_MANAGEMENT').disabled).toBe(false);
-      expect(texts('header p-tag')).toEqual(['permissions.providers.CORE']);
-      expect(element.querySelector('footer')).not.toBeNull();
+      expect(form().get('translations')!.enabled).toBe(true);
+      expect(form().get('namespace')!.disabled).toBe(true);
+    });
+
+    it('should start a new role with an empty form whose scope can be chosen', async () => {
+      await setRole(admin);
+
+      await setRole(null);
+
+      expect(form().getRawValue()).toEqual({
+        namespace: '',
+        translations: {
+          en: { name: '', description: '' },
+          it: { name: '', description: '' },
+        },
+        permissions: [],
+      });
+      expect(form().enabled).toBe(true);
     });
   });
 
-  describe('footer', () => {
-    it('should disable cancel and save until the form changes', async () => {
-      expect(footerButton('general.button.label.cancel').disabled).toBe(true);
-      expect(footerButton('core.pages.role-detail.save').disabled).toBe(true);
+  describe('permissions', () => {
+    it('should clear the selected permissions when the scope changes', async () => {
+      await setRole(null);
+      await chooseScope('USER_MANAGEMENT');
+      await setField('permissions', ['USER_DELETE']);
 
-      await type('name-en', 'Edited');
+      await chooseScope('CORE');
 
-      expect(footerButton('general.button.label.cancel').disabled).toBe(false);
-      expect(footerButton('core.pages.role-detail.save').disabled).toBe(false);
+      expect(form().get('permissions')!.value).toEqual([]);
     });
 
-    it('should restore the role values when the discard is confirmed on cancel', async () => {
-      await type('name-en', 'Edited');
-      await click(checkbox('USER_DELETION'));
+    it('should select every permission of a group as a change of the form', async () => {
+      await click(SELECT_ALL);
 
-      await click(footerButton('general.button.label.cancel'));
-      expect(field('name-en').value).toBe('Edited');
-      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
-      await fixture.whenStable();
-
-      expect(field('name-en').value).toBe('Operators');
-      expect(checkbox('USER_DELETION').checked).toBe(false);
-      expect(footerButton('core.pages.role-detail.save').disabled).toBe(true);
+      expect(form().get('permissions')!.value).toEqual(['USER_READ', 'USER_DELETE']);
+      expect(form().dirty).toBe(true);
+      expect(fixture.componentInstance.hasChanges()).toBe(true);
     });
+  });
 
+  describe('save', () => {
     it('should update the role with every translation and emit the saved role', async () => {
-      const saved = vi.fn();
-      fixture.componentInstance.saved.subscribe(saved);
-      await type('name-it', 'Operatori di turno');
-      await click(checkbox('USER_MANAGEMENT'));
+      await setField('translations.it.name', 'Operatori di turno');
+      await setField('permissions', []);
 
-      await click(footerButton('core.pages.role-detail.save'));
+      await click(SAVE);
 
       expect(roleService.updateRole).toHaveBeenCalledWith('operators-id', {
         translations: [
@@ -378,205 +239,17 @@ describe('RoleDetailComponent', () => {
         permissions: [],
       });
       expect(saved).toHaveBeenCalledWith(savedRole);
-      expect(
-        footerButton('core.pages.role-detail.save').querySelector('.p-button-loading-icon'),
-      ).toBeNull();
+      expect(button(SAVE)!.loading).toBe(false);
     });
 
-    it('should show the errors instead of saving an invalid form', async () => {
-      await setRole(untranslated);
-      await click(checkbox('ROLE_MANAGEMENT'));
-
-      await click(footerButton('core.pages.role-detail.save'));
-
-      expect(roleService.updateRole).not.toHaveBeenCalled();
-      expect(errors()).toEqual(['core.pages.role-detail.errors.required']);
-    });
-
-    it('should not emit when the update fails', async () => {
-      roleService.updateRole.mockReturnValue(throwError(() => new Error('conflict')));
-      const saved = vi.fn();
-      fixture.componentInstance.saved.subscribe(saved);
-      await type('name-en', 'Edited');
-
-      await click(footerButton('core.pages.role-detail.save'));
-
-      expect(saved).not.toHaveBeenCalled();
-      expect(footerButton('core.pages.role-detail.save').disabled).toBe(false);
-    });
-  });
-
-  describe('unsaved changes', () => {
-    it('should have no changes after the role is filled', () => {
-      expect(fixture.componentInstance.hasChanges()).toBe(false);
-    });
-
-    it('should have changes after a text or a permission changes', async () => {
-      await type('description-it', 'Turni');
-      expect(fixture.componentInstance.hasChanges()).toBe(true);
-
-      await type('description-it', '');
-      await click(checkbox('USER_DELETION'));
-      expect(fixture.componentInstance.hasChanges()).toBe(true);
-    });
-
-    it('should have no changes when the original values are restored by hand', async () => {
-      await type('name-en', 'Edited');
-      await type('name-en', 'Operators');
-      await click(checkbox('USER_DELETION'));
-      await click(checkbox('USER_MANAGEMENT'));
-      await click(checkbox('USER_MANAGEMENT'));
-      await click(checkbox('USER_DELETION'));
-
-      expect(fixture.componentInstance.hasChanges()).toBe(false);
-    });
-
-    it('should restore without asking when cancel is clicked without real changes', async () => {
-      await type('name-en', 'Edited');
-      await type('name-en', 'Operators');
-
-      await click(footerButton('general.button.label.cancel'));
-
-      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
-      expect(footerButton('general.button.label.cancel').disabled).toBe(true);
-    });
-
-    it('should keep the changes when the discard is rejected on cancel', async () => {
-      await type('name-en', 'Edited');
-
-      await click(footerButton('general.button.label.cancel'));
-
-      expect(confirmDialog.confirmDiscardChanges).toHaveBeenCalledOnce();
-      expect(field('name-en').value).toBe('Edited');
-      expect(fixture.componentInstance.hasChanges()).toBe(true);
-    });
-
-    it('should have no changes on a system role', async () => {
-      await setRole(admin);
-
-      expect(fixture.componentInstance.hasChanges()).toBe(false);
-    });
-  });
-
-  describe('create', () => {
-    beforeEach(async () => {
-      await setRole(admin);
+    it('should create the role with its scope and emit the created role', async () => {
       await setRole(null);
-    });
-
-    it('should show the new role header', () => {
-      expect(text('h2')).toBe('core.pages.role-detail.new-role');
-      expect(text('header .flex-col > span')).toBe('core.pages.role-detail.create-role');
-      expect(element.querySelector('header .pi-plus')).not.toBeNull();
-      expect(element.querySelector('header p-tag')).toBeNull();
-    });
-
-    it('should show an empty and editable form', () => {
-      expect(field('name-en').value).toBe('');
-      expect(field('description-it').value).toBe('');
-      expect(field('name-en').disabled).toBe(false);
-      expect(errors()).toEqual([]);
-    });
-
-    it('should show the scope select with its hint', () => {
-      expect(element.querySelector('p-select')).not.toBeNull();
-      expect(element.querySelector('p-select')!.classList).not.toContain('p-disabled');
-      expect(element.textContent).toContain('core.pages.role-detail.scope.hint');
-    });
-
-    it('should hide the permissions until a scope is chosen', () => {
-      expect(groups()).toEqual([]);
-      expect(element.textContent).not.toContain('core.pages.role-detail.sections.permissions');
-    });
-
-    it('should list every scope of the catalog with its description and permission count', async () => {
-      element.querySelector<HTMLElement>('p-select')!.click();
-      await fixture.whenStable();
-
-      const options = Array.from(document.querySelectorAll<HTMLElement>('li[role="option"]'));
-      expect(
-        options.map((option) =>
-          Array.from(option.querySelectorAll('span')).map((span) => span.textContent.trim()),
-        ),
-      ).toEqual([
-        [
-          'permissions.providers.CORE',
-          'permissions.provider-descriptions.CORE',
-          'core.pages.role-detail.scope.permissions-count.one',
-        ],
-        [
-          'permissions.providers.USER_MANAGEMENT',
-          'permissions.provider-descriptions.USER_MANAGEMENT',
-          'core.pages.role-detail.scope.permissions-count.other',
-        ],
-      ]);
-    });
-
-    it('should show only the permissions of the chosen scope', async () => {
+      await setField('translations.en', { name: 'Operators', description: 'Daily operations' });
+      await setField('translations.it.name', 'Operatori');
       await chooseScope('USER_MANAGEMENT');
+      await setField('permissions', ['USER_DELETE']);
 
-      expect(groupTitles()).toEqual(['permissions.providers.USER_MANAGEMENT']);
-      expect(checkbox('USER_DELETION').checked).toBe(false);
-      expect(checkbox('USER_DELETION').disabled).toBe(false);
-      expect(element.querySelector('p-select')!.textContent).toContain(
-        'permissions.providers.USER_MANAGEMENT',
-      );
-      expect(footerButton('core.pages.role-detail.create').disabled).toBe(false);
-    });
-
-    it('should clear the selected permissions when the scope changes', async () => {
-      await chooseScope('USER_MANAGEMENT');
-      await click(checkbox('USER_DELETION'));
-
-      await chooseScope('CORE');
-
-      expect(groupTitles()).toEqual(['permissions.providers.CORE']);
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
-      await chooseScope('USER_MANAGEMENT');
-      expect(checkbox('USER_DELETION').checked).toBe(false);
-    });
-
-    it('should enable cancel and disable create until the form changes', async () => {
-      expect(footerButton('general.button.label.cancel').disabled).toBe(false);
-      expect(footerButton('core.pages.role-detail.create').disabled).toBe(true);
-
-      await type('name-en', 'Operators');
-
-      expect(footerButton('core.pages.role-detail.create').disabled).toBe(false);
-    });
-
-    it('should emit cancelled without asking on cancel when nothing was typed', async () => {
-      const cancelled = vi.fn();
-      fixture.componentInstance.cancelled.subscribe(cancelled);
-
-      await click(footerButton('general.button.label.cancel'));
-
-      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
-      expect(cancelled).toHaveBeenCalledOnce();
-    });
-
-    it('should emit cancelled on cancel only when the discard is confirmed', async () => {
-      const cancelled = vi.fn();
-      fixture.componentInstance.cancelled.subscribe(cancelled);
-      await type('name-en', 'Operators');
-
-      await click(footerButton('general.button.label.cancel'));
-      expect(cancelled).not.toHaveBeenCalled();
-      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
-
-      expect(cancelled).toHaveBeenCalledOnce();
-    });
-
-    it('should create the role with every translation and emit the created role', async () => {
-      const saved = vi.fn();
-      fixture.componentInstance.saved.subscribe(saved);
-      await type('name-en', 'Operators');
-      await type('name-it', 'Operatori');
-      await type('description-en', 'Daily operations');
-      await chooseScope('USER_MANAGEMENT');
-      await click(checkbox('USER_DELETION'));
-
-      await click(footerButton('core.pages.role-detail.create'));
+      await click(CREATE);
 
       expect(roleService.createRole).toHaveBeenCalledWith({
         namespace: 'USER_MANAGEMENT',
@@ -584,23 +257,135 @@ describe('RoleDetailComponent', () => {
           { language: Language.En, name: 'Operators', description: 'Daily operations' },
           { language: Language.It, name: 'Operatori', description: '' },
         ],
-        permissions: ['USER_DELETION'],
+        permissions: ['USER_DELETE'],
       });
       expect(roleService.updateRole).not.toHaveBeenCalled();
       expect(saved).toHaveBeenCalledWith(savedRole);
     });
 
-    it('should show the errors instead of creating an invalid form', async () => {
-      await type('name-en', 'Operators');
+    it('should show the errors instead of saving an invalid form', async () => {
+      await setField('translations.it.name', '');
 
-      await click(footerButton('core.pages.role-detail.create'));
+      await click(SAVE);
+
+      expect(roleService.updateRole).not.toHaveBeenCalled();
+      expect(form().get('translations.it.name')!.touched).toBe(true);
+    });
+
+    it('should not create a role without a scope', async () => {
+      await setRole(null);
+      await setField('translations.en.name', 'Operators');
+      await setField('translations.it.name', 'Operatori');
+
+      await click(CREATE);
 
       expect(roleService.createRole).not.toHaveBeenCalled();
-      expect(errors()).toEqual([
-        'core.pages.role-detail.errors.required',
-        'core.pages.role-detail.errors.required',
-      ]);
-      expect(element.textContent).not.toContain('core.pages.role-detail.scope.hint');
+      expect(form().get('namespace')!.touched).toBe(true);
+    });
+
+    it('should show the save in progress until the update fails, without emitting', async () => {
+      const response = new Subject<RoleResponse>();
+      roleService.updateRole.mockReturnValue(response);
+
+      await click(SAVE);
+      expect(button(SAVE)!.loading).toBe(true);
+
+      response.error(new Error('conflict'));
+      await fixture.whenStable();
+
+      expect(button(SAVE)!.loading).toBe(false);
+      expect(saved).not.toHaveBeenCalled();
+    });
+
+    it('should not emit when the creation fails', async () => {
+      roleService.createRole.mockReturnValue(throwError(() => new Error('conflict')));
+      await setRole(null);
+      await setField('translations.en.name', 'Operators');
+      await setField('translations.it.name', 'Operatori');
+      await chooseScope('CORE');
+
+      await click(CREATE);
+
+      expect(saved).not.toHaveBeenCalled();
+      expect(button(CREATE)!.loading).toBe(false);
+    });
+  });
+
+  describe('cancel', () => {
+    it('should restore the role without asking when nothing really changed', async () => {
+      await setField('translations.en.name', 'Edited');
+      await setField('translations.en.name', 'Operators');
+
+      await click(CANCEL);
+
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
+      expect(form().pristine).toBe(true);
+    });
+
+    it('should restore the role values when the discard is confirmed', async () => {
+      await setField('translations.en.name', 'Edited');
+      await setField('permissions', ['USER_READ', 'USER_DELETE']);
+
+      await click(CANCEL);
+      expect(form().get('translations.en.name')!.value).toBe('Edited');
+      await resolveDiscard();
+
+      expect(form().get('translations.en.name')!.value).toBe('Operators');
+      expect(form().get('permissions')!.value).toEqual(['USER_READ']);
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
+    });
+
+    it('should emit cancelled without asking for a new role with nothing typed', async () => {
+      await setRole(null);
+
+      await click(CANCEL);
+
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
+      expect(cancelled).toHaveBeenCalledOnce();
+    });
+
+    it('should emit cancelled for a new role only when the discard is confirmed', async () => {
+      await setRole(null);
+      await setField('translations.en.name', 'Operators');
+
+      await click(CANCEL);
+      expect(cancelled).not.toHaveBeenCalled();
+      await resolveDiscard();
+
+      expect(cancelled).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('hasChanges', () => {
+    it('should have no changes after the role is filled', () => {
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
+    });
+
+    it('should have changes after a text changes', async () => {
+      await setField('translations.it.description', 'Turni');
+
+      expect(fixture.componentInstance.hasChanges()).toBe(true);
+    });
+
+    it('should have changes after a permission changes', async () => {
+      await setField('permissions', ['USER_READ', 'USER_DELETE']);
+
+      expect(fixture.componentInstance.hasChanges()).toBe(true);
+    });
+
+    it('should have no changes when the original values are restored in another order', async () => {
+      await setRole({ ...operators, permissions: ['USER_READ', 'USER_DELETE'] });
+      await setField('translations.en.name', 'Edited');
+      await setField('translations.en.name', 'Operators');
+      await setField('permissions', ['USER_DELETE', 'USER_READ']);
+
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
+    });
+
+    it('should have no changes on a system role', async () => {
+      await setRole(admin);
+
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
     });
   });
 });

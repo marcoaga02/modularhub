@@ -9,14 +9,17 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
-import {
-  PermissionGroup,
-  RoleCreateRequest,
-  RoleResponse,
-  RoleUpdateRequest,
-} from 'app/core/api/generated';
+import { PermissionGroup, RoleCreateRequest, RoleResponse } from 'app/core/api/generated';
 import { RoleService } from 'app/core/api/services/role.service';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
+import {
+  languagesCurrentFirst,
+  summarizeSelection,
+  toggleGroup,
+  toRoleFormValue,
+  toRoleRequest,
+  visibleGroups,
+} from 'app/core/pages/role-detail/role-detail.utils';
 import { LANGUAGES } from 'app/core/utils/constants/languages';
 import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
@@ -50,37 +53,36 @@ const MAX_LENGTHS = {
   host: { class: 'flex min-w-0 flex-1 flex-col rounded-xl border bg-content' },
 })
 export class RoleDetailComponent {
-  readonly role = input.required<RoleItem | null>();
-  readonly catalog = input.required<PermissionGroup[]>();
-  readonly saved = output<RoleResponse>();
-  readonly cancelled = output<void>();
-
   private readonly formBuilder = inject(FormBuilder);
   private readonly roleService = inject(RoleService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly translateService = inject(TranslateService);
   private readonly currentLang = injectCurrentLang();
 
-  protected readonly maxLengths = MAX_LENGTHS;
-  protected readonly getNameInitials = getNameInitials;
-  protected readonly adminRoleCode = ADMIN_ROLE_CODE;
-  protected readonly saving = signal(false);
-  protected readonly readOnly = computed(() => this.role()?.system ?? false);
+  readonly role = input.required<RoleItem | null>();
+  readonly catalog = input.required<PermissionGroup[]>();
+  readonly saved = output<RoleResponse>();
+  readonly cancelled = output<void>();
 
+  protected readonly maxLengths = MAX_LENGTHS;
+  protected readonly adminRoleCode = ADMIN_ROLE_CODE;
+  protected readonly getNameInitials = getNameInitials;
+
+  protected readonly saving = signal(false);
   protected readonly roleForm = this.formBuilder.nonNullable.group({
     namespace: ['', Validators.required],
     translations: this.createTranslationsGroup(),
     permissions: [[] as string[]],
   });
-
+  private initialValue = this.currentValue();
+  private readonly selectedNamespace = toSignal(this.roleForm.controls.namespace.valueChanges, {
+    initialValue: this.roleForm.controls.namespace.value,
+  });
   private readonly selectedPermissions = toSignal(this.roleForm.controls.permissions.valueChanges, {
     initialValue: this.roleForm.controls.permissions.value,
   });
 
-  private readonly selectedNamespace = toSignal(this.roleForm.controls.namespace.valueChanges, {
-    initialValue: this.roleForm.controls.namespace.value,
-  });
-
+  protected readonly readOnly = computed(() => this.role()?.system ?? false);
   protected readonly scopeOptions = computed(() => {
     this.currentLang();
     return this.catalog().map((group) => ({
@@ -88,53 +90,25 @@ export class RoleDetailComponent {
       label: this.translateService.instant(`permissions.providers.${group.namespace}`) as string,
     }));
   });
-
   protected readonly scope = computed(
     () => this.catalog().find((group) => group.namespace === this.selectedNamespace()) ?? null,
   );
-
-  protected readonly visibleGroups = computed(() => {
-    if (this.role()?.code === ADMIN_ROLE_CODE) {
-      return this.catalog();
-    }
-
-    const scope = this.scope();
-    return scope ? [scope] : [];
-  });
-
-  protected readonly languages = computed(() => {
-    const language = this.currentLang();
-    return [...LANGUAGES].sort((a, b) => Number(b === language) - Number(a === language));
-  });
-
-  protected readonly totalPermissions = computed(() =>
-    this.visibleGroups().reduce((total, group) => total + group.permissions.length, 0),
+  protected readonly languages = computed(() =>
+    languagesCurrentFirst(LANGUAGES, this.currentLang()),
+  );
+  protected readonly visibleGroups = computed(() =>
+    visibleGroups(this.catalog(), this.role(), this.selectedNamespace()),
+  );
+  protected readonly selection = computed(() =>
+    summarizeSelection(this.visibleGroups(), this.selectedPermissions()),
   );
 
-  protected readonly selectedCounts = computed(() => {
-    const selected = new Set(this.selectedPermissions());
-    return Object.fromEntries(
-      this.visibleGroups().map((group) => [
-        group.namespace,
-        group.permissions.filter((permission) => selected.has(permission)).length,
-      ]),
-    );
-  });
-
-  protected readonly totalSelected = computed(() =>
-    Object.values(this.selectedCounts()).reduce((total, count) => total + count, 0),
-  );
-
-  private initialValue = this.currentValue();
-  private readonly syncForm = effect(() => this.fillForm(this.role()));
+  constructor() {
+    effect(() => this.fillForm(this.role()));
+  }
 
   hasChanges(): boolean {
     return this.currentValue() !== this.initialValue;
-  }
-
-  protected isNameMissing(language: string): boolean {
-    const control = this.roleForm.controls.translations.controls[language].controls.name;
-    return control.touched && control.hasError('required');
   }
 
   protected isScopeMissing(): boolean {
@@ -148,11 +122,14 @@ export class RoleDetailComponent {
     control.markAsDirty();
   }
 
+  protected isNameMissing(language: string): boolean {
+    const control = this.roleForm.controls.translations.controls[language].controls.name;
+    return control.touched && control.hasError('required');
+  }
+
   protected onToggleGroupClick(group: PermissionGroup) {
     const control = this.roleForm.controls.permissions;
-    const others = control.value.filter((permission) => !group.permissions.includes(permission));
-    const allSelected = this.selectedCounts()[group.namespace] === group.permissions.length;
-    control.setValue(allSelected ? others : [...others, ...group.permissions]);
+    control.setValue(toggleGroup(control.value, group));
     control.markAsDirty();
   }
 
@@ -170,16 +147,15 @@ export class RoleDetailComponent {
       return;
     }
 
-    const { namespace, translations, permissions } = this.roleForm.getRawValue();
-    const request: RoleUpdateRequest = {
-      translations: LANGUAGES.map((language) => ({ language, ...translations[language] })),
-      permissions,
-    };
-
+    const value = this.roleForm.getRawValue();
+    const request = toRoleRequest(value);
     const role = this.role();
     const save$ = role
       ? this.roleService.updateRole(role.id, request)
-      : this.roleService.createRole({ ...request, namespace } satisfies RoleCreateRequest);
+      : this.roleService.createRole({
+          ...request,
+          namespace: value.namespace,
+        } satisfies RoleCreateRequest);
 
     this.saving.set(true);
     save$.subscribe({
@@ -200,35 +176,24 @@ export class RoleDetailComponent {
     }
   }
 
-  private currentValue(): string {
-    return formSnapshot(this.roleForm.getRawValue(), ['permissions']);
-  }
-
   private fillForm(role: RoleItem | null) {
     if (!role) {
       this.roleForm.reset();
       this.roleForm.enable();
-      this.initialValue = this.currentValue();
-      return;
-    }
-
-    this.roleForm.reset({
-      namespace: role.namespace,
-      translations: Object.fromEntries(
-        role.translations.map((t) => [
-          t.language,
-          { name: t.name, description: t.description ?? '' },
-        ]),
-      ),
-      permissions: role.permissions,
-    });
-    if (role.system) {
-      this.roleForm.disable();
     } else {
-      this.roleForm.enable();
-      this.roleForm.controls.namespace.disable();
+      this.roleForm.reset(toRoleFormValue(role));
+      if (role.system) {
+        this.roleForm.disable();
+      } else {
+        this.roleForm.enable();
+        this.roleForm.controls.namespace.disable();
+      }
     }
     this.initialValue = this.currentValue();
+  }
+
+  private currentValue(): string {
+    return formSnapshot(this.roleForm.getRawValue(), ['permissions']);
   }
 
   private createTranslationsGroup() {
