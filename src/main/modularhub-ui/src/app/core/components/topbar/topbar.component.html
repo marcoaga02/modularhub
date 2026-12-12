@@ -33,7 +33,7 @@
             <button
               type="button"
               class="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-content-hover hover:text-danger"
-              (click)="op.hide(); logout()"
+              (click)="op.hide(); onLogoutClick()"
             >
               <i class="pi pi-sign-out"></i>
               {{ 'general.logout.label' | translate }}

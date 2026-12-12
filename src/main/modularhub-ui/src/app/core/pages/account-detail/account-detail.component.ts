@@ -3,15 +3,15 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
-import { Select } from 'primeng/select';
 import { DynamicDialogRef } from 'primeng/dynamicdialog';
+import { Select } from 'primeng/select';
+import { Language } from 'app/core/api/generated';
 import { AccountService } from 'app/core/api/services/account.service';
 import { AuthService } from 'app/core/auth/auth.service';
-import { Language } from 'app/core/api/generated';
+import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
+import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { LANGUAGES } from 'app/core/utils/constants/languages';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
-import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
-import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
 
 @Component({
   selector: 'app-account-detail',
@@ -21,8 +21,8 @@ import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.co
     Avatar,
     Button,
     Select,
-    SectionTitleComponent,
     DetailRowComponent,
+    SectionTitleComponent,
   ],
   templateUrl: './account-detail.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
@@ -33,7 +33,11 @@ export class AccountDetailComponent {
   protected readonly dialogRef = inject(DynamicDialogRef);
 
   protected readonly languages = LANGUAGES;
+
   protected readonly account = this.accountService.account;
+  protected readonly language = linkedSignal(() => this.account()?.preferences.language);
+  protected readonly saving = signal(false);
+
   protected readonly initials = computed(() => {
     const account = this.account();
     return account ? getInitials(account.firstName, account.lastName) : '';
@@ -42,8 +46,6 @@ export class AccountDetailComponent {
     const account = this.account();
     return account ? getFullName(account.firstName, account.lastName) : '';
   });
-  protected readonly language = linkedSignal(() => this.account()?.preferences.language);
-  protected readonly saving = signal(false);
 
   protected onLanguageChange(language: Language) {
     this.language.set(language);
@@ -58,7 +60,7 @@ export class AccountDetailComponent {
     });
   }
 
-  protected changePassword() {
+  protected onChangePasswordClick() {
     this.authService.changePassword();
   }
 }
