@@ -84,11 +84,11 @@ class RoleMapperTest {
         @Test
         void toResponse_shouldMapEveryTranslation() {
             Role role = role("custom");
-            role.setTranslations(Set.of(new RoleTranslation(Language.EN, "Custom", null)));
+            role.setTranslations(Set.of(new RoleTranslation(Language.EN, "Custom", "Custom description")));
 
             assertThat(mapper.toResponse(role).getTranslations())
                     .extracting(RoleTranslationDTO::getLanguage, RoleTranslationDTO::getName, RoleTranslationDTO::getDescription)
-                    .containsExactly(tuple(LanguageDTO.EN, "Custom", null));
+                    .containsExactly(tuple(LanguageDTO.EN, "Custom", "Custom description"));
         }
 
         @Test

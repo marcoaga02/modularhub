@@ -27,6 +27,6 @@ public class RoleTranslation {
     @Column(name = "name", nullable = false, length = 60)
     private String name;
 
-    @Column(name = "description", length = 500)
+    @Column(name = "description", nullable = false, length = 500)
     private String description;
 }

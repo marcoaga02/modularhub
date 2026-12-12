@@ -153,9 +153,7 @@ public class RoleService {
     private static void normalizeTexts(List<RoleTranslationDTO> translations) {
         translations.forEach(translation -> {
             translation.setName(translation.getName().strip());
-
-            String description = translation.getDescription();
-            translation.setDescription(description == null || description.isBlank() ? null : description.strip());
+            translation.setDescription(translation.getDescription().strip());
         });
     }
 

@@ -111,8 +111,8 @@ class RoleRepositoryTest extends BaseRepositoryTest {
         void findByTranslatedName_shouldReturnEmpty_whenTheNameBelongsToAnotherLanguage() {
             Role italian = role("Italiano");
             italian.setTranslations(new HashSet<>(Set.of(
-                    new RoleTranslation(Language.IT, "Solo italiano", null),
-                    new RoleTranslation(Language.EN, "English only", null))));
+                    new RoleTranslation(Language.IT, "Solo italiano", "Solo in italiano"),
+                    new RoleTranslation(Language.EN, "English only", "Only in English"))));
             roleRepository.saveAndFlush(italian);
 
             assertThat(roleRepository.findByTranslatedName(Language.EN, "Solo italiano")).isEmpty();
@@ -148,8 +148,8 @@ class RoleRepositoryTest extends BaseRepositoryTest {
         void save_shouldAcceptTheSameNameInDifferentLanguages() {
             Role role = role("Unused");
             role.setTranslations(new HashSet<>(Set.of(
-                    new RoleTranslation(Language.IT, "Bilingue", null),
-                    new RoleTranslation(Language.EN, "Bilingue", null))));
+                    new RoleTranslation(Language.IT, "Bilingue", "In due lingue"),
+                    new RoleTranslation(Language.EN, "Bilingue", "In two languages"))));
 
             assertThat(roleRepository.saveAndFlush(role).getTranslations()).hasSize(2);
         }

@@ -338,6 +338,7 @@ components:
       required:
         - language
         - name
+        - description
       properties:
         language:
           $ref: '#/components/schemas/Language'
@@ -349,6 +350,7 @@ components:
         description:
           type: string
           maxLength: 500
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
     RoleSummary:
       type: object
       required:

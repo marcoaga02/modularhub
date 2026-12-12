@@ -141,6 +141,25 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenATranslatedDescriptionIsBlank() throws Exception {
+            perform(json(post(ROLES), createRequest(translation(LanguageDTO.EN, ROLE_NAME).description(" "))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath(FIELDS).value("translations[0].description"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenATranslatedDescriptionIsMissing() throws Exception {
+            perform(json(post(ROLES), createRequest(translation(LanguageDTO.EN, ROLE_NAME).description(null))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("translations[0].description"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
         void createRole_shouldReturnBadRequestWithInvalidFields_whenTextsAreTooLong() throws Exception {
             perform(json(post(ROLES), createRequest(translation(LanguageDTO.EN, "n".repeat(61)).description("d".repeat(501)))))
                     .andExpect(status().isBadRequest())

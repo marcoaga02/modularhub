@@ -29,7 +29,7 @@ describe('role detail utils', () => {
     system: false,
     translations: [
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
-      { language: Language.It, name: 'Operatori' },
+      { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
     ],
     permissions: ['USER_READ'],
     userCount: 0,
@@ -170,7 +170,7 @@ describe('role detail utils', () => {
         namespace: 'USER_MANAGEMENT',
         translations: {
           en: { name: 'Operators', description: 'Daily operations' },
-          it: { name: 'Operatori', description: '' },
+          it: { name: 'Operatori', description: 'Operazioni quotidiane' },
         },
         permissions: ['USER_READ'],
       });
@@ -179,11 +179,13 @@ describe('role detail utils', () => {
     it('should leave empty the texts of a missing language', () => {
       const untranslated = {
         ...operators,
-        translations: [{ language: Language.En, name: 'Operators' }],
+        translations: [
+          { language: Language.En, name: 'Operators', description: 'Daily operations' },
+        ],
       };
 
       expect(toRoleFormValue(untranslated).translations).toEqual({
-        en: { name: 'Operators', description: '' },
+        en: { name: 'Operators', description: 'Daily operations' },
         it: { name: '', description: '' },
       });
     });
@@ -194,7 +196,7 @@ describe('role detail utils', () => {
       const value: RoleFormValue = {
         namespace: 'USER_MANAGEMENT',
         translations: {
-          it: { name: 'Operatori', description: '' },
+          it: { name: 'Operatori', description: 'Operazioni quotidiane' },
           en: { name: 'Operators', description: 'Daily operations' },
         },
         permissions: ['USER_READ', 'USER_DELETE'],
@@ -203,7 +205,7 @@ describe('role detail utils', () => {
       expect(toRoleRequest(value)).toEqual({
         translations: [
           { language: Language.En, name: 'Operators', description: 'Daily operations' },
-          { language: Language.It, name: 'Operatori', description: '' },
+          { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
         ],
         permissions: ['USER_READ', 'USER_DELETE'],
       });

@@ -26,13 +26,17 @@ describe('user form utils', () => {
         id: 'operators-id' as UUID,
         namespace: 'USER_MANAGEMENT',
         system: false,
-        translations: [{ language: Language.En, name: 'Operators' }],
+        translations: [
+          { language: Language.En, name: 'Operators', description: 'Operators description' },
+        ],
       },
       {
         id: 'auditors-id' as UUID,
         namespace: 'CORE',
         system: false,
-        translations: [{ language: Language.En, name: 'Auditors' }],
+        translations: [
+          { language: Language.En, name: 'Auditors', description: 'Auditors description' },
+        ],
       },
     ],
   };

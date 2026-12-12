@@ -142,9 +142,9 @@
                 pInputText
                 formControlName="name"
                 [attr.maxlength]="maxLengths.name"
-                [invalid]="isNameMissing(language)"
+                [invalid]="isTextMissing(language, 'name')"
               />
-              @if (isNameMissing(language)) {
+              @if (isTextMissing(language, 'name')) {
                 <p-message severity="error" size="small" variant="simple">{{
                   'core.pages.role-detail.errors.required' | translate
                 }}</p-message>
@@ -152,14 +152,20 @@
             </div>
             <div class="flex flex-col gap-1.5">
               <label [for]="'description-' + language" class="text-sm font-medium">
-                {{ 'model.role.description' | translate }}
+                {{ 'model.role.description' | translate }} <span class="text-danger">*</span>
               </label>
               <input
                 [id]="'description-' + language"
                 pInputText
                 formControlName="description"
                 [attr.maxlength]="maxLengths.description"
+                [invalid]="isTextMissing(language, 'description')"
               />
+              @if (isTextMissing(language, 'description')) {
+                <p-message severity="error" size="small" variant="simple">{{
+                  'core.pages.role-detail.errors.required' | translate
+                }}</p-message>
+              }
             </div>
           </div>
         </div>

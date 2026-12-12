@@ -15,8 +15,8 @@ describe('role list utils', () => {
       namespace,
       system,
       translations: [
-        { language: Language.En, name: en },
-        { language: Language.It, name: it },
+        { language: Language.En, name: en, description: `${en} description` },
+        { language: Language.It, name: it, description: `${it} description` },
       ],
       permissions: [],
       userCount: 0,

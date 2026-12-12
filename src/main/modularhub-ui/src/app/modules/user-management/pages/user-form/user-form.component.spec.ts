@@ -29,13 +29,17 @@ describe('UserFormComponent', () => {
     id: 'role-id' as UUID,
     namespace: 'USER_MANAGEMENT',
     system: false,
-    translations: [{ language: Language.En, name: 'Operators' }],
+    translations: [
+      { language: Language.En, name: 'Operators', description: 'Operators description' },
+    ],
   };
   const otherRole: RoleSummary = {
     id: 'other-role-id' as UUID,
     namespace: 'USER_MANAGEMENT',
     system: false,
-    translations: [{ language: Language.En, name: 'Auditors' }],
+    translations: [
+      { language: Language.En, name: 'Auditors', description: 'Auditors description' },
+    ],
   };
   const user: UserResponse = {
     id: 'user-id' as UUID,

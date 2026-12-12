@@ -20,8 +20,8 @@ describe('RoleListComponent', () => {
     namespace: 'CORE',
     system: true,
     translations: [
-      { language: Language.En, name: 'Administrator' },
-      { language: Language.It, name: 'Amministratore' },
+      { language: Language.En, name: 'Administrator', description: 'Administrator description' },
+      { language: Language.It, name: 'Amministratore', description: 'Amministratore description' },
     ],
     permissions: ['ROLE_MANAGEMENT', 'USER_MANAGEMENT'],
     userCount: 1,
@@ -31,8 +31,12 @@ describe('RoleListComponent', () => {
     namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [
-      { language: Language.En, name: 'Project manager' },
-      { language: Language.It, name: 'Capo progetto' },
+      {
+        language: Language.En,
+        name: 'Project manager',
+        description: 'Project manager description',
+      },
+      { language: Language.It, name: 'Capo progetto', description: 'Capo progetto description' },
     ],
     permissions: ['USER_MANAGEMENT'],
     userCount: 3,
@@ -42,8 +46,8 @@ describe('RoleListComponent', () => {
     namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [
-      { language: Language.En, name: 'Auditor' },
-      { language: Language.It, name: 'Revisore' },
+      { language: Language.En, name: 'Auditor', description: 'Auditor description' },
+      { language: Language.It, name: 'Revisore', description: 'Revisore description' },
     ],
     permissions: [],
     userCount: 0,
@@ -266,7 +270,13 @@ describe('RoleListComponent', () => {
       await select(roleNode(projectManager.id));
       const saved: RoleResponse = {
         ...projectManager,
-        translations: [{ language: Language.En, name: 'Account manager' }],
+        translations: [
+          {
+            language: Language.En,
+            name: 'Account manager',
+            description: 'Account manager description',
+          },
+        ],
       };
 
       await emitSaved(saved);

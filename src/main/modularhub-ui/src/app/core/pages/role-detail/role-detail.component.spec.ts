@@ -25,7 +25,7 @@ describe('RoleDetailComponent', () => {
     system: false,
     translations: [
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
-      { language: Language.It, name: 'Operatori' },
+      { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
     ],
     permissions: ['USER_READ'],
     userCount: 0,
@@ -37,7 +37,7 @@ describe('RoleDetailComponent', () => {
     namespace: 'CORE',
     system: false,
     translations: [
-      { language: Language.En, name: 'Auditors' },
+      { language: Language.En, name: 'Auditors', description: 'Periodic checks' },
       { language: Language.It, name: 'Revisori', description: 'Controlli periodici' },
     ],
     permissions: ['ROLE_MANAGEMENT'],
@@ -51,8 +51,8 @@ describe('RoleDetailComponent', () => {
     namespace: 'CORE',
     system: true,
     translations: [
-      { language: Language.En, name: 'Administrator' },
-      { language: Language.It, name: 'Amministratore' },
+      { language: Language.En, name: 'Administrator', description: 'Full access' },
+      { language: Language.It, name: 'Amministratore', description: 'Accesso completo' },
     ],
     permissions: ['ROLE_MANAGEMENT', 'USER_READ', 'USER_DELETE'],
     userCount: 1,
@@ -143,7 +143,7 @@ describe('RoleDetailComponent', () => {
         namespace: 'USER_MANAGEMENT',
         translations: {
           en: { name: 'Operators', description: 'Daily operations' },
-          it: { name: 'Operatori', description: '' },
+          it: { name: 'Operatori', description: 'Operazioni quotidiane' },
         },
         permissions: ['USER_READ'],
       });
@@ -157,7 +157,7 @@ describe('RoleDetailComponent', () => {
       expect(form().getRawValue()).toEqual({
         namespace: 'CORE',
         translations: {
-          en: { name: 'Auditors', description: '' },
+          en: { name: 'Auditors', description: 'Periodic checks' },
           it: { name: 'Revisori', description: 'Controlli periodici' },
         },
         permissions: ['ROLE_MANAGEMENT'],
@@ -234,7 +234,11 @@ describe('RoleDetailComponent', () => {
       expect(roleService.updateRole).toHaveBeenCalledWith('operators-id', {
         translations: [
           { language: Language.En, name: 'Operators', description: 'Daily operations' },
-          { language: Language.It, name: 'Operatori di turno', description: '' },
+          {
+            language: Language.It,
+            name: 'Operatori di turno',
+            description: 'Operazioni quotidiane',
+          },
         ],
         permissions: [],
       });
@@ -245,7 +249,10 @@ describe('RoleDetailComponent', () => {
     it('should create the role with its scope and emit the created role', async () => {
       await setRole(null);
       await setField('translations.en', { name: 'Operators', description: 'Daily operations' });
-      await setField('translations.it.name', 'Operatori');
+      await setField('translations.it', {
+        name: 'Operatori',
+        description: 'Operazioni quotidiane',
+      });
       await chooseScope('USER_MANAGEMENT');
       await setField('permissions', ['USER_DELETE']);
 
@@ -255,7 +262,7 @@ describe('RoleDetailComponent', () => {
         namespace: 'USER_MANAGEMENT',
         translations: [
           { language: Language.En, name: 'Operators', description: 'Daily operations' },
-          { language: Language.It, name: 'Operatori', description: '' },
+          { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
         ],
         permissions: ['USER_DELETE'],
       });
@@ -272,10 +279,22 @@ describe('RoleDetailComponent', () => {
       expect(form().get('translations.it.name')!.touched).toBe(true);
     });
 
+    it('should not save a role without a description', async () => {
+      await setField('translations.en.description', '');
+
+      await click(SAVE);
+
+      expect(roleService.updateRole).not.toHaveBeenCalled();
+      expect(form().get('translations.en.description')!.touched).toBe(true);
+    });
+
     it('should not create a role without a scope', async () => {
       await setRole(null);
-      await setField('translations.en.name', 'Operators');
-      await setField('translations.it.name', 'Operatori');
+      await setField('translations.en', { name: 'Operators', description: 'Daily operations' });
+      await setField('translations.it', {
+        name: 'Operatori',
+        description: 'Operazioni quotidiane',
+      });
 
       await click(CREATE);
 

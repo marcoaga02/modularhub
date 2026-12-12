@@ -135,7 +135,9 @@ describe('UserService', () => {
         id: 'role-id' as UUID,
         namespace: 'USER_MANAGEMENT',
         system: false,
-        translations: [{ language: Language.En, name: 'Operators' }],
+        translations: [
+          { language: Language.En, name: 'Operators', description: 'Operators description' },
+        ],
       },
     ];
     const result = firstValueFrom(service.getAssignableRoles());

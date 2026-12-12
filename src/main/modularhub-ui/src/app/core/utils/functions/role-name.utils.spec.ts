@@ -7,7 +7,11 @@ describe('role name', () => {
     name: 'Operators',
     description: 'Front office',
   };
-  const italian: RoleTranslation = { language: Language.It, name: 'Operatori' };
+  const italian: RoleTranslation = {
+    language: Language.It,
+    name: 'Operatori',
+    description: 'Operatori description',
+  };
 
   describe('getRoleTranslation', () => {
     it('should return the translation in the given language', () => {

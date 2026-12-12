@@ -267,10 +267,10 @@ class RoleServiceTest {
         }
 
         @Test
-        void createRole_shouldStripTheDescriptionsAndClearTheBlankOnes() {
+        void createRole_shouldStripTheDescriptions() {
             RoleCreateRequestDTO request = createRequest(List.of(
                     translation(LanguageDTO.EN, ROLE_NAME).description("  Day to day operators "),
-                    translation(LanguageDTO.IT, ROLE_NAME_IT).description("   ")), USERS);
+                    translation(LanguageDTO.IT, ROLE_NAME_IT).description(" Operatori di tutti i giorni  ")), USERS);
             mockNamespaceExists();
             mockCatalog(USERS);
             mockScopePermissions(USERS);
@@ -281,7 +281,7 @@ class RoleServiceTest {
 
             assertThat(request.getTranslations())
                     .extracting(RoleTranslationDTO::getDescription)
-                    .containsExactly("Day to day operators", null);
+                    .containsExactly("Day to day operators", "Operatori di tutti i giorni");
             Role saved = captureSavedRole();
             verify(roleMapper).updateEntity(request, saved);
         }

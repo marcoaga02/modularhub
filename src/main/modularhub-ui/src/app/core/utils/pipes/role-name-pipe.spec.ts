@@ -10,8 +10,8 @@ describe('RoleNamePipe', () => {
     namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [
-      { language: Language.En, name: 'Operators' },
-      { language: Language.It, name: 'Operatori' },
+      { language: Language.En, name: 'Operators', description: 'Operators description' },
+      { language: Language.It, name: 'Operatori', description: 'Operatori description' },
     ],
   };
 

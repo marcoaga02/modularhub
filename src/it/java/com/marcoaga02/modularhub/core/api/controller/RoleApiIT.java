@@ -229,7 +229,7 @@ class RoleApiIT extends BaseApiIT {
         @Test
         void createRole_shouldReturnBadRequest_whenATranslationIsMissing() throws Exception {
             mockMvc.perform(json(post(ROLES), """
-                            {"namespace": "USER_MANAGEMENT", "translations": [{"language": "en", "name": "%s"}], "permissions": []}
+                            {"namespace": "USER_MANAGEMENT", "translations": [{"language": "en", "name": "%s", "description": "Role description"}], "permissions": []}
                             """.formatted(OPERATORS)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING))
@@ -313,8 +313,8 @@ class RoleApiIT extends BaseApiIT {
         void updateRole_shouldAllowSwappingTheNamesBetweenLanguages() throws Exception {
             Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
             operators.setTranslations(new HashSet<>(Set.of(
-                    new RoleTranslation(Language.EN, "First", null),
-                    new RoleTranslation(Language.IT, "Second", null))));
+                    new RoleTranslation(Language.EN, "First", "First description"),
+                    new RoleTranslation(Language.IT, "Second", "Second description"))));
             roleRepository.save(operators);
 
             mockMvc.perform(json(put(ROLE, operators.getUuid()), body("Second", "First",

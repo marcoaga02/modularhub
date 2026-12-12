@@ -89,7 +89,7 @@ class SystemRoleInitializerTest {
         assertThat(saved.getAllValues().getLast().getTranslations())
                 .containsExactlyInAnyOrder(
                         new RoleTranslation(Language.EN, "name-" + USERS, "description-" + USERS),
-                        new RoleTranslation(Language.IT, "nome-" + USERS, null));
+                        new RoleTranslation(Language.IT, "nome-" + USERS, "descrizione-" + USERS));
     }
 
     @Test
@@ -158,7 +158,7 @@ class SystemRoleInitializerTest {
     private static Map<Language, RoleText> texts(String namespace) {
         return Map.of(
                 Language.EN, new RoleText("name-" + namespace, "description-" + namespace),
-                Language.IT, new RoleText("nome-" + namespace, null));
+                Language.IT, new RoleText("nome-" + namespace, "descrizione-" + namespace));
     }
 
     private static PermissionProvider provider(String namespace) {

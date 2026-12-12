@@ -126,8 +126,8 @@ export class RoleDetailComponent {
     control.markAsDirty();
   }
 
-  protected isNameMissing(language: string): boolean {
-    const control = this.roleForm.controls.translations.controls[language].controls.name;
+  protected isTextMissing(language: string, field: 'name' | 'description'): boolean {
+    const control = this.roleForm.controls.translations.controls[language].controls[field];
     return control.touched && control.hasError('required');
   }
 
@@ -209,7 +209,7 @@ export class RoleDetailComponent {
   private createTranslationGroup() {
     return this.formBuilder.nonNullable.group({
       name: ['', [Validators.required, Validators.maxLength(MAX_LENGTHS.name)]],
-      description: ['', Validators.maxLength(MAX_LENGTHS.description)],
+      description: ['', [Validators.required, Validators.maxLength(MAX_LENGTHS.description)]],
     });
   }
 }
