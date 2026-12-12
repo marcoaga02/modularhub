@@ -123,7 +123,7 @@
           (onClick)="edit.emit(user())"
         />
       }
-      @if (actions().length) {
+      @if (menuItems().length) {
         <p-button
           [class.ml-auto]="!canUpdate()"
           icon="pi pi-ellipsis-h"
@@ -132,7 +132,7 @@
           [ariaLabel]="'general.button.label.more' | translate"
           (onClick)="menu.toggle($event)"
         />
-        <p-menu #menu [model]="actions()" [popup]="true" appendTo="body">
+        <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
           <ng-template #item let-item>
             <span class="flex items-center gap-2 px-3 py-2" [class.text-danger]="item.danger">
               <i [class]="item.icon"></i>
