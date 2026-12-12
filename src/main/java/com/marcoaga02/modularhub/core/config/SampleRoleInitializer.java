@@ -39,8 +39,8 @@ public class SampleRoleInitializer implements ApplicationRunner {
         }
 
         List<Role> roles = providers.stream()
-                .flatMap(provider -> provider.getSampleRoles().stream())
-                .map(SampleRoleInitializer::toRole)
+                .flatMap(provider -> provider.getSampleRoles().stream()
+                        .map(sampleRole -> toRole(provider.getNamespace(), sampleRole)))
                 .toList();
 
         if (roles.isEmpty()) {
@@ -51,8 +51,9 @@ public class SampleRoleInitializer implements ApplicationRunner {
         log.info("{} sample roles initialized", roles.size());
     }
 
-    private static Role toRole(SampleRole sampleRole) {
+    private static Role toRole(String namespace, SampleRole sampleRole) {
         Role role = new Role();
+        role.setNamespace(namespace);
         role.setTranslations(sampleRole.texts().entrySet().stream()
                 .map(entry -> new RoleTranslation(entry.getKey(), entry.getValue().name(), entry.getValue().description()))
                 .collect(Collectors.toSet()));

@@ -23,6 +23,9 @@ public class Role extends BaseEntity {
     @Column(name = "code", unique = true, updatable = false)
     private String code;
 
+    @Column(name = "namespace", nullable = false, updatable = false)
+    private String namespace;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "role_translations", joinColumns = @JoinColumn(name = "role_id"),
             uniqueConstraints = @UniqueConstraint(columnNames = {"language", "name"}))

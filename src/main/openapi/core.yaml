@@ -119,7 +119,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RoleRequest'
+              $ref: '#/components/schemas/RoleCreateRequest'
       responses:
         '201':
           description: Created custom role
@@ -168,7 +168,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RoleRequest'
+              $ref: '#/components/schemas/RoleUpdateRequest'
       responses:
         '200':
           description: Updated custom role
@@ -317,12 +317,17 @@ components:
       type: object
       required:
         - namespace
+        - icon
         - permissions
       properties:
         namespace:
           type: string
           description: Namespace of the permission provider, i18n key permissions.providers.<namespace>
           example: USER_MANAGEMENT
+        icon:
+          type: string
+          description: PrimeIcons class of the permission provider
+          example: pi pi-users
         permissions:
           type: array
           description: Permissions in the order declared by the provider, i18n key permissions.<permission>
@@ -348,6 +353,7 @@ components:
       type: object
       required:
         - id
+        - namespace
         - system
         - translations
       properties:
@@ -357,6 +363,10 @@ components:
         code:
           type: string
           description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
+        namespace:
+          type: string
+          description: Scope of the role, namespace of a permission provider
+          example: USER_MANAGEMENT
         system:
           type: boolean
         translations:
@@ -368,6 +378,7 @@ components:
       type: object
       required:
         - id
+        - namespace
         - system
         - translations
         - permissions
@@ -379,6 +390,10 @@ components:
         code:
           type: string
           description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
+        namespace:
+          type: string
+          description: Scope of the role, namespace of a permission provider
+          example: USER_MANAGEMENT
         system:
           type: boolean
           description: System roles cannot be modified or deleted
@@ -397,7 +412,31 @@ components:
           type: integer
           format: int64
           description: Number of non deleted users the role is assigned to
-    RoleRequest:
+    RoleCreateRequest:
+      type: object
+      required:
+        - namespace
+        - translations
+        - permissions
+      properties:
+        namespace:
+          type: string
+          description: Scope of the role, namespace of a permission provider; it cannot be changed afterwards
+          example: USER_MANAGEMENT
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+        translations:
+          type: array
+          description: Exactly one translation for each supported language
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/RoleTranslation'
+        permissions:
+          type: array
+          uniqueItems: true
+          description: Permissions of the catalog returned by getPermissionCatalog, all belonging to the scope of the role
+          items:
+            type: string
+    RoleUpdateRequest:
       type: object
       required:
         - translations
@@ -412,6 +451,6 @@ components:
         permissions:
           type: array
           uniqueItems: true
-          description: Permissions of the catalog returned by getPermissionCatalog
+          description: Permissions of the catalog returned by getPermissionCatalog, all belonging to the scope of the role
           items:
             type: string

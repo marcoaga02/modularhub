@@ -8,6 +8,4 @@ public interface ModulePlugin extends PermissionProvider {
 
     String getDescription();
 
-    String getIcon();
-
 }

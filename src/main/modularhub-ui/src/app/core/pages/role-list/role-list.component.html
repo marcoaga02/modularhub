@@ -29,58 +29,45 @@
   </div>
 } @else {
   <div class="flex min-h-0 flex-1 gap-6">
-    <p-listbox
-      class="w-88 shrink-0 rounded-xl"
-      [options]="roleItems()"
-      [ngModel]="selectedRole()"
-      (ngModelChange)="onRoleSelect($event)"
-      optionLabel="label"
-      dataKey="id"
-      scrollHeight="none"
+    <p-tree
+      class="w-88 shrink-0 overflow-y-auto rounded-xl border [&_.p-tree-node-label]:min-w-0 [&_.p-tree-node-label]:flex-1"
+      [value]="roleTree()"
+      selectionMode="single"
+      [selection]="selectedNode()"
+      (selectionChange)="onSelectionChange($event)"
+      (onNodeExpand)="onScopeToggle($event.node, false)"
+      (onNodeCollapse)="onScopeToggle($event.node, true)"
     >
-      <ng-template #item [appTemplateItem]="roleItems()" let-role>
-        <div class="flex w-full items-center gap-3">
-          <p-avatar
-            [label]="getNameInitials(role.label)"
-            shape="circle"
-            class="shrink-0"
-            [class]="
-              role.id === selectedRole()?.id
-                ? 'bg-primary text-on-primary'
-                : 'bg-content-hover text-muted'
-            "
-          />
-          <div class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate font-semibold">{{ role.label }}</span>
-            <span class="truncate text-sm text-muted">
-              {{
-                'core.pages.role-list.users-count.' + (role.userCount === 1 ? 'one' : 'other')
-                  | translate: { count: role.userCount }
-              }}
-              ·
-              @if (role.code === adminRoleCode) {
-                {{ 'core.pages.role-list.all-permissions' | translate }}
-              } @else {
-                {{
-                  'core.pages.role-list.permissions-count.' +
-                    (role.permissions.length === 1 ? 'one' : 'other')
-                    | translate: { count: role.permissions.length }
-                }}
-              }
-            </span>
-          </div>
-          @if (role.system) {
-            <p-tag
-              icon="pi pi-lock"
-              [value]="'core.pages.role-list.system' | translate"
-              severity="secondary"
-              class="shrink-0"
-            />
-          }
-          <i class="pi pi-chevron-right shrink-0 text-sm text-muted"></i>
+      <ng-template pTemplate="scope" [appTemplateItem]="roleTree()" let-scope>
+        <div class="flex w-full items-center gap-2 text-muted">
+          <i [class]="scope.data.icon" class="text-sm"></i>
+          <span class="flex-1 truncate text-xs font-semibold tracking-wide uppercase">{{
+            'permissions.providers.' + scope.data.namespace | translate
+          }}</span>
+          <p-badge [value]="scope.data.roleCount" severity="secondary" />
         </div>
       </ng-template>
-    </p-listbox>
+      <ng-template pTemplate="role" [appTemplateItem]="roleNodes()" let-node>
+        <div class="flex w-full min-w-0 items-center gap-1.5">
+          <span class="truncate font-medium">{{ node.data.label }}</span>
+          @if (node.data.system) {
+            <i
+              class="pi pi-lock shrink-0 text-xs text-muted"
+              [attr.title]="'core.pages.role-list.system' | translate"
+            ></i>
+          }
+          <span
+            class="ml-auto flex shrink-0 items-center gap-1 pl-1.5 text-xs text-muted"
+            [attr.title]="
+              'core.pages.role-list.users-count.' + (node.data.userCount === 1 ? 'one' : 'other')
+                | translate: { count: node.data.userCount }
+            "
+          >
+            <i class="pi pi-users text-xs"></i>{{ node.data.userCount }}
+          </span>
+        </div>
+      </ng-template>
+    </p-tree>
 
     @if (creating()) {
       <app-role-detail

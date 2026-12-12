@@ -15,6 +15,14 @@
       </span>
       <h2 class="truncate text-xl font-semibold">{{ role.label }}</h2>
     </div>
+    @if (role.code !== adminRoleCode && scope(); as scope) {
+      <p-tag
+        [icon]="scope.icon"
+        [value]="'permissions.providers.' + scope.namespace | translate"
+        severity="secondary"
+        class="shrink-0"
+      />
+    }
     @if (role.system) {
       <p-tag
         icon="pi pi-lock"
@@ -45,6 +53,68 @@
       <p-message severity="secondary" icon="pi pi-info-circle">
         {{ 'core.pages.role-detail.system-hint' | translate }}
       </p-message>
+    }
+
+    @if (!role()) {
+      <div class="flex items-center gap-3">
+        <app-section-title icon="pi pi-th-large">
+          {{ 'core.pages.role-detail.sections.scope' | translate }}
+        </app-section-title>
+        <div class="flex-1 border-t"></div>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="scope" class="text-sm font-medium">
+          {{ 'model.role.scope' | translate }} <span class="text-danger">*</span>
+        </label>
+        <p-select
+          inputId="scope"
+          class="w-full max-w-[28rem]"
+          formControlName="namespace"
+          appendTo="body"
+          optionValue="namespace"
+          optionLabel="label"
+          [options]="scopeOptions()"
+          [filter]="true"
+          filterBy="label"
+          [placeholder]="'core.pages.role-detail.scope.placeholder' | translate"
+          [invalid]="isScopeMissing()"
+          (onChange)="onScopeChange()"
+        >
+          <ng-template #selectedItem [appTemplateItem]="scopeOptions()" let-option>
+            <div class="flex items-center gap-2">
+              <i [class]="option.icon"></i>
+              <span>{{ option.label }}</span>
+            </div>
+          </ng-template>
+          <ng-template #item [appTemplateItem]="scopeOptions()" let-option>
+            <div class="flex w-full items-center gap-3">
+              <i [class]="option.icon" class="text-muted"></i>
+              <div class="flex min-w-0 flex-1 flex-col">
+                <span class="font-medium">{{ option.label }}</span>
+                <span class="text-sm text-muted">
+                  {{ 'permissions.provider-descriptions.' + option.namespace | translate }}
+                </span>
+              </div>
+              <span class="ml-auto shrink-0 text-xs text-muted">
+                {{
+                  'core.pages.role-detail.scope.permissions-count.' +
+                    (option.permissions.length === 1 ? 'one' : 'other')
+                    | translate: { count: option.permissions.length }
+                }}
+              </span>
+            </div>
+          </ng-template>
+        </p-select>
+        @if (isScopeMissing()) {
+          <p-message severity="error" size="small" variant="simple">{{
+            'core.pages.role-detail.errors.required' | translate
+          }}</p-message>
+        } @else {
+          <span class="text-xs text-muted">
+            {{ 'core.pages.role-detail.scope.hint' | translate }}
+          </span>
+        }
+      </div>
     }
 
     <div class="flex items-center gap-3">
@@ -98,85 +168,83 @@
       }
     </div>
 
-    <div class="mt-2 flex items-center gap-3">
-      <app-section-title icon="pi pi-shield">
-        {{ 'core.pages.role-detail.sections.permissions' | translate }}
-      </app-section-title>
-      <div class="flex-1 border-t"></div>
-      <span class="text-sm font-medium">
-        {{
-          'core.pages.role-detail.selected-count'
-            | translate: { selected: totalSelected(), total: totalPermissions() }
-        }}
-      </span>
-    </div>
-    @for (group of catalog(); track group.namespace) {
-      <div class="overflow-hidden rounded-lg border">
-        <div class="flex items-center gap-3 border-b bg-content-hover px-4 py-3">
-          <p-avatar
-            [label]="getNameInitials('permissions.providers.' + group.namespace | translate)"
-            class="shrink-0 bg-highlight text-on-highlight"
-          />
-          <div class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate font-semibold">
-              {{ 'permissions.providers.' + group.namespace | translate }}
-            </span>
-            <span class="truncate text-sm text-muted">
-              {{ 'permissions.provider-descriptions.' + group.namespace | translate }}
+    @if (visibleGroups().length > 0) {
+      <div class="mt-2 flex items-center gap-3">
+        <app-section-title icon="pi pi-shield">
+          {{ 'core.pages.role-detail.sections.permissions' | translate }}
+        </app-section-title>
+        <div class="flex-1 border-t"></div>
+        <span class="text-sm font-medium">
+          {{
+            'core.pages.role-detail.selected-count'
+              | translate: { selected: totalSelected(), total: totalPermissions() }
+          }}
+        </span>
+      </div>
+      @for (group of visibleGroups(); track group.namespace) {
+        <div class="overflow-hidden rounded-lg border">
+          <div class="flex items-center gap-3 border-b bg-content-hover px-4 py-3">
+            <p-avatar [icon]="group.icon" class="shrink-0 bg-highlight text-on-highlight" />
+            <div class="flex min-w-0 flex-1 flex-col">
+              <span class="truncate font-semibold">
+                {{ 'permissions.providers.' + group.namespace | translate }}
+              </span>
+              <span class="truncate text-sm text-muted">
+                {{ 'permissions.provider-descriptions.' + group.namespace | translate }}
+              </span>
+            </div>
+            @if (!readOnly() && group.permissions.length > 1) {
+              <p-button
+                size="small"
+                [text]="true"
+                class="shrink-0"
+                [label]="
+                  (selectedCounts()[group.namespace] === group.permissions.length
+                    ? 'core.pages.role-detail.deselect-all'
+                    : 'core.pages.role-detail.select-all'
+                  ) | translate
+                "
+                (onClick)="onToggleGroupClick(group)"
+              />
+            }
+            <span
+              class="shrink-0 rounded px-2 py-0.5 text-xs font-semibold"
+              [class]="
+                selectedCounts()[group.namespace] > 0
+                  ? 'bg-accent-subtle text-accent'
+                  : 'bg-content text-muted'
+              "
+            >
+              {{ selectedCounts()[group.namespace] }}/{{ group.permissions.length }}
             </span>
           </div>
-          <span
-            class="shrink-0 rounded px-2 py-0.5 text-xs font-semibold"
-            [class]="
-              selectedCounts()[group.namespace] > 0
-                ? 'bg-accent-subtle text-accent'
-                : 'bg-content text-muted'
-            "
-          >
-            {{ selectedCounts()[group.namespace] }}/{{ group.permissions.length }}
-          </span>
-          @if (!readOnly()) {
-            <p-button
-              size="small"
-              severity="secondary"
-              [outlined]="true"
-              class="shrink-0"
-              [label]="
-                (selectedCounts()[group.namespace] === group.permissions.length
-                  ? 'core.pages.role-detail.deselect-all'
-                  : 'core.pages.role-detail.select-all'
-                ) | translate
-              "
-              (onClick)="onToggleGroupClick(group)"
-            />
-          }
-        </div>
-        <div class="flex flex-col divide-y">
-          @for (permission of group.permissions; track permission) {
-            <label
-              [for]="permission"
-              class="flex items-start gap-3 px-4 py-3"
-              [class]="readOnly() ? '' : 'cursor-pointer hover:bg-content-hover'"
-            >
-              <p-checkbox
-                formControlName="permissions"
-                [value]="permission"
-                [inputId]="permission"
-                class="mt-0.5"
-              />
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="font-medium">{{ 'permissions.' + permission | translate }}</span>
-                <span class="text-sm text-muted">
-                  {{ 'permissions.descriptions.' + permission | translate }}
+          <div class="flex flex-col divide-y">
+            @for (permission of group.permissions; track permission) {
+              <label
+                [for]="permission"
+                class="flex items-start gap-3 px-4 py-3"
+                [class]="readOnly() ? '' : 'cursor-pointer hover:bg-content-hover'"
+              >
+                <p-checkbox
+                  formControlName="permissions"
+                  [value]="permission"
+                  [inputId]="permission"
+                  class="mt-0.5"
+                />
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="font-medium">{{ 'permissions.' + permission | translate }}</span>
+                  <span class="text-sm text-muted">
+                    {{ 'permissions.descriptions.' + permission | translate }}
+                  </span>
                 </span>
-              </span>
-              <code class="shrink-0 rounded bg-content-hover px-1.5 py-0.5 text-xs text-muted">
-                {{ permission }}
-              </code>
-            </label>
-          }
+                <code class="shrink-0 rounded bg-content-hover px-1.5 py-0.5 text-xs text-muted">
+                  {{ permission }}
+                </code>
+              </label>
+            }
+          </div>
         </div>
-      </div>
+      }
     }
   </form>
 </div>

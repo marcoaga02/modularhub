@@ -22,6 +22,7 @@ describe('UserFormComponent', () => {
   const adminRole: RoleSummary = {
     id: 'admin-role-id' as UUID,
     code: 'ADMIN',
+    namespace: 'CORE',
     system: true,
     translations: [
       { language: Language.En, name: 'Administrator' },
@@ -30,11 +31,13 @@ describe('UserFormComponent', () => {
   };
   const role: RoleSummary = {
     id: 'role-id' as UUID,
+    namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [{ language: Language.En, name: 'Operators' }],
   };
   const otherRole: RoleSummary = {
     id: 'other-role-id' as UUID,
+    namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [{ language: Language.En, name: 'Auditors' }],
   };

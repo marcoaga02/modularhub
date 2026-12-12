@@ -11,6 +11,7 @@ import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.ser
 describe('RoleDetailComponent', () => {
   const operators: RoleItem = {
     id: 'operators-id' as UUID,
+    namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
@@ -23,6 +24,7 @@ describe('RoleDetailComponent', () => {
 
   const auditors: RoleItem = {
     id: 'auditors-id' as UUID,
+    namespace: 'CORE',
     system: false,
     translations: [
       { language: Language.En, name: 'Auditors' },
@@ -35,6 +37,7 @@ describe('RoleDetailComponent', () => {
 
   const untranslated: RoleItem = {
     id: 'untranslated-id' as UUID,
+    namespace: 'CORE',
     system: false,
     translations: [{ language: Language.En, name: 'Untranslated' }],
     permissions: [],
@@ -45,6 +48,7 @@ describe('RoleDetailComponent', () => {
   const admin: RoleItem = {
     id: 'admin-id' as UUID,
     code: 'ADMIN',
+    namespace: 'CORE',
     system: true,
     translations: [
       { language: Language.En, name: 'Administrator' },
@@ -56,8 +60,12 @@ describe('RoleDetailComponent', () => {
   };
 
   const catalog: PermissionGroup[] = [
-    { namespace: 'CORE', permissions: ['ROLE_MANAGEMENT'] },
-    { namespace: 'USER_MANAGEMENT', permissions: ['USER_MANAGEMENT', 'USER_DELETION'] },
+    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
+    {
+      namespace: 'USER_MANAGEMENT',
+      icon: 'pi pi-user',
+      permissions: ['USER_MANAGEMENT', 'USER_DELETION'],
+    },
   ];
 
   const savedRole: RoleResponse = { ...operators, permissions: [] };
@@ -100,6 +108,24 @@ describe('RoleDetailComponent', () => {
 
   function checkbox(permission: string): HTMLInputElement {
     return element.querySelector<HTMLInputElement>(`input#${permission}`)!;
+  }
+
+  function hasCheckbox(permission: string): boolean {
+    return element.querySelector(`input#${permission}`) !== null;
+  }
+
+  function groupTitles(): string[] {
+    return groups().map((group) => group.querySelector('.font-semibold')!.textContent.trim());
+  }
+
+  async function chooseScope(namespace: string) {
+    element.querySelector<HTMLElement>('p-select')!.click();
+    await fixture.whenStable();
+    Array.from(document.querySelectorAll<HTMLElement>('li[role="option"]'))
+      .find((option) => option.textContent.includes(`permissions.providers.${namespace}`))!
+      .click();
+    await vi.waitFor(() => expect(document.querySelector('.p-select-overlay')).toBeNull());
+    await fixture.whenStable();
   }
 
   function text(selector: string): string | undefined {
@@ -150,7 +176,15 @@ describe('RoleDetailComponent', () => {
       expect(text('h2')).toBe('Operators');
       expect(text('header p-avatar')).toBe('O');
       expect(text('header .flex-col > span')).toBe('core.pages.role-detail.edit-role');
-      expect(element.querySelector('header p-tag')).toBeNull();
+    });
+
+    it('should show the scope of the role in a tag', () => {
+      expect(texts('header p-tag')).toEqual(['permissions.providers.USER_MANAGEMENT']);
+      expect(element.querySelector('header p-tag .pi-user')).not.toBeNull();
+    });
+
+    it('should not show the scope select when editing', () => {
+      expect(element.querySelector('p-select')).toBeNull();
     });
   });
 
@@ -187,10 +221,10 @@ describe('RoleDetailComponent', () => {
   });
 
   describe('permissions', () => {
-    it('should show a card for every provider with its permissions', () => {
-      expect(
-        groups().map((group) => group.querySelector('.font-semibold')?.textContent.trim()),
-      ).toEqual(['permissions.providers.CORE', 'permissions.providers.USER_MANAGEMENT']);
+    it('should show only the group of the role scope with its permissions', () => {
+      expect(groupTitles()).toEqual(['permissions.providers.USER_MANAGEMENT']);
+      expect(groups()[0].querySelector('p-avatar .pi-user')).not.toBeNull();
+      expect(hasCheckbox('ROLE_MANAGEMENT')).toBe(false);
       expect(texts('label[for="USER_DELETION"] span span')).toEqual([
         'permissions.USER_DELETION',
         'permissions.descriptions.USER_DELETION',
@@ -200,8 +234,16 @@ describe('RoleDetailComponent', () => {
 
     it('should check only the permissions of the role', () => {
       expect(checkbox('USER_MANAGEMENT').checked).toBe(true);
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
       expect(checkbox('USER_DELETION').checked).toBe(false);
+    });
+
+    it('should show every group to the admin role', async () => {
+      await setRole(admin);
+
+      expect(groupTitles()).toEqual([
+        'permissions.providers.CORE',
+        'permissions.providers.USER_MANAGEMENT',
+      ]);
     });
 
     it('should count the selected permissions of every provider and in total', async () => {
@@ -214,36 +256,42 @@ describe('RoleDetailComponent', () => {
       await translateService.use('en');
       await fixture.whenStable();
 
-      expect(groups().map(groupBadge)).toEqual(['0/1', '1/2']);
-      expect(text('form > .mt-2 > span')).toBe('1 of 3 selected');
+      expect(groups().map(groupBadge)).toEqual(['1/2']);
+      expect(text('form > .mt-2 > span')).toBe('1 of 2 selected');
 
-      await click(checkbox('ROLE_MANAGEMENT'));
+      await click(checkbox('USER_DELETION'));
 
-      expect(groups().map(groupBadge)).toEqual(['1/1', '1/2']);
-      expect(text('form > .mt-2 > span')).toBe('2 of 3 selected');
+      expect(groups().map(groupBadge)).toEqual(['2/2']);
+      expect(text('form > .mt-2 > span')).toBe('2 of 2 selected');
     });
 
     it('should select every permission of a provider', async () => {
-      const userGroup = groups()[1];
+      const userGroup = groups()[0];
       expect(groupButton(userGroup)?.textContent).toContain('core.pages.role-detail.select-all');
 
       await click(groupButton(userGroup)!);
 
       expect(checkbox('USER_MANAGEMENT').checked).toBe(true);
       expect(checkbox('USER_DELETION').checked).toBe(true);
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
       expect(groupButton(userGroup)?.textContent).toContain('core.pages.role-detail.deselect-all');
       expect(footerButton('core.pages.role-detail.save').disabled).toBe(false);
     });
 
     it('should deselect every permission of a fully selected provider', async () => {
+      await setRole({ ...operators, permissions: ['USER_MANAGEMENT', 'USER_DELETION'] });
+      const userGroup = groups()[0];
+
+      await click(groupButton(userGroup)!);
+
+      expect(checkbox('USER_MANAGEMENT').checked).toBe(false);
+      expect(checkbox('USER_DELETION').checked).toBe(false);
+      expect(groupButton(userGroup)?.textContent).toContain('core.pages.role-detail.select-all');
+    });
+
+    it('should not offer to select every permission of a provider with a single permission', async () => {
       await setRole(auditors);
-      const coreGroup = groups()[0];
 
-      await click(groupButton(coreGroup)!);
-
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
-      expect(groupButton(coreGroup)?.textContent).toContain('core.pages.role-detail.select-all');
+      expect(groups().map(groupButton)).toEqual([null]);
     });
   });
 
@@ -257,7 +305,8 @@ describe('RoleDetailComponent', () => {
       expect(field('description-en').value).toBe('');
       expect(field('description-it').value).toBe('Controlli periodici');
       expect(checkbox('ROLE_MANAGEMENT').checked).toBe(true);
-      expect(checkbox('USER_MANAGEMENT').checked).toBe(false);
+      expect(hasCheckbox('USER_MANAGEMENT')).toBe(false);
+      expect(texts('header p-tag')).toEqual(['permissions.providers.CORE']);
       expect(errors()).toEqual([]);
       expect(footerButton('core.pages.role-detail.save').disabled).toBe(true);
     });
@@ -269,7 +318,7 @@ describe('RoleDetailComponent', () => {
       expect(field('description-it').disabled).toBe(true);
       expect(checkbox('ROLE_MANAGEMENT').disabled).toBe(true);
       expect(checkbox('ROLE_MANAGEMENT').checked).toBe(true);
-      expect(element.querySelector('header p-tag')).not.toBeNull();
+      expect(texts('header p-tag')).toEqual(['core.pages.role-list.system']);
       expect(text('header .flex-col > span')).toBe('core.pages.role-detail.system-role');
       expect(errors()).toEqual(['core.pages.role-detail.system-hint']);
       expect(groups().map(groupButton)).toEqual([null, null]);
@@ -283,7 +332,7 @@ describe('RoleDetailComponent', () => {
 
       expect(field('name-en').disabled).toBe(false);
       expect(checkbox('ROLE_MANAGEMENT').disabled).toBe(false);
-      expect(element.querySelector('header p-tag')).toBeNull();
+      expect(texts('header p-tag')).toEqual(['permissions.providers.CORE']);
       expect(element.querySelector('footer')).not.toBeNull();
     });
   });
@@ -301,7 +350,7 @@ describe('RoleDetailComponent', () => {
 
     it('should restore the role values when the discard is confirmed on cancel', async () => {
       await type('name-en', 'Edited');
-      await click(checkbox('ROLE_MANAGEMENT'));
+      await click(checkbox('USER_DELETION'));
 
       await click(footerButton('general.button.label.cancel'));
       expect(field('name-en').value).toBe('Edited');
@@ -309,7 +358,7 @@ describe('RoleDetailComponent', () => {
       await fixture.whenStable();
 
       expect(field('name-en').value).toBe('Operators');
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
+      expect(checkbox('USER_DELETION').checked).toBe(false);
       expect(footerButton('core.pages.role-detail.save').disabled).toBe(true);
     });
 
@@ -367,17 +416,17 @@ describe('RoleDetailComponent', () => {
       expect(fixture.componentInstance.hasChanges()).toBe(true);
 
       await type('description-it', '');
-      await click(checkbox('ROLE_MANAGEMENT'));
+      await click(checkbox('USER_DELETION'));
       expect(fixture.componentInstance.hasChanges()).toBe(true);
     });
 
     it('should have no changes when the original values are restored by hand', async () => {
       await type('name-en', 'Edited');
       await type('name-en', 'Operators');
-      await click(checkbox('ROLE_MANAGEMENT'));
+      await click(checkbox('USER_DELETION'));
       await click(checkbox('USER_MANAGEMENT'));
       await click(checkbox('USER_MANAGEMENT'));
-      await click(checkbox('ROLE_MANAGEMENT'));
+      await click(checkbox('USER_DELETION'));
 
       expect(fixture.componentInstance.hasChanges()).toBe(false);
     });
@@ -426,9 +475,65 @@ describe('RoleDetailComponent', () => {
       expect(field('name-en').value).toBe('');
       expect(field('description-it').value).toBe('');
       expect(field('name-en').disabled).toBe(false);
-      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
-      expect(checkbox('ROLE_MANAGEMENT').disabled).toBe(false);
       expect(errors()).toEqual([]);
+    });
+
+    it('should show the scope select with its hint', () => {
+      expect(element.querySelector('p-select')).not.toBeNull();
+      expect(element.querySelector('p-select')!.classList).not.toContain('p-disabled');
+      expect(element.textContent).toContain('core.pages.role-detail.scope.hint');
+    });
+
+    it('should hide the permissions until a scope is chosen', () => {
+      expect(groups()).toEqual([]);
+      expect(element.textContent).not.toContain('core.pages.role-detail.sections.permissions');
+    });
+
+    it('should list every scope of the catalog with its description and permission count', async () => {
+      element.querySelector<HTMLElement>('p-select')!.click();
+      await fixture.whenStable();
+
+      const options = Array.from(document.querySelectorAll<HTMLElement>('li[role="option"]'));
+      expect(
+        options.map((option) =>
+          Array.from(option.querySelectorAll('span')).map((span) => span.textContent.trim()),
+        ),
+      ).toEqual([
+        [
+          'permissions.providers.CORE',
+          'permissions.provider-descriptions.CORE',
+          'core.pages.role-detail.scope.permissions-count.one',
+        ],
+        [
+          'permissions.providers.USER_MANAGEMENT',
+          'permissions.provider-descriptions.USER_MANAGEMENT',
+          'core.pages.role-detail.scope.permissions-count.other',
+        ],
+      ]);
+    });
+
+    it('should show only the permissions of the chosen scope', async () => {
+      await chooseScope('USER_MANAGEMENT');
+
+      expect(groupTitles()).toEqual(['permissions.providers.USER_MANAGEMENT']);
+      expect(checkbox('USER_DELETION').checked).toBe(false);
+      expect(checkbox('USER_DELETION').disabled).toBe(false);
+      expect(element.querySelector('p-select')!.textContent).toContain(
+        'permissions.providers.USER_MANAGEMENT',
+      );
+      expect(footerButton('core.pages.role-detail.create').disabled).toBe(false);
+    });
+
+    it('should clear the selected permissions when the scope changes', async () => {
+      await chooseScope('USER_MANAGEMENT');
+      await click(checkbox('USER_DELETION'));
+
+      await chooseScope('CORE');
+
+      expect(groupTitles()).toEqual(['permissions.providers.CORE']);
+      expect(checkbox('ROLE_MANAGEMENT').checked).toBe(false);
+      await chooseScope('USER_MANAGEMENT');
+      expect(checkbox('USER_DELETION').checked).toBe(false);
     });
 
     it('should enable cancel and disable create until the form changes', async () => {
@@ -468,11 +573,13 @@ describe('RoleDetailComponent', () => {
       await type('name-en', 'Operators');
       await type('name-it', 'Operatori');
       await type('description-en', 'Daily operations');
+      await chooseScope('USER_MANAGEMENT');
       await click(checkbox('USER_DELETION'));
 
       await click(footerButton('core.pages.role-detail.create'));
 
       expect(roleService.createRole).toHaveBeenCalledWith({
+        namespace: 'USER_MANAGEMENT',
         translations: [
           { language: Language.En, name: 'Operators', description: 'Daily operations' },
           { language: Language.It, name: 'Operatori', description: '' },
@@ -489,7 +596,11 @@ describe('RoleDetailComponent', () => {
       await click(footerButton('core.pages.role-detail.create'));
 
       expect(roleService.createRole).not.toHaveBeenCalled();
-      expect(errors()).toEqual(['core.pages.role-detail.errors.required']);
+      expect(errors()).toEqual([
+        'core.pages.role-detail.errors.required',
+        'core.pages.role-detail.errors.required',
+      ]);
+      expect(element.textContent).not.toContain('core.pages.role-detail.scope.hint');
     });
   });
 });

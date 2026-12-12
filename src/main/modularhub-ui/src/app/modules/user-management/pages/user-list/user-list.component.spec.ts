@@ -189,11 +189,13 @@ describe('UserListComponent', () => {
             {
               id: 'admin-id' as UUID,
               code: 'ADMIN',
+              namespace: 'CORE',
               system: true,
               translations: [{ language: Language.En, name: 'Administrator' }],
             },
             {
               id: 'role-id' as UUID,
+              namespace: 'USER_MANAGEMENT',
               system: false,
               translations: [{ language: Language.En, name: 'Operators' }],
             },

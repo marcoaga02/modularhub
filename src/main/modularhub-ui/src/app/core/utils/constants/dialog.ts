@@ -2,7 +2,7 @@ import { DynamicDialogConfig } from 'primeng/dynamicdialog';
 
 export const FORM_DIALOG_CONFIG = {
   showHeader: false,
-  width: '44rem',
+  width: '52rem',
   style: { maxWidth: '95vw', overflow: 'hidden' },
   contentStyle: {
     padding: '0',

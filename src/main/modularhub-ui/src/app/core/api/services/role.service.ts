@@ -1,5 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { RoleApiService, RoleRequest, RoleResponse } from 'app/core/api/generated';
+import {
+  RoleApiService,
+  RoleCreateRequest,
+  RoleResponse,
+  RoleUpdateRequest,
+} from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { Observable } from 'rxjs';
 
@@ -17,11 +22,11 @@ export class RoleService {
     return this.roleApi.getRoleByUuid(id);
   }
 
-  createRole(role: RoleRequest) {
+  createRole(role: RoleCreateRequest) {
     return this.roleApi.createRole(role);
   }
 
-  updateRole(id: UUID, role: RoleRequest) {
+  updateRole(id: UUID, role: RoleUpdateRequest) {
     return this.roleApi.updateRole(id, role);
   }
 

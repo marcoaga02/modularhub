@@ -16,6 +16,11 @@ class CorePermissionProviderTest {
     }
 
     @Test
+    void getIcon_shouldReturnTheCogIcon() {
+        assertThat(provider.getIcon()).isEqualTo("pi pi-server");
+    }
+
+    @Test
     void getPermissions_shouldDeclareOnlyTheRoleManagementPermission() {
         assertThat(provider.getPermissions()).containsExactly(CorePermissions.ROLE_MANAGEMENT);
     }

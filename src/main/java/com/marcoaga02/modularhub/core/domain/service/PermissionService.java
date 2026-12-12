@@ -44,8 +44,18 @@ public class PermissionService {
                 .sorted(CORE_FIRST_THEN_NAMESPACE)
                 .map(provider -> new PermissionGroupDTO()
                         .namespace(provider.getNamespace())
+                        .icon(provider.getIcon())
                         .permissions(provider.getPermissions()))
                 .toList();
+    }
+
+    public boolean hasNamespace(String namespace) {
+        return providers.stream().anyMatch(provider -> provider.getNamespace().equals(namespace));
+    }
+
+    public Set<String> getNamespacePermissions(String namespace) {
+        return permissionsOfNamespace(namespace)
+                .collect(Collectors.collectingAndThen(Collectors.toCollection(LinkedHashSet::new), Collections::unmodifiableSet));
     }
 
     public Set<String> getSystemRolePermissions(String roleCode) {
@@ -53,8 +63,7 @@ public class PermissionService {
             return getAvailablePermissions();
         }
 
-        return permissionsOfNamespace(roleCode)
-                .collect(Collectors.collectingAndThen(Collectors.toCollection(LinkedHashSet::new), Collections::unmodifiableSet));
+        return getNamespacePermissions(roleCode);
     }
 
     public Set<String> getEffectivePermissions(String identityId) {

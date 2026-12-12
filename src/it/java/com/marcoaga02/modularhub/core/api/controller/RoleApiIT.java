@@ -102,7 +102,7 @@ class RoleApiIT extends BaseApiIT {
         @Test
         void getAllRoles_shouldListTheSystemRolesByCodeFirstThenTheCustomRolesInCreationOrder() throws Exception {
             roleRepository.save(role("zeta", UserManagementPermissions.USER_READ));
-            roleRepository.save(role("Alpha", CorePermissions.ROLE_MANAGEMENT));
+            roleRepository.save(role("Alpha", UserManagementPermissions.USER_UPDATE));
 
             mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
@@ -110,7 +110,10 @@ class RoleApiIT extends BaseApiIT {
                             CorePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE, null, null)))
                     .andExpect(jsonPath(ENGLISH_NAMES, contains(SecurityConstants.ADMIN_ROLE_TEXTS.get(Language.EN).name(),
                             "Role manager", "User manager", "zeta", "Alpha")))
-                    .andExpect(jsonPath("$[*].system", contains(true, true, true, false, false)));
+                    .andExpect(jsonPath("$[*].system", contains(true, true, true, false, false)))
+                    .andExpect(jsonPath("$[*].namespace", contains(CorePermissions.NAMESPACE, CorePermissions.NAMESPACE,
+                            UserManagementPermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
+                            UserManagementPermissions.NAMESPACE)));
         }
 
         @Test
@@ -183,28 +186,31 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void createRole_shouldPersistTheRoleWithTheStrippedNames() throws Exception {
-            mockMvc.perform(json(post(ROLES), body("  " + OPERATORS + " ", OPERATORS_IT, CorePermissions.ROLE_MANAGEMENT,
-                            UserManagementPermissions.USER_READ)))
+            mockMvc.perform(json(post(ROLES), createBody(UserManagementPermissions.NAMESPACE, "  " + OPERATORS + " ",
+                            OPERATORS_IT, UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_READ)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath(ENGLISH_NAME).value(OPERATORS))
+                    .andExpect(jsonPath("$.namespace").value(UserManagementPermissions.NAMESPACE))
                     .andExpect(jsonPath("$.system").value(false))
                     .andExpect(jsonPath("$.userCount").value(0));
 
             Role saved = roleRepository.findByTranslatedName(Language.EN, OPERATORS).orElseThrow();
             assertThat(saved.isSystem()).isFalse();
+            assertThat(saved.getNamespace()).isEqualTo(UserManagementPermissions.NAMESPACE);
             assertThat(saved.getTranslations())
                     .containsExactlyInAnyOrder(
                             new RoleTranslation(Language.EN, OPERATORS, "Role description"),
                             new RoleTranslation(Language.IT, OPERATORS_IT, "Role description"));
             assertThat(saved.getPermissions())
-                    .containsExactlyInAnyOrder(CorePermissions.ROLE_MANAGEMENT, UserManagementPermissions.USER_READ);
+                    .containsExactlyInAnyOrder(UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_READ);
         }
 
         @Test
         void createRole_shouldReturnConflict_whenAnotherRoleHasTheSameNameInALanguageIgnoringCase() throws Exception {
             roleRepository.save(role(OPERATORS));
 
-            mockMvc.perform(json(post(ROLES), body("Unique", OPERATORS.toUpperCase(), UserManagementPermissions.USER_READ)))
+            mockMvc.perform(json(post(ROLES), createBody(UserManagementPermissions.NAMESPACE, "Unique", OPERATORS.toUpperCase(),
+                            UserManagementPermissions.USER_READ)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.ALREADY_EXISTS))
                     .andExpect(jsonPath("$.params.language").value("it"));
@@ -212,7 +218,8 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void createRole_shouldReturnConflict_whenTheNameIsTheTranslatedNameOfASystemRole() throws Exception {
-            mockMvc.perform(json(post(ROLES), body("Custom admin", "Amministratore", UserManagementPermissions.USER_READ)))
+            mockMvc.perform(json(post(ROLES), createBody(UserManagementPermissions.NAMESPACE, "Custom admin", "Amministratore",
+                            UserManagementPermissions.USER_READ)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.ALREADY_EXISTS));
 
@@ -222,7 +229,7 @@ class RoleApiIT extends BaseApiIT {
         @Test
         void createRole_shouldReturnBadRequest_whenATranslationIsMissing() throws Exception {
             mockMvc.perform(json(post(ROLES), """
-                            {"translations": [{"language": "en", "name": "%s"}], "permissions": []}
+                            {"namespace": "USER_MANAGEMENT", "translations": [{"language": "en", "name": "%s"}], "permissions": []}
                             """.formatted(OPERATORS)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING))
@@ -233,10 +240,34 @@ class RoleApiIT extends BaseApiIT {
 
         @Test
         void createRole_shouldReturnBadRequest_whenAPermissionIsNotInTheCatalog() throws Exception {
-            mockMvc.perform(json(post(ROLES), body(OPERATORS, OPERATORS_IT, "NOT_DECLARED")))
+            mockMvc.perform(json(post(ROLES), createBody(UserManagementPermissions.NAMESPACE, OPERATORS, OPERATORS_IT,
+                            "NOT_DECLARED")))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.UNKNOWN_PERMISSION))
                     .andExpect(jsonPath("$.params.permissions").value("NOT_DECLARED"));
+
+            assertThat(roleRepository.findByTranslatedName(Language.EN, OPERATORS)).isEmpty();
+        }
+
+        @Test
+        void createRole_shouldReturnBadRequest_whenNoProviderDeclaresTheNamespace() throws Exception {
+            mockMvc.perform(json(post(ROLES), createBody("NOT_DECLARED", OPERATORS, OPERATORS_IT,
+                            UserManagementPermissions.USER_READ)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.UNKNOWN_NAMESPACE))
+                    .andExpect(jsonPath("$.params.namespace").value("NOT_DECLARED"));
+
+            assertThat(roleRepository.findByTranslatedName(Language.EN, OPERATORS)).isEmpty();
+        }
+
+        @Test
+        void createRole_shouldReturnBadRequest_whenAPermissionBelongsToAnotherNamespace() throws Exception {
+            mockMvc.perform(json(post(ROLES), createBody(UserManagementPermissions.NAMESPACE, OPERATORS, OPERATORS_IT,
+                            UserManagementPermissions.USER_READ, CorePermissions.ROLE_MANAGEMENT)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.PERMISSION_OUTSIDE_NAMESPACE))
+                    .andExpect(jsonPath("$.params.namespace").value(UserManagementPermissions.NAMESPACE))
+                    .andExpect(jsonPath("$.params.permissions").value(CorePermissions.ROLE_MANAGEMENT));
 
             assertThat(roleRepository.findByTranslatedName(Language.EN, OPERATORS)).isEmpty();
         }
@@ -251,7 +282,7 @@ class RoleApiIT extends BaseApiIT {
             saveUserWithRole("holder", operators, false);
 
             mockMvc.perform(json(put(ROLE, operators.getUuid()), body("Supervisors", "Supervisori",
-                            CorePermissions.ROLE_MANAGEMENT)))
+                            UserManagementPermissions.USER_UPDATE)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath(ENGLISH_NAME).value("Supervisors"))
                     .andExpect(jsonPath("$.userCount").value(1));
@@ -260,7 +291,22 @@ class RoleApiIT extends BaseApiIT {
             assertThat(updated.getTranslations())
                     .extracting(RoleTranslation::getName)
                     .containsExactlyInAnyOrder("Supervisors", "Supervisori");
-            assertThat(updated.getPermissions()).containsExactly(CorePermissions.ROLE_MANAGEMENT);
+            assertThat(updated.getPermissions()).containsExactly(UserManagementPermissions.USER_UPDATE);
+            assertThat(updated.getNamespace()).isEqualTo(UserManagementPermissions.NAMESPACE);
+        }
+
+        @Test
+        void updateRole_shouldReturnBadRequestAndKeepTheRole_whenAPermissionIsOutsideTheNamespaceOfTheRole() throws Exception {
+            Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
+
+            mockMvc.perform(json(put(ROLE, operators.getUuid()), body(OPERATORS, OPERATORS_IT,
+                            CorePermissions.ROLE_MANAGEMENT)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.PERMISSION_OUTSIDE_NAMESPACE))
+                    .andExpect(jsonPath("$.params.permissions").value(CorePermissions.ROLE_MANAGEMENT));
+
+            assertThat(roleRepository.findByUuid(operators.getUuid()).orElseThrow().getPermissions())
+                    .containsExactly(UserManagementPermissions.USER_READ);
         }
 
         @Test
@@ -358,6 +404,20 @@ class RoleApiIT extends BaseApiIT {
                     "permissions": ["%s"]
                 }
                 """.formatted(englishName, italianName, permissionList);
+    }
+
+    private static String createBody(String namespace, String englishName, String italianName, String... permissions) {
+        String permissionList = String.join("\", \"", permissions);
+        return """
+                {
+                    "namespace": "%s",
+                    "translations": [
+                        {"language": "en", "name": "%s", "description": "Role description"},
+                        {"language": "it", "name": "%s", "description": "Role description"}
+                    ],
+                    "permissions": ["%s"]
+                }
+                """.formatted(namespace, englishName, italianName, permissionList);
     }
 
     private static RequestPostProcessor asRoleManager() {

@@ -4,7 +4,6 @@ import com.marcoaga02.modularhub.core.ModulePlugin;
 import com.marcoaga02.modularhub.core.RoleText;
 import com.marcoaga02.modularhub.core.SampleRole;
 import com.marcoaga02.modularhub.core.domain.model.Language;
-import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.springframework.stereotype.Component;
 
@@ -74,10 +73,10 @@ public class UserManagementPlugin implements ModulePlugin {
                         Set.of(UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_PASSWORD_RESET)),
                 new SampleRole(
                         Map.of(
-                                Language.IT, new RoleText("Gestore accessi utenti", "Crea gli utenti, definisce i ruoli e li assegna"),
-                                Language.EN, new RoleText("User access manager", "Creates users, defines roles and assigns them")),
+                                Language.IT, new RoleText("Gestore accessi utenti", "Crea gli utenti e ne assegna i ruoli"),
+                                Language.EN, new RoleText("User access manager", "Creates users and assigns their roles")),
                         Set.of(UserManagementPermissions.USER_CREATE, UserManagementPermissions.USER_UPDATE,
-                                UserManagementPermissions.USER_ROLE_ASSIGNMENT, CorePermissions.ROLE_MANAGEMENT))
+                                UserManagementPermissions.USER_ROLE_ASSIGNMENT))
         );
     }
 }

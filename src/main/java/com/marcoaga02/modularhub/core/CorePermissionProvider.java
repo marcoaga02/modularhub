@@ -16,6 +16,11 @@ public class CorePermissionProvider implements PermissionProvider {
     }
 
     @Override
+    public String getIcon() {
+        return "pi pi-server";
+    }
+
+    @Override
     public List<String> getPermissions() {
         return List.of(
                 CorePermissions.ROLE_MANAGEMENT

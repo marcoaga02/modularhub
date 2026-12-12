@@ -6,6 +6,7 @@ import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.RoleTranslation;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -14,7 +15,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,20 +37,19 @@ public class SystemRoleInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(@NonNull ApplicationArguments args) {
-        Map<String, Map<Language, RoleText>> textsByCode = new LinkedHashMap<>();
-        textsByCode.put(SecurityConstants.ADMIN_ROLE_CODE, SecurityConstants.ADMIN_ROLE_TEXTS);
-        providers.forEach(provider -> textsByCode.put(provider.getNamespace(), provider.getSystemRoleTexts()));
-
-        textsByCode.forEach(this::createOrAlign);
+        createOrAlign(SecurityConstants.ADMIN_ROLE_CODE, CorePermissions.NAMESPACE, SecurityConstants.ADMIN_ROLE_TEXTS);
+        providers.forEach(provider ->
+                createOrAlign(provider.getNamespace(), provider.getNamespace(), provider.getSystemRoleTexts()));
     }
 
-    private void createOrAlign(String code, Map<Language, RoleText> texts) {
+    private void createOrAlign(String code, String namespace, Map<Language, RoleText> texts) {
         Set<RoleTranslation> translations = toTranslations(texts);
         Optional<Role> existing = roleRepository.findByCode(code);
 
         if (existing.isEmpty()) {
             Role role = new Role();
             role.setCode(code);
+            role.setNamespace(namespace);
             role.setTranslations(translations);
             roleRepository.save(role);
             log.info("System role {} initialized", code);

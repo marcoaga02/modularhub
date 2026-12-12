@@ -2,7 +2,6 @@ package com.marcoaga02.modularhub.modules.usermanagement;
 
 import com.marcoaga02.modularhub.core.SampleRole;
 import com.marcoaga02.modularhub.core.domain.model.Language;
-import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.Test;
 
@@ -70,8 +69,7 @@ class UserManagementPluginTest {
                         tuple("User editor", Set.of(UserManagementPermissions.USER_UPDATE,
                                 UserManagementPermissions.USER_PASSWORD_RESET)),
                         tuple("User access manager", Set.of(UserManagementPermissions.USER_CREATE,
-                                UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_ROLE_ASSIGNMENT,
-                                CorePermissions.ROLE_MANAGEMENT)));
+                                UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_ROLE_ASSIGNMENT)));
     }
 
     @Test

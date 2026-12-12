@@ -2,7 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
-import { Language, provideApi, RoleRequest, RoleResponse } from 'app/core/api/generated';
+import {
+  Language,
+  provideApi,
+  RoleCreateRequest,
+  RoleResponse,
+  RoleUpdateRequest,
+} from 'app/core/api/generated';
 import { RoleService } from 'app/core/api/services/role.service';
 import { UUID } from 'app/core/api/models/uuid';
 
@@ -15,12 +21,18 @@ describe('RoleService', () => {
   ];
   const role: RoleResponse = {
     id: roleId,
+    namespace: 'USER_MANAGEMENT',
     system: false,
     translations,
     permissions: ['USER_MANAGEMENT'],
     userCount: 2,
   };
-  const roleRequest: RoleRequest = {
+  const createRequest: RoleCreateRequest = {
+    namespace: 'USER_MANAGEMENT',
+    translations,
+    permissions: ['USER_MANAGEMENT'],
+  };
+  const updateRequest: RoleUpdateRequest = {
     translations,
     permissions: ['USER_MANAGEMENT'],
   };
@@ -61,22 +73,22 @@ describe('RoleService', () => {
   });
 
   it('should create a role', async () => {
-    const result = firstValueFrom(service.createRole(roleRequest));
+    const result = firstValueFrom(service.createRole(createRequest));
 
     const request = httpTesting.expectOne(`${apiUrl}/roles`);
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual(roleRequest);
+    expect(request.request.body).toEqual(createRequest);
     request.flush(role);
 
     expect(await result).toEqual(role);
   });
 
   it('should update a role', async () => {
-    const result = firstValueFrom(service.updateRole(roleId, roleRequest));
+    const result = firstValueFrom(service.updateRole(roleId, updateRequest));
 
     const request = httpTesting.expectOne(`${apiUrl}/roles/${roleId}`);
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual(roleRequest);
+    expect(request.request.body).toEqual(updateRequest);
     request.flush(role);
 
     expect(await result).toEqual(role);

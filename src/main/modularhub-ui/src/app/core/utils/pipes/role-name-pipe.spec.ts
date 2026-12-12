@@ -7,6 +7,7 @@ import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 describe('RoleNamePipe', () => {
   const role: RoleSummary = {
     id: 'role-id' as UUID,
+    namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [
       { language: Language.En, name: 'Operators' },

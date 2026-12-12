@@ -32,8 +32,9 @@
         "system-role": "Ruolo di sistema",
         "system-hint": "I ruoli di sistema sono gestiti dall'applicazione e non si possono modificare.",
         "sections": {
+          "scope": "Ambito",
           "texts": "Dati del ruolo",
-          "permissions": "Permessi per modulo"
+          "permissions": "Permessi"
         },
         "errors": {
           "required": "Campo obbligatorio"
@@ -45,20 +46,23 @@
         "save": "Salva modifiche",
         "create-role": "Crea ruolo",
         "new-role": "Nuovo ruolo",
-        "create": "Crea ruolo"
+        "create": "Crea ruolo",
+        "scope": {
+          "placeholder": "Scegli l'ambito",
+          "hint": "Dopo la creazione l'ambito non si può cambiare",
+          "permissions-count": {
+            "one": "1 permesso",
+            "other": "{{count}} permessi"
+          }
+        }
       },
       "role-list": {
-        "all-permissions": "Tutti i permessi",
         "empty": {
           "new-role": "Nuovo ruolo",
           "no-roles": "Inizia creando il primo ruolo.",
           "title": "Nessun ruolo trovato"
         },
         "new-role": "Nuovo ruolo",
-        "permissions-count": {
-          "one": "1 permesso",
-          "other": "{{count}} permessi"
-        },
         "system": "Sistema",
         "title": "Ruoli e permessi",
         "users-count": {
@@ -95,9 +99,11 @@
         "already-exists": "Esiste già un ruolo con nome {{name}} ({{language}})",
         "in-use": "Il ruolo è assegnato ad almeno un utente: rimuovilo dagli utenti prima di eliminarlo",
         "not-found": "Ruolo non trovato",
+        "permission-outside-namespace": "Permessi che non appartengono all'ambito del ruolo: {{permissions}}",
         "system-not-editable": "I ruoli di sistema non possono essere modificati né eliminati",
         "translations-duplicated": "Il ruolo ha più traduzioni per le lingue: {{languages}}",
         "translations-missing": "Manca il nome del ruolo per le lingue: {{languages}}",
+        "unknown-namespace": "Ambito del ruolo non valido: {{namespace}}",
         "unknown-permission": "Permessi non validi: {{permissions}}"
       },
       "user": {
@@ -186,7 +192,8 @@
     },
     "role": {
       "name": "Nome",
-      "description": "Descrizione"
+      "description": "Descrizione",
+      "scope": "Ambito"
     }
   },
   "modules": {
@@ -292,7 +299,7 @@
     "USER_ROLE_ASSIGNMENT": "Assegnazione ruoli",
     "USER_PASSWORD_RESET": "Reimpostazione password",
     "providers": {
-      "CORE": "Impostazioni",
+      "CORE": "Piattaforma",
       "USER_MANAGEMENT": "Gestione utenti"
     },
     "descriptions": {

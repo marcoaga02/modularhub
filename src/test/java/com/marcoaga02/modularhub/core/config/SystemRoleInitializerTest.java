@@ -6,6 +6,7 @@ import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.RoleTranslation;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ import static org.mockito.Mockito.when;
 class SystemRoleInitializerTest {
 
     private static final DefaultApplicationArguments ARGS = new DefaultApplicationArguments();
-    private static final String CORE = "CORE";
+    private static final String CORE = CorePermissions.NAMESPACE;
     private static final String USERS = "USER_MANAGEMENT";
 
     @Mock
@@ -49,7 +50,7 @@ class SystemRoleInitializerTest {
     }
 
     @Test
-    void run_shouldCreateTheAdminRoleAndOneSystemRolePerProvider_whenNoneExists() {
+    void run_shouldCreateTheAdminRoleInTheCoreAndOneSystemRolePerProviderInItsNamespace_whenNoneExists() {
         when(roleRepository.findByCode(any())).thenReturn(Optional.empty());
 
         initializer.run(ARGS);
@@ -57,11 +58,11 @@ class SystemRoleInitializerTest {
         ArgumentCaptor<Role> saved = ArgumentCaptor.forClass(Role.class);
         verify(roleRepository, times(3)).save(saved.capture());
         assertThat(saved.getAllValues())
-                .extracting(Role::getCode, Role::isSystem)
+                .extracting(Role::getCode, Role::getNamespace, Role::isSystem)
                 .containsExactly(
-                        tuple(SecurityConstants.ADMIN_ROLE_CODE, true),
-                        tuple(CORE, true),
-                        tuple(USERS, true));
+                        tuple(SecurityConstants.ADMIN_ROLE_CODE, CorePermissions.NAMESPACE, true),
+                        tuple(CORE, CORE, true),
+                        tuple(USERS, USERS, true));
         assertThat(saved.getAllValues()).allSatisfy(role -> assertThat(role.getPermissions()).isEmpty());
     }
 

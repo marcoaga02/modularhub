@@ -101,10 +101,55 @@ class PermissionServiceTest {
         }
 
         @Test
+        void getPermissionCatalog_shouldExposeTheIconOfEachProvider() {
+            assertThat(permissionService.getPermissionCatalog())
+                    .extracting(PermissionGroupDTO::getNamespace, PermissionGroupDTO::getIcon)
+                    .containsExactly(
+                            tuple(AUDIT_NAMESPACE, icon(AUDIT_NAMESPACE)),
+                            tuple(REPORTS_NAMESPACE, icon(REPORTS_NAMESPACE)),
+                            tuple(USERS_NAMESPACE, icon(USERS_NAMESPACE)));
+        }
+
+        @Test
         void getPermissionCatalog_shouldReturnEmptyList_whenThereAreNoProviders() {
             PermissionService service = new PermissionService(List.of(), userRepository);
 
             assertThat(service.getPermissionCatalog()).isEmpty();
+        }
+    }
+
+    @Nested
+    class HasNamespace {
+
+        @Test
+        void hasNamespace_shouldReturnTrue_whenAProviderDeclaresTheNamespace() {
+            assertThat(permissionService.hasNamespace(REPORTS_NAMESPACE)).isTrue();
+        }
+
+        @Test
+        void hasNamespace_shouldReturnFalse_whenNoProviderDeclaresTheNamespace() {
+            assertThat(permissionService.hasNamespace("REMOVED_NAMESPACE")).isFalse();
+        }
+    }
+
+    @Nested
+    class GetNamespacePermissions {
+
+        @Test
+        void getNamespacePermissions_shouldReturnThePermissionsOfTheProviderInTheDeclaredOrder() {
+            assertThat(permissionService.getNamespacePermissions(USERS_NAMESPACE)).containsExactly(USERS, REPORTS);
+        }
+
+        @Test
+        void getNamespacePermissions_shouldReturnEmpty_whenNoProviderDeclaresTheNamespace() {
+            assertThat(permissionService.getNamespacePermissions("REMOVED_NAMESPACE")).isEmpty();
+        }
+
+        @Test
+        void getNamespacePermissions_shouldReturnUnmodifiableSet() {
+            Set<String> permissions = permissionService.getNamespacePermissions(USERS_NAMESPACE);
+
+            assertThatThrownBy(() -> permissions.add("OTHER")).isInstanceOf(UnsupportedOperationException.class);
         }
     }
 
@@ -233,9 +278,14 @@ class PermissionServiceTest {
         }
     }
 
+    private static String icon(String namespace) {
+        return "pi pi-" + namespace;
+    }
+
     private static PermissionProvider provider(String namespace, String... permissions) {
         PermissionProvider provider = mock(PermissionProvider.class, withSettings().strictness(Strictness.LENIENT));
         when(provider.getNamespace()).thenReturn(namespace);
+        when(provider.getIcon()).thenReturn(icon(namespace));
         when(provider.getPermissions()).thenReturn(List.of(permissions));
         return provider;
     }

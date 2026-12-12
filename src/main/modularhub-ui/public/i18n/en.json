@@ -32,8 +32,9 @@
         "system-role": "System role",
         "system-hint": "System roles are managed by the application and cannot be edited.",
         "sections": {
+          "scope": "Scope",
           "texts": "Role details",
-          "permissions": "Permissions by module"
+          "permissions": "Permissions"
         },
         "errors": {
           "required": "Required field"
@@ -45,20 +46,23 @@
         "save": "Save changes",
         "create-role": "Create role",
         "new-role": "New role",
-        "create": "Create role"
+        "create": "Create role",
+        "scope": {
+          "placeholder": "Choose the scope",
+          "hint": "The scope cannot be changed after creation",
+          "permissions-count": {
+            "one": "1 permission",
+            "other": "{{count}} permissions"
+          }
+        }
       },
       "role-list": {
-        "all-permissions": "All permissions",
         "empty": {
           "new-role": "New role",
           "no-roles": "Get started by creating the first role.",
           "title": "No roles found"
         },
         "new-role": "New role",
-        "permissions-count": {
-          "one": "1 permission",
-          "other": "{{count}} permissions"
-        },
         "system": "System",
         "title": "Roles and permissions",
         "users-count": {
@@ -95,9 +99,11 @@
         "already-exists": "A role named {{name}} already exists ({{language}})",
         "in-use": "The role is assigned to at least one user: remove it from the users before deleting it",
         "not-found": "Role not found",
+        "permission-outside-namespace": "Permissions outside the role scope: {{permissions}}",
         "system-not-editable": "System roles cannot be modified or deleted",
         "translations-duplicated": "The role has more than one translation for the languages: {{languages}}",
         "translations-missing": "The role name is missing for the languages: {{languages}}",
+        "unknown-namespace": "Invalid role scope: {{namespace}}",
         "unknown-permission": "Unknown permissions: {{permissions}}"
       },
       "user": {
@@ -186,7 +192,8 @@
     },
     "role": {
       "name": "Name",
-      "description": "Description"
+      "description": "Description",
+      "scope": "Scope"
     }
   },
   "modules": {
@@ -292,7 +299,7 @@
     "USER_ROLE_ASSIGNMENT": "Assign roles",
     "USER_PASSWORD_RESET": "Reset passwords",
     "providers": {
-      "CORE": "Settings",
+      "CORE": "Platform",
       "USER_MANAGEMENT": "User management"
     },
     "descriptions": {

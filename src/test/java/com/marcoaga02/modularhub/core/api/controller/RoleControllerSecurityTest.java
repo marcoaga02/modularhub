@@ -26,7 +26,18 @@ class RoleControllerSecurityTest extends BaseControllerSecurityTest {
 
     private static final String ROLE_URL = "/roles/role-uuid";
 
-    private static final String BODY = """
+    private static final String CREATE_BODY = """
+            {
+                "namespace": "USER_MANAGEMENT",
+                "translations": [
+                    {"language": "en", "name": "Operators", "description": "Day to day operators"},
+                    {"language": "it", "name": "Operatori", "description": "Operatori quotidiani"}
+                ],
+                "permissions": ["USER_READ"]
+            }
+            """;
+
+    private static final String UPDATE_BODY = """
             {
                 "translations": [
                     {"language": "en", "name": "Operators", "description": "Day to day operators"},
@@ -97,7 +108,7 @@ class RoleControllerSecurityTest extends BaseControllerSecurityTest {
     class CreateRole {
 
         private MockHttpServletRequestBuilder request() {
-            return post("/roles").contentType(MediaType.APPLICATION_JSON).content(BODY);
+            return post("/roles").contentType(MediaType.APPLICATION_JSON).content(CREATE_BODY);
         }
 
         @Test
@@ -124,7 +135,7 @@ class RoleControllerSecurityTest extends BaseControllerSecurityTest {
     class UpdateRole {
 
         private MockHttpServletRequestBuilder request() {
-            return put(ROLE_URL).contentType(MediaType.APPLICATION_JSON).content(BODY);
+            return put(ROLE_URL).contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY);
         }
 
         @Test

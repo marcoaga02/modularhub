@@ -1,13 +1,15 @@
 package com.marcoaga02.modularhub.core.api.mapper;
 
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
-import com.marcoaga02.modularhub.core.api.dto.RoleRequestDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.RoleTranslation;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.UserFixtures.adminRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.role;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.roleInNamespace;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -26,6 +29,8 @@ class RoleMapperTest {
 
     private static final String USERS = "USER_MANAGEMENT";
     private static final String ROLES = "ROLE_MANAGEMENT";
+    private static final String USERS_NAMESPACE = "USER_MANAGEMENT";
+    private static final String OTHER_NAMESPACE = "OTHER";
 
     private final RoleMapper mapper = new RoleMapperImpl();
 
@@ -33,12 +38,13 @@ class RoleMapperTest {
     class ToSummary {
 
         @Test
-        void toSummary_shouldExposeUuidAsIdCodeAndSystemFlag() {
+        void toSummary_shouldExposeUuidAsIdCodeNamespaceAndSystemFlag() {
             Role role = adminRole();
 
             assertThat(mapper.toSummary(role))
-                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getCode, RoleSummaryDTO::getSystem)
-                    .containsExactly(role.getUuid(), SecurityConstants.ADMIN_ROLE_CODE, true);
+                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getCode, RoleSummaryDTO::getNamespace,
+                            RoleSummaryDTO::getSystem)
+                    .containsExactly(role.getUuid(), SecurityConstants.ADMIN_ROLE_CODE, CorePermissions.NAMESPACE, true);
         }
 
         @Test
@@ -67,12 +73,12 @@ class RoleMapperTest {
 
         @Test
         void toResponse_shouldExposeUuidAsIdAndCopyTheOtherFieldsButNotTheUserCount() {
-            Role role = role("custom", USERS);
+            Role role = roleInNamespace(USERS_NAMESPACE, "custom", USERS);
 
             assertThat(mapper.toResponse(role))
-                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getCode, RoleResponseDTO::getSystem,
-                            RoleResponseDTO::getPermissions, RoleResponseDTO::getUserCount)
-                    .containsExactly(role.getUuid(), null, false, Set.of(USERS), null);
+                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getCode, RoleResponseDTO::getNamespace,
+                            RoleResponseDTO::getSystem, RoleResponseDTO::getPermissions, RoleResponseDTO::getUserCount)
+                    .containsExactly(role.getUuid(), null, USERS_NAMESPACE, false, Set.of(USERS), null);
         }
 
         @Test
@@ -144,15 +150,15 @@ class RoleMapperTest {
         }
 
         @Test
-        void updateEntity_shouldKeepCodeAndUuid() {
+        void updateEntity_shouldKeepCodeNamespaceAndUuid() {
             Role role = adminRole();
             String uuid = role.getUuid();
 
             mapper.updateEntity(request("new", ROLES), role);
 
             assertThat(role)
-                    .extracting(Role::getCode, Role::getUuid)
-                    .containsExactly(SecurityConstants.ADMIN_ROLE_CODE, uuid);
+                    .extracting(Role::getCode, Role::getNamespace, Role::getUuid)
+                    .containsExactly(SecurityConstants.ADMIN_ROLE_CODE, CorePermissions.NAMESPACE, uuid);
         }
 
         @Test
@@ -179,17 +185,69 @@ class RoleMapperTest {
             Role role = role("old", USERS);
             Set<RoleTranslation> translations = Set.copyOf(role.getTranslations());
 
-            assertThat(mapper.updateEntity(null, role)).isSameAs(role);
+            assertThat(mapper.updateEntity((RoleUpdateRequestDTO) null, role)).isSameAs(role);
             assertThat(role.getTranslations()).isEqualTo(translations);
             assertThat(role.getPermissions()).containsExactly(USERS);
         }
 
-        private static RoleRequestDTO request(String name, String... permissions) {
-            return new RoleRequestDTO()
-                    .translations(new ArrayList<>(List.of(
-                            new RoleTranslationDTO().language(LanguageDTO.EN).name(name).description(name + " description"),
-                            new RoleTranslationDTO().language(LanguageDTO.IT).name(name + "-it").description(name + " descrizione"))))
+        private static RoleUpdateRequestDTO request(String name, String... permissions) {
+            return new RoleUpdateRequestDTO()
+                    .translations(translationDtos(name))
                     .permissions(new LinkedHashSet<>(List.of(permissions)));
         }
+    }
+
+    @Nested
+    class UpdateEntityFromCreateRequest {
+
+        @Test
+        void updateEntity_shouldCopyNamespaceTranslationsAndPermissions() {
+            Role role = new Role();
+
+            assertThat(mapper.updateEntity(request(USERS_NAMESPACE, "new", USERS), role)).isSameAs(role);
+            assertThat(role)
+                    .extracting(Role::getNamespace, Role::getPermissions, Role::getCode)
+                    .containsExactly(USERS_NAMESPACE, Set.of(USERS), null);
+            assertThat(role.getTranslations())
+                    .extracting(RoleTranslation::getLanguage, RoleTranslation::getName, RoleTranslation::getDescription)
+                    .containsExactlyInAnyOrder(
+                            tuple(Language.EN, "new", "new description"),
+                            tuple(Language.IT, "new-it", "new descrizione"));
+        }
+
+        @Test
+        void updateEntity_shouldKeepCodeAndUuid() {
+            Role role = adminRole();
+            String uuid = role.getUuid();
+
+            mapper.updateEntity(request(OTHER_NAMESPACE, "new", ROLES), role);
+
+            assertThat(role)
+                    .extracting(Role::getCode, Role::getUuid)
+                    .containsExactly(SecurityConstants.ADMIN_ROLE_CODE, uuid);
+        }
+
+        @Test
+        void updateEntity_shouldLeaveTheRoleUntouched_whenRequestIsNull() {
+            Role role = roleInNamespace(USERS_NAMESPACE, "old", USERS);
+
+            assertThat(mapper.updateEntity((RoleCreateRequestDTO) null, role)).isSameAs(role);
+            assertThat(role)
+                    .extracting(Role::getNamespace, Role::getPermissions)
+                    .containsExactly(USERS_NAMESPACE, Set.of(USERS));
+        }
+
+        private static RoleCreateRequestDTO request(String namespace, String name, String... permissions) {
+            return new RoleCreateRequestDTO()
+                    .namespace(namespace)
+                    .translations(translationDtos(name))
+                    .permissions(new LinkedHashSet<>(List.of(permissions)));
+        }
+    }
+
+    private static List<RoleTranslationDTO> translationDtos(String name) {
+        return new ArrayList<>(List.of(
+                new RoleTranslationDTO().language(LanguageDTO.EN).name(name).description(name + " description"),
+                new RoleTranslationDTO().language(LanguageDTO.IT).name(name + "-it").description(name + " descrizione")));
     }
 }

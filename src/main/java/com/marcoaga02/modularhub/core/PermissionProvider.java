@@ -9,6 +9,8 @@ public interface PermissionProvider {
 
     String getNamespace();
 
+    String getIcon();
+
     List<String> getPermissions();
 
     Map<Language, RoleText> getSystemRoleTexts();

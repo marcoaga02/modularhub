@@ -1,7 +1,8 @@
 package com.marcoaga02.modularhub.core.api.controller;
 
-import com.marcoaga02.modularhub.core.api.dto.RoleRequestDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.openapi.RoleApi;
 import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import org.springframework.http.HttpStatus;
@@ -32,15 +33,15 @@ public class RoleController implements RoleApi {
     }
 
     @Override
-    public ResponseEntity<RoleResponseDTO> createRole(RoleRequestDTO roleRequestDTO) {
+    public ResponseEntity<RoleResponseDTO> createRole(RoleCreateRequestDTO roleCreateRequestDTO) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(roleService.createRole(roleRequestDTO));
+                .body(roleService.createRole(roleCreateRequestDTO));
     }
 
     @Override
-    public ResponseEntity<RoleResponseDTO> updateRole(String uuid, RoleRequestDTO roleRequestDTO) {
-        return ResponseEntity.ok(roleService.updateRole(uuid, roleRequestDTO));
+    public ResponseEntity<RoleResponseDTO> updateRole(String uuid, RoleUpdateRequestDTO roleUpdateRequestDTO) {
+        return ResponseEntity.ok(roleService.updateRole(uuid, roleUpdateRequestDTO));
     }
 
     @Override

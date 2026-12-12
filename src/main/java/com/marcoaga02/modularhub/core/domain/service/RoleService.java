@@ -1,15 +1,18 @@
 package com.marcoaga02.modularhub.core.domain.service;
 
-import com.marcoaga02.modularhub.core.api.dto.RoleRequestDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.exception.role.InvalidRoleTranslationsException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleAlreadyExistsException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleInUseException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
+import com.marcoaga02.modularhub.core.api.exception.role.RolePermissionOutsideNamespaceException;
 import com.marcoaga02.modularhub.core.api.exception.role.SystemRoleNotEditableException;
 import com.marcoaga02.modularhub.core.api.exception.role.UnknownPermissionException;
+import com.marcoaga02.modularhub.core.api.exception.role.UnknownRoleNamespaceException;
 import com.marcoaga02.modularhub.core.api.mapper.RoleMapper;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
@@ -83,11 +86,14 @@ public class RoleService {
     }
 
     @Transactional
-    public RoleResponseDTO createRole(RoleRequestDTO request) {
+    public RoleResponseDTO createRole(RoleCreateRequestDTO request) {
+        validateNamespaceExists(request.getNamespace());
+
         normalizeTexts(request.getTranslations());
 
         validateTranslationsCoverEveryLanguage(request.getTranslations());
         validatePermissionsAreInCatalog(request.getPermissions());
+        validatePermissionsAreInNamespace(request.getNamespace(), request.getPermissions());
         validateNamesAreUnique(request.getTranslations(), null);
 
         Role role = new Role();
@@ -97,7 +103,7 @@ public class RoleService {
     }
 
     @Transactional
-    public RoleResponseDTO updateRole(String uuid, RoleRequestDTO request) {
+    public RoleResponseDTO updateRole(String uuid, RoleUpdateRequestDTO request) {
         Role role = findRoleByUuid(uuid);
 
         validateRoleIsEditable(role);
@@ -106,6 +112,7 @@ public class RoleService {
 
         validateTranslationsCoverEveryLanguage(request.getTranslations());
         validatePermissionsAreInCatalog(request.getPermissions());
+        validatePermissionsAreInNamespace(role.getNamespace(), request.getPermissions());
         validateNamesAreUnique(request.getTranslations(), uuid);
 
         roleMapper.updateEntity(request, role);
@@ -182,6 +189,21 @@ public class RoleService {
 
         if (!unknown.isEmpty()) {
             throw new UnknownPermissionException(unknown);
+        }
+    }
+
+    private void validateNamespaceExists(String namespace) {
+        if (!permissionService.hasNamespace(namespace)) {
+            throw new UnknownRoleNamespaceException(namespace);
+        }
+    }
+
+    private void validatePermissionsAreInNamespace(String namespace, Set<String> permissions) {
+        Set<String> outside = new LinkedHashSet<>(permissions);
+        outside.removeAll(permissionService.getNamespacePermissions(namespace));
+
+        if (!outside.isEmpty()) {
+            throw new RolePermissionOutsideNamespaceException(namespace, outside);
         }
     }
 

@@ -19,6 +19,7 @@ describe('UserDetailComponent', () => {
 
   const role: RoleSummary = {
     id: 'role-id' as UUID,
+    namespace: 'USER_MANAGEMENT',
     system: false,
     translations: [
       { language: Language.En, name: 'Operators' },
