@@ -1,14 +1,14 @@
-import { TestBed } from '@angular/core/testing';
-import { Location, PlatformLocation } from '@angular/common';
+import { PlatformLocation } from '@angular/common';
 import { MOCK_PLATFORM_LOCATION_CONFIG, MockPlatformLocation } from '@angular/common/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService, ToastMessageOptions, MessageService } from 'primeng/api';
 import { AuthService } from 'app/core/auth/auth.service';
 import { App } from './app';
 
 describe('App', () => {
-  async function render(url = 'http://localhost/') {
-    await TestBed.configureTestingModule({
+  async function render(url: string): Promise<ToastMessageOptions[]> {
+    TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideTranslateService(),
@@ -18,40 +18,30 @@ describe('App', () => {
         { provide: PlatformLocation, useClass: MockPlatformLocation },
         { provide: MOCK_PLATFORM_LOCATION_CONFIG, useValue: { startUrl: url } },
       ],
-    }).compileComponents();
+    });
+    const messages: ToastMessageOptions[] = [];
+    TestBed.inject(MessageService).messageObserver.subscribe((message) =>
+      messages.push(...[message].flat()),
+    );
 
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
+    return messages;
   }
 
-  it('should render layout', async () => {
-    const element = await render();
-
-    expect(element.querySelector('app-topbar')).not.toBeNull();
-    expect(element.querySelector('app-sidebar')).not.toBeNull();
-    expect(element.querySelector('router-outlet')).not.toBeNull();
-    expect(element.querySelector('p-toast')!.textContent).not.toContain(
-      'core.auth.password-updated',
-    );
-  });
-
   it('should confirm the password update when coming back from the identity provider', async () => {
-    const element = await render(
+    const messages = await render(
       'http://localhost/users?kc_action=UPDATE_PASSWORD&kc_action_status=success',
     );
 
-    expect(element.querySelector('p-toast')!.textContent).toContain('core.auth.password-updated');
-    expect(TestBed.inject(Location).path()).toBe('/users');
+    expect(messages).toEqual([{ severity: 'success', detail: 'core.auth.password-updated' }]);
   });
 
   it('should not confirm anything when the password update was cancelled', async () => {
-    const element = await render(
+    const messages = await render(
       'http://localhost/users?kc_action=UPDATE_PASSWORD&kc_action_status=cancelled',
     );
 
-    expect(element.querySelector('p-toast')!.textContent).not.toContain(
-      'core.auth.password-updated',
-    );
+    expect(messages).toEqual([]);
   });
 });

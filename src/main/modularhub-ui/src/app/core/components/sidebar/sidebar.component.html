@@ -22,7 +22,7 @@
           | translate
       "
       (mouseenter)="isHovered.set(true)"
-      (click)="togglePinned()"
+      (click)="onPinToggleClick()"
     >
       <svg
         viewBox="0 0 24 24"
@@ -54,7 +54,7 @@
           [class.text-on-highlight]="isSettingsActive() && !(isExpanded() && isSettingsOpen())"
           [attr.aria-expanded]="isExpanded() && isSettingsOpen()"
           [attr.aria-label]="'core.components.sidebar.settings' | translate"
-          (click)="toggleSettings()"
+          (click)="onSettingsClick()"
         >
           <i class="pi pi-cog shrink-0 text-lg"></i>
           @if (isExpanded()) {
@@ -82,7 +82,7 @@
     <button
       type="button"
       class="flex h-10 w-full items-center gap-3 rounded-lg px-3.5 text-muted hover:bg-content-hover hover:text-danger"
-      (click)="logout()"
+      (click)="onLogoutClick()"
     >
       <i class="pi pi-sign-out shrink-0 text-lg"></i>
       @if (isExpanded()) {

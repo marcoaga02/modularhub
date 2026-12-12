@@ -13,3 +13,7 @@ export function deepestTitle(route: RouteNode): string | undefined {
 
   return current.data['title'];
 }
+
+export function topLevelPath(url: string): string {
+  return url.split(/[/?#]/)[1] ?? '';
+}
