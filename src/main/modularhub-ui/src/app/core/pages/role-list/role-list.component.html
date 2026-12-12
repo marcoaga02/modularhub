@@ -44,7 +44,7 @@
           <span class="flex-1 truncate text-xs font-semibold tracking-wide uppercase">{{
             'permissions.providers.' + scope.data.namespace | translate
           }}</span>
-          <p-badge [value]="scope.data.roleCount" severity="secondary" />
+          <p-badge [value]="scope.data.roles.length" severity="secondary" />
         </div>
       </ng-template>
       <ng-template pTemplate="role" [appTemplateItem]="roleNodes()" let-node>

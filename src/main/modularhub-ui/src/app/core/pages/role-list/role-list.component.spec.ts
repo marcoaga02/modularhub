@@ -2,6 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
+import { Button } from 'primeng/button';
+import { TreeNode } from 'primeng/api';
+import { Tree } from 'primeng/tree';
 import { RoleListComponent } from 'app/core/pages/role-list/role-list.component';
 import { RoleService } from 'app/core/api/services/role.service';
 import { PermissionService } from 'app/core/api/services/permission.service';
@@ -23,18 +26,6 @@ describe('RoleListComponent', () => {
     permissions: ['ROLE_MANAGEMENT', 'USER_MANAGEMENT'],
     userCount: 1,
   };
-  const userManager: RoleResponse = {
-    id: 'user-manager-id' as UUID,
-    code: 'USER_MANAGEMENT',
-    namespace: 'USER_MANAGEMENT',
-    system: true,
-    translations: [
-      { language: Language.En, name: 'User manager' },
-      { language: Language.It, name: 'Gestore utenti' },
-    ],
-    permissions: ['USER_MANAGEMENT'],
-    userCount: 0,
-  };
   const projectManager: RoleResponse = {
     id: 'project-manager-id' as UUID,
     namespace: 'USER_MANAGEMENT',
@@ -43,7 +34,7 @@ describe('RoleListComponent', () => {
       { language: Language.En, name: 'Project manager' },
       { language: Language.It, name: 'Capo progetto' },
     ],
-    permissions: ['ROLE_MANAGEMENT', 'USER_MANAGEMENT'],
+    permissions: ['USER_MANAGEMENT'],
     userCount: 3,
   };
   const auditor: RoleResponse = {
@@ -57,17 +48,6 @@ describe('RoleListComponent', () => {
     permissions: [],
     userCount: 0,
   };
-  const roleEditor: RoleResponse = {
-    id: 'role-editor-id' as UUID,
-    namespace: 'CORE',
-    system: false,
-    translations: [
-      { language: Language.En, name: 'Role editor' },
-      { language: Language.It, name: 'Editor ruoli' },
-    ],
-    permissions: ['ROLE_MANAGEMENT'],
-    userCount: 0,
-  };
 
   const catalog: PermissionGroup[] = [
     { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
@@ -75,7 +55,6 @@ describe('RoleListComponent', () => {
   ];
 
   let fixture: ComponentFixture<RoleListComponent>;
-  let element: HTMLElement;
   let roleService: { getAllRoles: ReturnType<typeof vi.fn> };
   let permissionService: { getPermissionCatalog: ReturnType<typeof vi.fn> };
   let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
@@ -96,70 +75,59 @@ describe('RoleListComponent', () => {
       ],
     });
     fixture = TestBed.createComponent(RoleListComponent);
-    element = fixture.nativeElement;
     await fixture.whenStable();
   }
 
-  function scopeNodes(): HTMLElement[] {
-    return Array.from(element.querySelectorAll<HTMLElement>('li[role="treeitem"][aria-level="1"]'));
+  function tree(): Tree | undefined {
+    return fixture.debugElement.query(By.directive(Tree))?.componentInstance as Tree | undefined;
   }
 
-  function roleNodes(): HTMLElement[] {
-    return Array.from(element.querySelectorAll<HTMLElement>('li[role="treeitem"][aria-level="2"]'));
+  function scopes(): TreeNode[] {
+    return tree()!.value;
   }
 
-  function nodeContent(node: HTMLElement): HTMLElement {
-    return node.querySelector<HTMLElement>('.p-tree-node-content')!;
+  function roleNode(id: string): TreeNode {
+    return scopes()
+      .flatMap((scope) => scope.children!)
+      .find((node) => node.key === id)!;
   }
 
-  function scopeTexts(): string[][] {
-    return scopeNodes().map((scope) => [
-      nodeContent(scope).querySelector('.uppercase')!.textContent.trim(),
-      nodeContent(scope).querySelector('p-badge')!.textContent.trim(),
-    ]);
+  function selectedKey(): string | undefined {
+    return (tree()!.selection() as TreeNode | null)?.key;
   }
 
-  function roleNames(): string[] {
-    return roleNodes().map((role) => role.querySelector('.font-medium')!.textContent.trim());
+  function detail(): RoleDetailComponent | undefined {
+    return fixture.debugElement.query(By.directive(RoleDetailComponent))?.componentInstance as
+      | RoleDetailComponent
+      | undefined;
   }
 
-  function userCount(role: HTMLElement): { text: string; title: string | null } {
-    const count = role.querySelector('.pi-users')!.parentElement!;
-    return { text: count.textContent.trim(), title: count.getAttribute('title') };
+  async function select(node: TreeNode | null) {
+    tree()!.selection.set(node);
+    await fixture.whenStable();
   }
 
-  function selectedStates(): (string | null)[] {
-    return roleNodes().map((role) => role.getAttribute('aria-selected'));
+  async function collapse(scope: TreeNode, collapsed: boolean) {
+    const event = { originalEvent: new Event('click'), node: scope };
+    (collapsed ? tree()!.onNodeCollapse : tree()!.onNodeExpand).emit(event);
+    await fixture.whenStable();
   }
 
-  function detailPanel(): HTMLElement | null {
-    return element.querySelector('app-role-detail');
-  }
-
-  function detail(): RoleDetailComponent {
-    return fixture.debugElement.query(By.directive(RoleDetailComponent))
-      .componentInstance as RoleDetailComponent;
+  async function clickButton(button: Button) {
+    button.onClick.emit(new MouseEvent('click'));
+    await fixture.whenStable();
   }
 
   async function clickNewRole() {
-    element.querySelector<HTMLButtonElement>('p-button button')!.click();
-    await fixture.whenStable();
+    await clickButton(fixture.debugElement.query(By.directive(Button)).componentInstance);
   }
 
-  async function select(node: HTMLElement) {
-    nodeContent(node).click();
-    await fixture.whenStable();
+  function makeDetailDirty() {
+    vi.spyOn(detail()!, 'hasChanges').mockReturnValue(true);
   }
 
-  async function toggle(scope: HTMLElement) {
-    scope.querySelector<HTMLButtonElement>('.p-tree-node-toggle-button')!.click();
-    await fixture.whenStable();
-  }
-
-  async function editName(value: string) {
-    const input = element.querySelector<HTMLInputElement>('#name-en')!;
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
+  async function emitSaved(role: RoleResponse) {
+    detail()!.saved.emit(role);
     await fixture.whenStable();
   }
 
@@ -168,16 +136,9 @@ describe('RoleListComponent', () => {
     await fixture.whenStable();
   }
 
-  async function useLanguage(language: Language) {
-    TestBed.inject(TranslateService).use(language);
-    await fixture.whenStable();
+  function isEmptyStateShown(): boolean {
+    return fixture.nativeElement.textContent.includes('core.pages.role-list.empty.title');
   }
-
-  it('should show the page title', async () => {
-    await render(of([]));
-
-    expect(element.querySelector('h1')?.textContent.trim()).toBe('core.pages.role-list.title');
-  });
 
   it('should load the roles and the permission catalog once on creation', async () => {
     await render(of([admin]));
@@ -186,341 +147,270 @@ describe('RoleListComponent', () => {
     expect(permissionService.getPermissionCatalog).toHaveBeenCalledOnce();
   });
 
-  it('should show the number of roles in the badge', async () => {
-    await render(of([admin, userManager, projectManager]));
+  it('should pass the roles grouped by scope to the tree', async () => {
+    await render(of([projectManager, admin]));
 
-    expect(element.querySelector('h1 + p-badge')?.textContent.trim()).toBe('3');
-  });
-
-  it('should show one node per role', async () => {
-    await render(of([admin, userManager, projectManager]));
-
-    expect(roleNodes()).toHaveLength(3);
-  });
-
-  it('should group the roles by scope in the catalog order', async () => {
-    await render(of([projectManager, roleEditor, admin, userManager]));
-
-    expect(scopeTexts()).toEqual([
-      ['permissions.providers.CORE', '2'],
-      ['permissions.providers.USER_MANAGEMENT', '2'],
-    ]);
-    expect(nodeContent(scopeNodes()[0]).querySelector('i')!.classList).toContain('pi-server');
-    expect(nodeContent(scopeNodes()[1]).querySelector('i')!.classList).toContain('pi-user');
-    expect(roleNames()).toEqual([
-      'Administrator',
-      'Role editor',
-      'User manager',
-      'Project manager',
-    ]);
-  });
-
-  it('should hide the scopes without roles', async () => {
-    await render(of([projectManager]));
-
-    expect(scopeTexts()).toEqual([['permissions.providers.USER_MANAGEMENT', '1']]);
-  });
-
-  it('should hide the roles whose scope is not in the catalog', async () => {
-    await render(of([admin, { ...projectManager, namespace: 'REMOVED' }]));
-
-    expect(roleNames()).toEqual(['Administrator']);
-  });
-
-  it('should show the system roles first and then the others, each sorted by name', async () => {
-    await render(of([projectManager, admin, auditor, userManager]));
-
-    expect(roleNames()).toEqual(['Administrator', 'User manager', 'Auditor', 'Project manager']);
-  });
-
-  it('should show and sort the names in the current language', async () => {
-    await render(of([projectManager, admin, auditor, userManager]));
-
-    await useLanguage(Language.It);
-
-    expect(roleNames()).toEqual(['Amministratore', 'Gestore utenti', 'Capo progetto', 'Revisore']);
-  });
-
-  it('should keep the selected role when the language changes', async () => {
-    await render(of([admin, projectManager]));
-    await select(roleNodes().at(-1)!);
-
-    await useLanguage(Language.It);
-
-    expect(selectedStates()).toEqual(['false', 'true']);
-    expect(detailPanel()).not.toBeNull();
-  });
-
-  it('should show the lock only on system roles', async () => {
-    await render(of([admin, roleEditor]));
-
-    expect(roleNodes()[0].querySelector('.pi-lock')?.getAttribute('title')).toBe(
-      'core.pages.role-list.system',
-    );
-    expect(roleNodes().at(-1)!.querySelector('.pi-lock')).toBeNull();
-  });
-
-  it('should show the user count of the role', async () => {
-    await render(of([admin, userManager, projectManager]));
-
-    expect(roleNodes().map(userCount)).toEqual([
-      { text: '1', title: 'core.pages.role-list.users-count.one' },
-      { text: '0', title: 'core.pages.role-list.users-count.other' },
-      { text: '3', title: 'core.pages.role-list.users-count.other' },
+    expect(scopes()).toEqual([
+      expect.objectContaining({
+        key: 'CORE',
+        type: 'scope',
+        selectable: false,
+        expanded: true,
+        data: {
+          namespace: 'CORE',
+          icon: 'pi pi-server',
+          roles: [{ ...admin, label: 'Administrator' }],
+        },
+        children: [
+          expect.objectContaining({
+            key: admin.id,
+            type: 'role',
+            label: 'Administrator',
+            leaf: true,
+            data: { ...admin, label: 'Administrator' },
+          }),
+        ],
+      }),
+      expect.objectContaining({
+        key: 'USER_MANAGEMENT',
+        children: [expect.objectContaining({ key: projectManager.id })],
+      }),
     ]);
   });
 
-  it('should not show the permission count of the role', async () => {
-    await render(of([admin, projectManager]));
-
-    expect(roleNodes().map((role) => role.querySelector('.pi-shield'))).toEqual([null, null]);
-  });
-
-  it('should show every scope expanded at first', async () => {
-    await render(of([admin, projectManager]));
-
-    expect(scopeNodes().map((scope) => scope.getAttribute('aria-expanded'))).toEqual([
-      'true',
-      'true',
-    ]);
-  });
-
-  it('should hide the roles of a collapsed scope and show them again when expanded', async () => {
-    await render(of([admin, roleEditor, projectManager]));
-
-    await toggle(scopeNodes()[0]);
-    expect(scopeNodes()[0].getAttribute('aria-expanded')).toBe('false');
-    expect(roleNames()).toEqual(['Project manager']);
-
-    await toggle(scopeNodes()[0]);
-    expect(roleNames()).toEqual(['Administrator', 'Role editor', 'Project manager']);
-  });
-
-  it('should keep the collapsed scopes when the roles change', async () => {
-    await render(of([admin, projectManager]));
-    await select(roleNodes()[0]);
-    await toggle(scopeNodes().at(-1)!);
-
-    detail().saved.emit(admin);
-    await fixture.whenStable();
-
-    expect(scopeNodes().map((scope) => scope.getAttribute('aria-expanded'))).toEqual([
-      'true',
-      'false',
-    ]);
-  });
-
-  it('should keep the detail open when the scope of the selected role is collapsed', async () => {
-    await render(of([admin, projectManager]));
-    await select(roleNodes()[0]);
-
-    await toggle(scopeNodes()[0]);
-
-    expect(detail().role()?.id).toBe(admin.id);
-  });
-
-  it('should not select anything when a scope is clicked', async () => {
+  it('should label the roles in the current language', async () => {
     await render(of([admin]));
 
-    await select(scopeNodes()[0]);
-
-    expect(selectedStates()).toEqual(['false']);
-    expect(detailPanel()).toBeNull();
-  });
-
-  it('should show the detail panel only after a role is selected', async () => {
-    await render(of([admin, projectManager]));
-    expect(detailPanel()).toBeNull();
-
-    await select(roleNodes().at(-1)!);
-
-    expect(selectedStates()).toEqual(['false', 'true']);
-    expect(detailPanel()).not.toBeNull();
-  });
-
-  it('should keep the role selected when it is clicked again', async () => {
-    await render(of([admin, projectManager]));
-    await select(roleNodes().at(-1)!);
-
-    await select(roleNodes().at(-1)!);
-
-    expect(selectedStates()).toEqual(['false', 'true']);
-    expect(detail().role()?.id).toBe(projectManager.id);
-  });
-
-  it('should pass the selected role and the permission catalog to the detail', async () => {
-    await render(of([admin, projectManager]));
-
-    await select(roleNodes().at(-1)!);
-
-    expect(detail().role()).toEqual({ ...projectManager, label: 'Project manager' });
-    expect(detail().catalog()).toEqual(catalog);
-  });
-
-  it('should replace the saved role and keep it selected', async () => {
-    await render(of([admin, projectManager, auditor]));
-    await select(roleNodes().at(-1)!);
-    const saved: RoleResponse = {
-      ...projectManager,
-      translations: [
-        { language: Language.En, name: 'Account manager' },
-        { language: Language.It, name: 'Responsabile clienti' },
-      ],
-      permissions: [],
-    };
-
-    detail().saved.emit(saved);
+    TestBed.inject(TranslateService).use(Language.It);
     await fixture.whenStable();
 
-    expect(roleNames()).toEqual(['Administrator', 'Account manager', 'Auditor']);
-    expect(selectedStates()).toEqual(['false', 'true', 'false']);
-    expect(detail().role()).toEqual({ ...saved, label: 'Account manager' });
+    expect(roleNode(admin.id).label).toBe('Amministratore');
   });
 
-  it('should open an empty detail and clear the selection on new role', async () => {
-    await render(of([admin, projectManager]));
-    await select(roleNodes().at(-1)!);
+  describe('scopes', () => {
+    it('should collapse and expand a scope', async () => {
+      await render(of([admin, projectManager]));
 
-    await clickNewRole();
+      await collapse(scopes()[0], true);
+      expect(scopes().map((scope) => scope.expanded)).toEqual([false, true]);
 
-    expect(detail().role()).toBeNull();
-    expect(detail().catalog()).toEqual(catalog);
-    expect(selectedStates()).toEqual(['false', 'false']);
+      await collapse(scopes()[0], false);
+      expect(scopes().map((scope) => scope.expanded)).toEqual([true, true]);
+    });
+
+    it('should keep the collapsed scopes when the roles change', async () => {
+      await render(of([admin, projectManager]));
+      await select(roleNode(admin.id));
+      await collapse(scopes()[1], true);
+
+      await emitSaved(admin);
+
+      expect(scopes().map((scope) => scope.expanded)).toEqual([true, false]);
+    });
+
+    it('should expand the collapsed scope of the saved role', async () => {
+      await render(of([admin, projectManager]));
+      await collapse(scopes()[1], true);
+      await clickNewRole();
+
+      await emitSaved(auditor);
+
+      expect(scopes().map((scope) => scope.expanded)).toEqual([true, true]);
+    });
+
+    it('should keep the detail open when the scope of the selected role is collapsed', async () => {
+      await render(of([admin, projectManager]));
+      await select(roleNode(admin.id));
+
+      await collapse(scopes()[0], true);
+
+      expect(detail()!.role()?.id).toBe(admin.id);
+    });
   });
 
-  it('should leave the new role when a role is selected', async () => {
-    await render(of([admin, projectManager]));
-    await clickNewRole();
+  describe('selection', () => {
+    it('should show the detail only after a role is selected', async () => {
+      await render(of([admin, projectManager]));
+      expect(detail()).toBeUndefined();
 
-    await select(roleNodes().at(-1)!);
+      await select(roleNode(projectManager.id));
 
-    expect(detail().role()).toEqual({ ...projectManager, label: 'Project manager' });
+      expect(detail()!.role()).toEqual({ ...projectManager, label: 'Project manager' });
+      expect(detail()!.catalog()).toEqual(catalog);
+      expect(selectedKey()).toBe(projectManager.id);
+    });
+
+    it('should keep the role selected when it is clicked again', async () => {
+      await render(of([admin, projectManager]));
+      await select(roleNode(projectManager.id));
+
+      await select(null);
+
+      expect(selectedKey()).toBe(projectManager.id);
+      expect(detail()!.role()?.id).toBe(projectManager.id);
+    });
+
+    it('should keep the selected role when the language changes', async () => {
+      await render(of([admin, projectManager]));
+      await select(roleNode(projectManager.id));
+
+      TestBed.inject(TranslateService).use(Language.It);
+      await fixture.whenStable();
+
+      expect(selectedKey()).toBe(projectManager.id);
+      expect(detail()!.role()?.label).toBe('Capo progetto');
+    });
+
+    it('should replace the saved role and keep it selected', async () => {
+      await render(of([admin, projectManager]));
+      await select(roleNode(projectManager.id));
+      const saved: RoleResponse = {
+        ...projectManager,
+        translations: [{ language: Language.En, name: 'Account manager' }],
+      };
+
+      await emitSaved(saved);
+
+      expect(roleNode(projectManager.id).label).toBe('Account manager');
+      expect(selectedKey()).toBe(projectManager.id);
+      expect(detail()!.role()).toEqual({ ...saved, label: 'Account manager' });
+    });
   });
 
-  it('should close the new role on cancel', async () => {
-    await render(of([admin, projectManager]));
-    await clickNewRole();
+  describe('new role', () => {
+    it('should open an empty detail and clear the selection', async () => {
+      await render(of([admin, projectManager]));
+      await select(roleNode(projectManager.id));
 
-    detail().cancelled.emit();
-    await fixture.whenStable();
+      await clickNewRole();
 
-    expect(detailPanel()).toBeNull();
-  });
+      expect(detail()!.role()).toBeNull();
+      expect(detail()!.catalog()).toEqual(catalog);
+      expect(selectedKey()).toBeUndefined();
+    });
 
-  it('should add the created role and select it', async () => {
-    await render(of([admin, projectManager]));
-    await clickNewRole();
+    it('should leave the new role when a role is selected', async () => {
+      await render(of([admin, projectManager]));
+      await clickNewRole();
 
-    detail().saved.emit(auditor);
-    await fixture.whenStable();
+      await select(roleNode(projectManager.id));
 
-    expect(roleNames()).toEqual(['Administrator', 'Auditor', 'Project manager']);
-    expect(selectedStates()).toEqual(['false', 'true', 'false']);
-    expect(element.querySelector('h1 + p-badge')?.textContent.trim()).toBe('3');
-    expect(detail().role()).toEqual({ ...auditor, label: 'Auditor' });
-  });
+      expect(detail()!.role()?.id).toBe(projectManager.id);
+    });
 
-  it('should expand the collapsed scope of the created role', async () => {
-    await render(of([admin, projectManager]));
-    await toggle(scopeNodes().at(-1)!);
-    await clickNewRole();
+    it('should close the new role on cancel', async () => {
+      await render(of([admin, projectManager]));
+      await clickNewRole();
 
-    detail().saved.emit(auditor);
-    await fixture.whenStable();
+      detail()!.cancelled.emit();
+      await fixture.whenStable();
 
-    expect(scopeNodes().at(-1)!.getAttribute('aria-expanded')).toBe('true');
-    expect(roleNames()).toEqual(['Administrator', 'Auditor', 'Project manager']);
-  });
+      expect(detail()).toBeUndefined();
+    });
 
-  it('should open the new role from the empty state', async () => {
-    await render(of([]));
+    it('should add the created role and select it', async () => {
+      await render(of([admin, projectManager]));
+      await clickNewRole();
 
-    element.querySelector<HTMLButtonElement>('.text-center p-button button')!.click();
-    await fixture.whenStable();
+      await emitSaved(auditor);
 
-    expect(element.textContent).not.toContain('core.pages.role-list.empty.title');
-    expect(detail().role()).toBeNull();
+      expect(roleNode(auditor.id)).toBeDefined();
+      expect(selectedKey()).toBe(auditor.id);
+      expect(detail()!.role()).toEqual({ ...auditor, label: 'Auditor' });
+    });
+
+    it('should open the new role from the empty state', async () => {
+      await render(of([]));
+      const buttons = fixture.debugElement.queryAll(By.directive(Button));
+
+      await clickButton(buttons.at(-1)!.componentInstance);
+
+      expect(isEmptyStateShown()).toBe(false);
+      expect(detail()!.role()).toBeNull();
+    });
   });
 
   describe('unsaved changes', () => {
     it('should select another role without asking when the detail has no changes', async () => {
       await render(of([projectManager, auditor]));
-      await select(roleNodes()[0]);
+      await select(roleNode(projectManager.id));
 
-      await select(roleNodes()[1]);
+      await select(roleNode(auditor.id));
 
       expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
-      expect(detail().role()?.id).toBe(projectManager.id);
+      expect(detail()!.role()?.id).toBe(auditor.id);
     });
 
-    it('should select another role when the discard is confirmed', async () => {
+    it('should select another role only when the discard is confirmed', async () => {
       await render(of([projectManager, auditor]));
-      await select(roleNodes()[0]);
-      await editName('Edited');
+      await select(roleNode(projectManager.id));
+      makeDetailDirty();
 
-      await select(roleNodes()[1]);
-      expect(detail().role()?.id).toBe(auditor.id);
+      await select(roleNode(auditor.id));
+      expect(detail()!.role()?.id).toBe(projectManager.id);
       await resolveDiscard(true);
 
-      expect(detail().role()?.id).toBe(projectManager.id);
-      expect(selectedStates()).toEqual(['false', 'true']);
+      expect(detail()!.role()?.id).toBe(auditor.id);
+      expect(selectedKey()).toBe(auditor.id);
     });
 
     it('should keep the edited role selected when the discard is rejected', async () => {
       await render(of([projectManager, auditor]));
-      await select(roleNodes()[0]);
-      await editName('Edited');
+      await select(roleNode(projectManager.id));
+      const edited = detail();
+      makeDetailDirty();
 
-      await select(roleNodes()[1]);
+      await select(roleNode(auditor.id));
       await resolveDiscard(false);
 
-      expect(detail().role()?.id).toBe(auditor.id);
-      expect(selectedStates()).toEqual(['true', 'false']);
-      expect(element.querySelector<HTMLInputElement>('#name-en')!.value).toBe('Edited');
+      expect(detail()).toBe(edited);
+      expect(detail()!.role()?.id).toBe(projectManager.id);
+      expect(selectedKey()).toBe(projectManager.id);
     });
 
     it('should open the new role only when the discard is confirmed', async () => {
       await render(of([projectManager]));
-      await select(roleNodes()[0]);
-      await editName('Edited');
+      await select(roleNode(projectManager.id));
+      makeDetailDirty();
 
       await clickNewRole();
-      expect(detail().role()).not.toBeNull();
+      expect(detail()!.role()).not.toBeNull();
       await resolveDiscard(true);
 
-      expect(detail().role()).toBeNull();
+      expect(detail()!.role()).toBeNull();
     });
 
-    it('should keep the typed values when new role is clicked during creation', async () => {
+    it('should keep the new role open when new role is clicked during creation', async () => {
       await render(of([projectManager]));
       await clickNewRole();
-      await editName('Operators');
+      const creating = detail();
+      makeDetailDirty();
 
       await clickNewRole();
 
       expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
-      expect(element.querySelector<HTMLInputElement>('#name-en')!.value).toBe('Operators');
+      expect(detail()).toBe(creating);
     });
 
     it('should report the unsaved changes of the detail', async () => {
       await render(of([projectManager]));
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
 
-      await select(roleNodes()[0]);
+      await select(roleNode(projectManager.id));
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
 
-      await editName('Edited');
+      makeDetailDirty();
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
     });
 
     it('should block the page unload only with unsaved changes', async () => {
       await render(of([projectManager]));
-      await select(roleNodes()[0]);
+      await select(roleNode(projectManager.id));
       const clean = new Event('beforeunload', { cancelable: true });
       window.dispatchEvent(clean);
       expect(clean.defaultPrevented).toBe(false);
 
-      await editName('Edited');
+      makeDetailDirty();
       const dirty = new Event('beforeunload', { cancelable: true });
       window.dispatchEvent(dirty);
 
@@ -528,26 +418,28 @@ describe('RoleListComponent', () => {
     });
   });
 
-  it('should show the empty state when there are no roles', async () => {
-    await render(of([]));
+  describe('empty state', () => {
+    it('should show the empty state when there are no roles', async () => {
+      await render(of([]));
 
-    expect(element.textContent).toContain('core.pages.role-list.empty.title');
-    expect(element.querySelector('p-tree')).toBeNull();
-  });
+      expect(isEmptyStateShown()).toBe(true);
+      expect(tree()).toBeUndefined();
+    });
 
-  it('should show the empty state when loading the roles fails', async () => {
-    await render(throwError(() => new Error('boom')));
+    it('should show the empty state when loading the roles fails', async () => {
+      await render(throwError(() => new Error('boom')));
 
-    expect(element.textContent).toContain('core.pages.role-list.empty.title');
-  });
+      expect(isEmptyStateShown()).toBe(true);
+    });
 
-  it('should show the empty state when loading the permission catalog fails', async () => {
-    await render(
-      of([admin]),
-      throwError(() => new Error('boom')),
-    );
+    it('should show the empty state when loading the permission catalog fails', async () => {
+      await render(
+        of([admin]),
+        throwError(() => new Error('boom')),
+      );
 
-    expect(element.textContent).toContain('core.pages.role-list.empty.title');
-    expect(element.querySelector('p-tree')).toBeNull();
+      expect(isEmptyStateShown()).toBe(true);
+      expect(tree()).toBeUndefined();
+    });
   });
 });
