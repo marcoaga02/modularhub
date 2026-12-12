@@ -73,7 +73,8 @@
       [rows]="criteria.limit"
       (onLazyLoad)="onLazyLoad($event)"
       selectionMode="single"
-      [(selection)]="selectedUser"
+      [selection]="selectedUser()"
+      (selectionChange)="onSelectionChange($event)"
       dataKey="id"
       [paginator]="totalRecords() > criteria.limit"
       [(first)]="first"
@@ -99,7 +100,7 @@
                 shape="circle"
                 class="shrink-0"
                 [class]="
-                  user.id === selectedUser()?.id
+                  user.id === selectedUserId()
                     ? 'bg-primary text-on-primary'
                     : 'bg-content-hover text-muted'
                 "
@@ -150,7 +151,7 @@
         [user]="user"
         (edit)="onEdit($event)"
         (remove)="onRemove($event)"
-        (dismiss)="selectedUser.set(null)"
+        (dismiss)="selectedUserId.set(null)"
       />
     </div>
   }

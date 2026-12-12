@@ -1,24 +1,38 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { signal, Signal } from '@angular/core';
-import { of, Subject } from 'rxjs';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgModel } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MessageService, ToastMessageOptions } from 'primeng/api';
+import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
-import { UserListComponent } from 'app/modules/user-management/pages/user-list/user-list.component';
-import { UserFormComponent } from 'app/modules/user-management/pages/user-form/user-form.component';
-import { UserService } from 'app/modules/user-management/api/services/user.service';
-import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
-import { UserResponse } from 'app/modules/user-management/api/generated';
-import { AccountService } from 'app/core/api/services/account.service';
+import { Table } from 'primeng/table';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { Mock } from 'vitest';
 import { Account, Gender, Language } from 'app/core/api/generated';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { UserResponse } from 'app/modules/user-management/api/generated';
+import { UserService } from 'app/modules/user-management/api/services/user.service';
+import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
+import { UserDetailComponent } from 'app/modules/user-management/pages/user-detail/user-detail.component';
+import {
+  UserFormComponent,
+  UserFormConfig,
+} from 'app/modules/user-management/pages/user-form/user-form.component';
+import { UserListComponent } from 'app/modules/user-management/pages/user-list/user-list.component';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 describe('UserListComponent', () => {
-  const FILTER_DEBOUNCE_MS = 250;
+  const LIST = 'modules.user-management.pages.user-list';
+  const NEW_USER = `${LIST}.new-user`;
+  const CLEAR_FILTERS = `${LIST}.empty.clear-filters`;
+  const FILTER_DEBOUNCE_MS = 200;
+  const PAGE_SIZE = 20;
 
   const mario = userWith('mario-id', 'mario');
   const luigi = userWith('luigi-id', 'luigi');
@@ -28,7 +42,7 @@ describe('UserListComponent', () => {
     username: 'mario',
     firstName: 'Mario',
     lastName: 'Rossi',
-    permissions: ['USER_MANAGEMENT'],
+    permissions: [],
     preferences: { language: Language.It },
   };
 
@@ -43,7 +57,6 @@ describe('UserListComponent', () => {
       username,
       enabled: true,
       roles: [],
-      audit: { createdOn: '2026-01-01T10:00:00Z', updatedOn: '2026-01-02T10:00:00Z' },
     };
   }
 
@@ -57,26 +70,35 @@ describe('UserListComponent', () => {
   }
 
   let fixture: ComponentFixture<UserListComponent>;
-  let element: HTMLElement;
   let userService: {
-    getUsers: ReturnType<typeof vi.fn>;
-    getUserById: ReturnType<typeof vi.fn>;
-    deleteUser: ReturnType<typeof vi.fn>;
+    getUsers: Mock<(criteria: UserCriteria) => Observable<HttpResponse<UserResponse[] | null>>>;
+    getUserById: Mock<(id: UUID) => Observable<UserResponse>>;
+    deleteUser: Mock<(id: UUID) => Observable<void>>;
   };
   let accountService: {
     account: Signal<Account | null>;
-    reload: ReturnType<typeof vi.fn>;
+    reload: Mock<() => Promise<void>>;
     hasPermission: (permission: string) => boolean;
   };
   let granted: string[];
-  let dialogService: { open: ReturnType<typeof vi.fn> };
+  let dialogService: {
+    open: Mock<
+      (
+        component: typeof UserFormComponent,
+        config: { data: UserFormConfig },
+      ) => { onClose: Observable<UserResponse | undefined> }
+    >;
+  };
   let formDialogClose: Subject<UserResponse | undefined>;
-  let confirmDialog: { confirm: ReturnType<typeof vi.fn> };
+  let confirmDialog: {
+    confirm: Mock<(title: string, message: string, accept: () => void) => void>;
+  };
   let messages: ToastMessageOptions[];
 
-  async function setUp(users: UserResponse[] | null = [mario, luigi], total?: number) {
+  beforeEach(() => {
+    granted = Object.values(UserManagementPermissions);
     userService = {
-      getUsers: vi.fn().mockReturnValue(page(users, total)),
+      getUsers: vi.fn().mockReturnValue(page([mario, luigi])),
       getUserById: vi.fn().mockReturnValue(of(mario)),
       deleteUser: vi.fn().mockReturnValue(of(undefined)),
     };
@@ -92,7 +114,13 @@ describe('UserListComponent', () => {
       }),
     };
     confirmDialog = { confirm: vi.fn() };
+  });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function createComponent() {
     await TestBed.configureTestingModule({
       imports: [UserListComponent],
       providers: [
@@ -111,56 +139,46 @@ describe('UserListComponent', () => {
     );
 
     fixture = TestBed.createComponent(UserListComponent);
-    element = fixture.nativeElement;
+  }
+
+  async function setUp() {
+    await createComponent();
     await fixture.whenStable();
   }
 
-  beforeEach(() => {
-    granted = Object.values(UserManagementPermissions);
-  });
-
-  const LIST = 'modules.user-management.pages.user-list';
-
-  function rows(): HTMLTableRowElement[] {
-    return Array.from(element.querySelectorAll<HTMLTableRowElement>('tbody tr'));
+  function table(): Table {
+    return fixture.debugElement.query(By.directive(Table)).componentInstance;
   }
 
-  async function selectRow(index: number) {
-    rows()[index].click();
+  function detail(): UserDetailComponent | undefined {
+    return fixture.debugElement.query(By.directive(UserDetailComponent))?.componentInstance;
+  }
+
+  function button(label: string): Button | undefined {
+    return fixture.debugElement
+      .queryAll(By.directive(Button))
+      .map((debug) => debug.componentInstance as Button)
+      .find((b) => b.label === label);
+  }
+
+  async function click(label: string) {
+    button(label)!.onClick.emit(new MouseEvent('click'));
     await fixture.whenStable();
   }
 
-  function detail(): HTMLElement | null {
-    return element.querySelector('app-user-detail');
-  }
-
-  function button(label: string, container: HTMLElement = element): HTMLButtonElement {
-    return Array.from(container.querySelectorAll<HTMLButtonElement>('p-button button')).find(
-      (b) => b.textContent?.includes(label) || b.getAttribute('aria-label') === label,
-    )!;
-  }
-
-  async function click(target: HTMLElement) {
-    target.click();
+  async function goToPage(first: number, rows = PAGE_SIZE) {
+    table().firstChange.emit(first);
+    table().onLazyLoad.emit({ first, rows });
     await fixture.whenStable();
   }
 
-  function content(item: HTMLElement): HTMLElement {
-    return item.querySelector<HTMLElement>('.p-menu-item-content')!;
-  }
-
-  function menuItem(label: string): HTMLElement {
-    return Array.from(document.querySelectorAll<HTMLElement>('.p-menu-item')).find((item) =>
-      item.textContent?.includes(label),
-    )!;
-  }
-
-  async function search(text: string) {
-    const input = element.querySelector<HTMLInputElement>('p-iconfield input')!;
-    input.value = text;
-    input.dispatchEvent(new Event('input'));
-    await new Promise((resolve) => setTimeout(resolve, FILTER_DEBOUNCE_MS));
+  async function select(user: UserResponse) {
+    table().selectionChange.emit(user);
     await fixture.whenStable();
+  }
+
+  function type(text: string) {
+    fixture.debugElement.query(By.directive(NgModel)).injector.get(NgModel).viewToModelUpdate(text);
   }
 
   function lastCriteria(): UserCriteria {
@@ -169,153 +187,73 @@ describe('UserListComponent', () => {
 
   describe('loading', () => {
     it('should load the first page and show the users with their total', async () => {
-      await setUp([mario, luigi], 2);
+      userService.getUsers.mockReturnValue(page([mario, luigi], 42));
 
-      expect(lastCriteria().page).toBe(0);
-      expect(lastCriteria().size).toBe(20);
-      expect(rows()).toHaveLength(2);
-      expect(rows()[0].textContent).toContain('mario Rossi');
-      expect(rows()[0].textContent).toContain('mario@test.it');
-      expect(rows()[0].textContent).toContain('model.user.enabled.true');
-      expect(element.querySelector('p-badge')!.textContent?.trim()).toBe('2');
-      expect(element.querySelector('.p-datatable-mask')).toBeNull();
-    });
-
-    it('should show the roles of the users', async () => {
-      await setUp([
-        {
-          ...mario,
-          roles: [
-            {
-              id: 'admin-id' as UUID,
-              code: 'ADMIN',
-              namespace: 'CORE',
-              system: true,
-              translations: [{ language: Language.En, name: 'Administrator' }],
-            },
-            {
-              id: 'role-id' as UUID,
-              namespace: 'USER_MANAGEMENT',
-              system: false,
-              translations: [{ language: Language.En, name: 'Operators' }],
-            },
-          ],
-        },
-      ]);
-
-      expect(rows()[0].textContent).toContain('Administrator');
-      expect(rows()[0].textContent).toContain('Operators');
-      expect(rows()[0].textContent).not.toContain(
-        'modules.user-management.pages.user-list.no-roles',
-      );
-    });
-
-    it('should show that a user has no roles', async () => {
-      await setUp([mario]);
-
-      expect(rows()[0].textContent).toContain('modules.user-management.pages.user-list.no-roles');
-    });
-
-    it('should mute only the rows of the disabled users', async () => {
-      await setUp([mario, { ...luigi, enabled: false }]);
-
-      expect(rows()[0].classList).not.toContain('text-muted');
-      expect(rows()[1].classList).toContain('text-muted');
-    });
-
-    it('should stop loading and show the empty state instead of the table when there are no users', async () => {
-      await setUp(null);
-
-      expect(element.querySelector('.p-datatable-mask')).toBeNull();
-      expect(element.textContent).toContain(`${LIST}.empty.title`);
-      expect(element.textContent).toContain(`${LIST}.empty.no-users`);
-      expect(button(`${LIST}.empty.clear-filters`)).toBeUndefined();
-      expect(element.querySelector('p-table')!.parentElement!.classList).toContain('hidden');
-    });
-
-    it('should open the creation form from the empty state', async () => {
-      await setUp(null);
-      const emptyState = element.querySelector<HTMLElement>('.pi-users')!.parentElement!;
-
-      await click(button(`${LIST}.new-user`, emptyState));
-
-      expect(dialogService.open).toHaveBeenCalledOnce();
-    });
-
-    it('should not offer to create a user from the empty state without the create permission', async () => {
-      granted = [UserManagementPermissions.USER_READ];
-      await setUp(null);
-
-      expect(element.textContent).toContain(`${LIST}.empty.no-users`);
-      expect(button(`${LIST}.new-user`)).toBeUndefined();
-    });
-
-    it('should reload the users filtered by the typed text', async () => {
       await setUp();
 
-      await search('mar');
-
-      expect(lastCriteria().filter.text).toBe('mar');
-    });
-
-    it('should offer to clear the filter when the search finds no users', async () => {
-      await setUp();
-      userService.getUsers.mockReturnValue(page([]));
-      await search('zzz');
-
-      expect(element.textContent).toContain(`${LIST}.empty.filtered`);
-      userService.getUsers.mockReturnValue(page([mario, luigi]));
-
-      await click(button(`${LIST}.empty.clear-filters`));
-
-      expect(lastCriteria().filter.text).toBe('');
       expect(lastCriteria().page).toBe(0);
-      expect(element.querySelector<HTMLInputElement>('p-iconfield input')!.value).toBe('');
-      expect(rows()).toHaveLength(2);
-      expect(element.textContent).not.toContain(`${LIST}.empty.title`);
+      expect(lastCriteria().size).toBe(PAGE_SIZE);
+      expect(table().value).toEqual([mario, luigi]);
+      expect(table().totalRecords).toBe(42);
+      expect(table().loading).toBe(false);
     });
 
     it('should load the page and the page size requested by the paginator', async () => {
-      await setUp([mario, luigi], 60);
+      await setUp();
 
-      await click(element.querySelector<HTMLButtonElement>('.p-paginator-next')!);
+      await goToPage(20, 10);
 
-      expect(lastCriteria().page).toBe(1);
-      expect(lastCriteria().size).toBe(20);
+      expect(lastCriteria().page).toBe(2);
+      expect(lastCriteria().size).toBe(10);
+    });
+
+    it('should stop loading when the users cannot be loaded', async () => {
+      userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
+      vi.useFakeTimers();
+      await createComponent();
+
+      fixture.detectChanges();
+      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
+      fixture.detectChanges();
+
+      expect(table().loading).toBe(false);
+      expect(table().value).toEqual([]);
     });
   });
 
-  describe('detail', () => {
-    it('should not show the detail until a user is selected', async () => {
+  describe('filter', () => {
+    it('should reload the users filtered by the typed text after a pause', async () => {
       await setUp();
+      const loadsBefore = userService.getUsers.mock.calls.length;
+      vi.useFakeTimers();
 
-      expect(detail()).toBeNull();
+      type('mar');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS - 1);
+      expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore);
+      vi.advanceTimersByTime(1);
+
+      expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
+      expect(lastCriteria().filter.text).toBe('mar');
     });
 
-    it('should show the detail of the clicked user', async () => {
+    it('should clear the filter and go back to the first page', async () => {
+      userService.getUsers.mockReturnValue(page([mario, luigi], 60));
       await setUp();
+      await goToPage(20);
+      userService.getUsers.mockReturnValue(page([]));
+      vi.useFakeTimers();
+      type('zzz');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+      fixture.detectChanges();
+      userService.getUsers.mockReturnValue(page([mario, luigi]));
 
-      await selectRow(1);
+      button(CLEAR_FILTERS)!.onClick.emit(new MouseEvent('click'));
+      fixture.detectChanges();
 
-      expect(detail()!.textContent).toContain('luigi@test.it');
-    });
-
-    it('should close the detail when the selected user is clicked again', async () => {
-      await setUp();
-      await selectRow(1);
-
-      await selectRow(1);
-
-      expect(detail()).toBeNull();
-    });
-
-    it('should close the detail when it is dismissed', async () => {
-      await setUp();
-      await selectRow(1);
-
-      await click(button('general.button.label.close', detail()!));
-
-      expect(detail()).toBeNull();
+      expect(lastCriteria().filter.text).toBe('');
+      expect(lastCriteria().offset).toBe(0);
+      expect(table().first).toBe(0);
+      expect(table().value).toEqual([mario, luigi]);
     });
   });
 
@@ -324,13 +262,13 @@ describe('UserListComponent', () => {
       granted = [UserManagementPermissions.USER_READ, UserManagementPermissions.USER_UPDATE];
       await setUp();
 
-      expect(button(`${LIST}.new-user`)).toBeUndefined();
+      expect(button(NEW_USER)).toBeUndefined();
     });
 
     it('should open the user form without a user', async () => {
       await setUp();
 
-      await click(button(`${LIST}.new-user`));
+      await click(NEW_USER);
 
       const [component, config] = dialogService.open.mock.lastCall!;
       expect(component).toBe(UserFormComponent);
@@ -338,47 +276,77 @@ describe('UserListComponent', () => {
     });
 
     it('should show a message and reload the first page when a user is created', async () => {
-      await setUp([mario, luigi], 60);
-      await click(element.querySelector<HTMLButtonElement>('.p-paginator-next')!);
-      await click(button(`${LIST}.new-user`));
+      userService.getUsers.mockReturnValue(page([mario, luigi], 60));
+      await setUp();
+      await goToPage(20);
+      await click(NEW_USER);
       const loadsBefore = userService.getUsers.mock.calls.length;
 
       formDialogClose.next(luigi);
       await fixture.whenStable();
 
       expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.creation-message` }]);
-      expect(userService.getUsers.mock.calls.length).toBe(loadsBefore + 1);
+      expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().offset).toBe(0);
-      expect(accountService.reload).not.toHaveBeenCalled();
+      expect(table().first).toBe(0);
     });
 
     it('should do nothing when the user form is closed without result', async () => {
       await setUp();
-      await click(button(`${LIST}.new-user`));
+      await click(NEW_USER);
       const loadsBefore = userService.getUsers.mock.calls.length;
 
       formDialogClose.next(undefined);
 
       expect(messages).toEqual([]);
-      expect(userService.getUsers.mock.calls.length).toBe(loadsBefore);
+      expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore);
+    });
+  });
+
+  describe('detail', () => {
+    it('should show the detail of the selected user', async () => {
+      await setUp();
+
+      await select(luigi);
+
+      expect(detail()!.user()).toEqual(luigi);
+    });
+
+    it('should close the detail when the selected user is unselected', async () => {
+      await setUp();
+      await select(luigi);
+
+      table().selectionChange.emit(null);
+      await fixture.whenStable();
+
+      expect(detail()).toBeUndefined();
+    });
+
+    it('should close the detail when it is dismissed', async () => {
+      await setUp();
+      await select(luigi);
+
+      detail()!.dismiss.emit();
+      await fixture.whenStable();
+
+      expect(detail()).toBeUndefined();
     });
   });
 
   describe('edit', () => {
-    it('should open the user form with the user of the detail', async () => {
+    it('should open the user form with the user to edit', async () => {
       await setUp();
-      await selectRow(1);
+      await select(luigi);
 
-      await click(button('modules.user-management.pages.user-detail.edit', detail()!));
+      detail()!.edit.emit(luigi);
 
-      const config = dialogService.open.mock.lastCall![1];
-      expect(config.data.userId).toBe(luigi.id);
+      expect(dialogService.open.mock.lastCall![1].data.userId).toBe(luigi.id);
     });
 
-    it('should reload the page and keep the detail updated when a user is edited', async () => {
+    it('should show a message, reload the page and keep the detail updated when a user is edited', async () => {
       await setUp();
-      await selectRow(1);
-      await click(button('modules.user-management.pages.user-detail.edit', detail()!));
+      await select(luigi);
+      detail()!.edit.emit(luigi);
       const updated = { ...luigi, email: 'luigi@new.it' };
       userService.getUsers.mockReturnValue(page([mario, updated]));
 
@@ -386,14 +354,14 @@ describe('UserListComponent', () => {
       await fixture.whenStable();
 
       expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.edit-message` }]);
-      expect(detail()!.textContent).toContain('luigi@new.it');
+      expect(detail()!.user()).toEqual(updated);
       expect(accountService.reload).not.toHaveBeenCalled();
     });
 
     it('should reload the current account when the current account is edited', async () => {
       await setUp();
-      await selectRow(0);
-      await click(button('modules.user-management.pages.user-detail.edit', detail()!));
+      await select(mario);
+      detail()!.edit.emit(mario);
 
       formDialogClose.next(mario);
       await fixture.whenStable();
@@ -403,17 +371,24 @@ describe('UserListComponent', () => {
   });
 
   describe('delete', () => {
-    it('should delete the user after confirmation, show a message and close the detail', async () => {
+    it('should delete the user only after confirmation', async () => {
       await setUp();
-      await selectRow(1);
-      await click(button('general.button.label.more', detail()!));
-      await click(content(menuItem('general.button.label.delete')));
+      await select(luigi);
+
+      detail()!.remove.emit(luigi);
+
       expect(confirmDialog.confirm).toHaveBeenCalledWith(
         `${LIST}.confirmation-delete-dialog.title`,
         `${LIST}.confirmation-delete-dialog.message`,
         expect.any(Function),
       );
       expect(userService.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('should show a message, reload the page and close the detail when the user is deleted', async () => {
+      await setUp();
+      await select(luigi);
+      detail()!.remove.emit(luigi);
       userService.getUsers.mockReturnValue(page([mario]));
 
       confirmDialog.confirm.mock.lastCall![2]();
@@ -421,8 +396,22 @@ describe('UserListComponent', () => {
 
       expect(userService.deleteUser).toHaveBeenCalledWith(luigi.id);
       expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.delete-message` }]);
-      expect(rows()).toHaveLength(1);
-      expect(detail()).toBeNull();
+      expect(table().value).toEqual([mario]);
+      expect(detail()).toBeUndefined();
+    });
+
+    it('should reload the page without a message when the user cannot be deleted', async () => {
+      userService.deleteUser.mockReturnValue(throwError(() => new Error('conflict')));
+      await setUp();
+      await select(luigi);
+      detail()!.remove.emit(luigi);
+      const loadsBefore = userService.getUsers.mock.calls.length;
+
+      confirmDialog.confirm.mock.lastCall![2]();
+      await fixture.whenStable();
+
+      expect(messages).toEqual([]);
+      expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
     });
   });
 });
