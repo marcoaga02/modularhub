@@ -22,6 +22,7 @@ class ModularhubRealmIT extends BaseKeycloakIT {
     private static final String FRONTEND_CLIENT = "modularhub-frontend";
     private static final String BACKEND_CLIENT = "modularhub-backend";
     private static final String OFFLINE_ACCESS = "offline_access";
+    private static final String UPDATE_PASSWORD = "UPDATE_PASSWORD";
     private static final String DEV_USER = "admin";
 
     @Autowired
@@ -51,6 +52,13 @@ class ModularhubRealmIT extends BaseKeycloakIT {
                 .toList();
 
         assertThat(effectiveRoles).contains(OFFLINE_ACCESS);
+    }
+
+    @Test
+    void devUser_shouldChangePasswordAtFirstLogin_becauseTheImportedPasswordIsWellKnown() {
+        UserRepresentation devUser = modularhubRealm().users().searchByUsername(DEV_USER, true).getFirst();
+
+        assertThat(devUser.getRequiredActions()).contains(UPDATE_PASSWORD);
     }
 
     @Test

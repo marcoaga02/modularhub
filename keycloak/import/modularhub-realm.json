@@ -80,6 +80,9 @@
           "temporary": false
         }
       ],
+      "requiredActions": [
+        "UPDATE_PASSWORD"
+      ],
       "realmRoles": [
         "default-roles-modularhub"
       ]

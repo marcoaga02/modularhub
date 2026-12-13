@@ -79,7 +79,7 @@ On startup Keycloak imports the `modularhub` realm from `keycloak/import/modular
 
 - the `modularhub-frontend` public client and the `modularhub-backend` confidential client (service account with
   `realm-admin`), whose secret is `MODULARHUB_BACKEND_CLIENT_SECRET`
-- a development user `admin` / `admin`
+- an initial user `admin` / `admin`, who must change the password at the first login
 - the SMTP server, taken from the `MODULARHUB_SMTP_*` variables (Mailpit by default)
 
 The import only happens if the realm doesn't exist yet: an existing realm is left untouched. To apply changes made to
