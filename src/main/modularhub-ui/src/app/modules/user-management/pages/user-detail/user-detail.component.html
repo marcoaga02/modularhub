@@ -77,18 +77,37 @@
         <div app-detail-row [label]="'model.user.language' | translate">
           {{ 'model.language.' + user().language | translate }}
         </div>
-        <div app-detail-row [label]="'model.user.roles' | translate">
-          <div class="flex flex-wrap gap-1">
-            @for (role of user().roles; track role.id) {
-              <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
-            } @empty {
-              <span class="text-muted">
-                {{ 'modules.user-management.pages.user-detail.no-roles' | translate }}
-              </span>
-            }
-          </div>
-        </div>
       </dl>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <app-section-title icon="pi pi-shield">
+          {{ 'model.user.roles' | translate }}
+        </app-section-title>
+        @if (canAssignRoles()) {
+          <p-button
+            icon="pi pi-pencil"
+            size="small"
+            [text]="true"
+            [label]="
+              'modules.user-management.pages.user-detail.roles.' +
+                (user().roles.length ? 'edit' : 'assign') | translate
+            "
+            [ariaLabel]="'modules.user-management.pages.user-detail.roles.aria-label' | translate"
+            (onClick)="assignRoles.emit(user())"
+          />
+        }
+      </div>
+      <div class="flex flex-wrap gap-1 text-sm">
+        @for (role of user().roles; track role.id) {
+          <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
+        } @empty {
+          <span class="text-muted">
+            {{ 'modules.user-management.pages.user-detail.no-roles' | translate }}
+          </span>
+        }
+      </div>
     </section>
 
     @if (audit(); as audit) {

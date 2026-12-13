@@ -205,7 +205,12 @@
           "edit": "Edit user",
           "history": "History",
           "no-roles": "No roles assigned",
-          "personal-details": "Personal details"
+          "personal-details": "Personal details",
+          "roles": {
+            "aria-label": "Edit roles",
+            "assign": "Assign",
+            "edit": "Edit"
+          }
         },
         "user-form": {
           "confirmation-cancel-dialog": {
@@ -270,7 +275,19 @@
           "filter-placeholder": "Filter users",
           "new-user": "New user",
           "no-roles": "No roles",
+          "roles-message": "Roles updated successfully",
           "title": "Users"
+        },
+        "user-roles-form": {
+          "assigned-count": "{{assigned}}/{{total}} assigned",
+          "changes": {
+            "none": "No changes",
+            "one": "1 change",
+            "other": "{{count}} changes"
+          },
+          "save": "Save roles",
+          "system": "System",
+          "title": "Assign roles"
         }
       },
       "reset-password": {

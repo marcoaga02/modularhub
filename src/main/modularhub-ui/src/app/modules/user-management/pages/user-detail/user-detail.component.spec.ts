@@ -21,6 +21,7 @@ import { PasswordResetService } from 'app/modules/user-management/utils/services
 describe('UserDetailComponent', () => {
   const EDIT = 'modules.user-management.pages.user-detail.edit';
   const CLOSE = 'general.button.label.close';
+  const ASSIGN_ROLES = 'modules.user-management.pages.user-detail.roles.aria-label';
   const RESET_PASSWORD = 'modules.user-management.reset-password.label';
   const DELETE = 'general.button.label.delete';
   const CREATED_ON = 'model.audit.created-on';
@@ -182,6 +183,16 @@ describe('UserDetailComponent', () => {
       expect(edited).toHaveBeenCalledWith(user);
     });
 
+    it('should emit the user to assign roles to', async () => {
+      await setUp();
+      const assigned = vi.fn<(u: UserResponse) => void>();
+      fixture.componentInstance.assignRoles.subscribe(assigned);
+
+      button(ASSIGN_ROLES)!.onClick.emit(new MouseEvent('click'));
+
+      expect(assigned).toHaveBeenCalledWith(user);
+    });
+
     it('should emit the dismiss request when it is closed', async () => {
       await setUp();
       const dismissed = vi.fn<() => void>();
@@ -226,11 +237,20 @@ describe('UserDetailComponent', () => {
       expect(menuItem(DELETE)).toBeDefined();
     });
 
+    it('should not show the roles button without the role assignment permission', async () => {
+      granted = [UserManagementPermissions.USER_UPDATE];
+      await setUp();
+
+      expect(button(ASSIGN_ROLES)).toBeUndefined();
+      expect(button(EDIT)).toBeDefined();
+    });
+
     it('should not show any action without permissions', async () => {
       granted = [UserManagementPermissions.USER_READ];
       await setUp();
 
       expect(button(EDIT)).toBeUndefined();
+      expect(button(ASSIGN_ROLES)).toBeUndefined();
       expect(menu()).toBeUndefined();
     });
   });

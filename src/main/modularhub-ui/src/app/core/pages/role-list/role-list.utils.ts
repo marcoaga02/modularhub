@@ -1,5 +1,5 @@
 import { PermissionGroup, RoleResponse } from 'app/core/api/generated';
-import { getRoleName, RoleItem } from 'app/core/utils/functions/role-name.utils';
+import { compareRoles, getRoleName, RoleItem } from 'app/core/utils/functions/role-name.utils';
 
 export interface RoleGroup {
   namespace: string;
@@ -18,9 +18,7 @@ export function groupRolesByScope(
 ): RoleGroup[] {
   const items = roles
     .map((role): RoleItem => ({ ...role, label: getRoleName(role, language) }))
-    .sort(
-      (a, b) => Number(b.system) - Number(a.system) || a.label.localeCompare(b.label, language),
-    );
+    .sort(compareRoles(language));
 
   return catalog
     .map((group) => ({

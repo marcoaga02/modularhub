@@ -31,6 +31,10 @@ import {
   UserFormComponent,
   UserFormConfig,
 } from 'app/modules/user-management/pages/user-form/user-form.component';
+import {
+  UserRolesFormComponent,
+  UserRolesFormConfig,
+} from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 @Component({
@@ -79,6 +83,9 @@ export class UserListComponent {
   protected readonly canCreate = computed(() =>
     this.accountService.hasPermission(UserManagementPermissions.USER_CREATE),
   );
+  protected readonly canAssignRoles = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
+  );
 
   constructor() {
     this.filterSubject
@@ -99,6 +106,9 @@ export class UserListComponent {
 
         this.showSuccess('modules.user-management.pages.user-list.creation-message');
         this.loadFirstPage();
+        if (this.canAssignRoles()) {
+          this.openRolesDialog(created);
+        }
       });
   }
 
@@ -125,17 +135,14 @@ export class UserListComponent {
         data: { userId: user.id },
       })
       ?.onClose.subscribe((updated: UserResponse | undefined) => {
-        if (!updated) {
-          return;
+        if (updated) {
+          this.onUserUpdated(user, 'modules.user-management.pages.user-list.edit-message');
         }
-
-        if (isCurrentAccount(user.username, this.accountService.account())) {
-          this.accountService.reload();
-        }
-
-        this.showSuccess('modules.user-management.pages.user-list.edit-message');
-        this.loadPage();
       });
+  }
+
+  protected onAssignRoles(user: UserResponse) {
+    this.openRolesDialog(user);
   }
 
   protected onRemove(user: UserResponse) {
@@ -144,6 +151,29 @@ export class UserListComponent {
       'modules.user-management.pages.user-list.confirmation-delete-dialog.message',
       () => this.deleteUser(user),
     );
+  }
+
+  private openRolesDialog(user: UserResponse) {
+    this.dialogService
+      .open<UserRolesFormComponent, UserRolesFormConfig>(UserRolesFormComponent, {
+        ...FORM_DIALOG_CONFIG,
+        width: '36rem',
+        data: { user },
+      })
+      ?.onClose.subscribe((updated: UserResponse | undefined) => {
+        if (updated) {
+          this.onUserUpdated(user, 'modules.user-management.pages.user-list.roles-message');
+        }
+      });
+  }
+
+  private onUserUpdated(user: UserResponse, messageKey: string) {
+    if (isCurrentAccount(user.username, this.accountService.account())) {
+      this.accountService.reload();
+    }
+
+    this.showSuccess(messageKey);
+    this.loadPage();
   }
 
   private loadPage() {

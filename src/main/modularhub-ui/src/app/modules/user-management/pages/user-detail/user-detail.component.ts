@@ -51,6 +51,7 @@ export class UserDetailComponent {
 
   readonly user = input.required<UserResponse>();
   readonly edit = output<UserResponse>();
+  readonly assignRoles = output<UserResponse>();
   readonly remove = output<UserResponse>();
   readonly dismiss = output<void>();
 
@@ -69,6 +70,9 @@ export class UserDetailComponent {
     isOwnAccount: isCurrentAccount(this.user().username, this.accountService.account()),
   }));
   protected readonly canUpdate = computed(() => this.rules().canUpdate);
+  protected readonly canAssignRoles = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
+  );
   protected readonly menuItems = computed<MenuItem[]>(() =>
     menuActions(this.rules()).flatMap((action, index) =>
       index ? [{ separator: true }, this.toMenuItem(action)] : [this.toMenuItem(action)],

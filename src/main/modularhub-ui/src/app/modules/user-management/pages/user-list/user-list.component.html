@@ -150,6 +150,7 @@
         class="w-104 shrink-0"
         [user]="user"
         (edit)="onEdit($event)"
+        (assignRoles)="onAssignRoles($event)"
         (remove)="onRemove($event)"
         (dismiss)="selectedUserId.set(null)"
       />

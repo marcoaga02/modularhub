@@ -205,7 +205,12 @@
           "edit": "Modifica utente",
           "history": "Cronologia",
           "no-roles": "Nessun ruolo assegnato",
-          "personal-details": "Dati anagrafici"
+          "personal-details": "Dati anagrafici",
+          "roles": {
+            "aria-label": "Modifica ruoli",
+            "assign": "Assegna",
+            "edit": "Modifica"
+          }
         },
         "user-form": {
           "confirmation-cancel-dialog": {
@@ -270,7 +275,19 @@
           "filter-placeholder": "Filtra utenti",
           "new-user": "Nuovo utente",
           "no-roles": "Nessun ruolo",
+          "roles-message": "Ruoli aggiornati con successo",
           "title": "Utenti"
+        },
+        "user-roles-form": {
+          "assigned-count": "{{assigned}}/{{total}} assegnati",
+          "changes": {
+            "none": "Nessuna modifica",
+            "one": "1 modifica",
+            "other": "{{count}} modifiche"
+          },
+          "save": "Salva ruoli",
+          "system": "Sistema",
+          "title": "Assegna ruoli"
         }
       },
       "reset-password": {

@@ -108,6 +108,18 @@ describe('UserService', () => {
     expect(await result).toEqual(user);
   });
 
+  it('should update the roles of a user', async () => {
+    const roleIds = ['role-id' as UUID];
+    const result = firstValueFrom(service.updateUserRoles(userId, roleIds));
+
+    const request = httpTesting.expectOne(`${apiUrl}/users/${userId}/roles`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ roleIds });
+    request.flush(user);
+
+    expect(await result).toEqual(user);
+  });
+
   it('should delete a user', async () => {
     const result = firstValueFrom(service.deleteUser(userId));
 

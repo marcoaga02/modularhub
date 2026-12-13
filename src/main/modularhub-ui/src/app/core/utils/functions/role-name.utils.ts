@@ -5,6 +5,8 @@ export type TranslatedRole = Pick<RoleSummary, 'translations'>;
 
 export type RoleItem = RoleResponse & { label: string };
 
+export type SortableRole = Pick<RoleItem, 'system' | 'label'>;
+
 /**
  * Translation in the given language, falling back to the default language and then to the first one
  * available.
@@ -26,4 +28,9 @@ export function getRoleTranslation(
  */
 export function getRoleName(role: TranslatedRole, language: string): string {
   return getRoleTranslation(role, language)?.name ?? '';
+}
+
+/** Comparator that puts system roles first, then the others by label in the given language. */
+export function compareRoles(language: string): (a: SortableRole, b: SortableRole) => number {
+  return (a, b) => Number(b.system) - Number(a.system) || a.label.localeCompare(b.label, language);
 }

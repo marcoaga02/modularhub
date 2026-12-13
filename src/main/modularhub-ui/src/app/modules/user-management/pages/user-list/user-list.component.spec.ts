@@ -25,6 +25,10 @@ import {
   UserFormConfig,
 } from 'app/modules/user-management/pages/user-form/user-form.component';
 import { UserListComponent } from 'app/modules/user-management/pages/user-list/user-list.component';
+import {
+  UserRolesFormComponent,
+  UserRolesFormConfig,
+} from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 describe('UserListComponent', () => {
@@ -84,8 +88,8 @@ describe('UserListComponent', () => {
   let dialogService: {
     open: Mock<
       (
-        component: typeof UserFormComponent,
-        config: { data: UserFormConfig },
+        component: unknown,
+        config: { data: UserFormConfig & Partial<UserRolesFormConfig>; width?: string },
       ) => { onClose: Observable<UserResponse | undefined> }
     >;
   };
@@ -291,6 +295,29 @@ describe('UserListComponent', () => {
       expect(table().first).toBe(0);
     });
 
+    it('should open the roles of the created user with the role assignment permission', async () => {
+      await setUp();
+      await click(NEW_USER);
+
+      formDialogClose.next(luigi);
+      await fixture.whenStable();
+
+      const [component, config] = dialogService.open.mock.lastCall!;
+      expect(component).toBe(UserRolesFormComponent);
+      expect(config.data.user).toEqual(luigi);
+    });
+
+    it('should not open the roles of the created user without the role assignment permission', async () => {
+      granted = [UserManagementPermissions.USER_CREATE];
+      await setUp();
+      await click(NEW_USER);
+
+      formDialogClose.next(luigi);
+      await fixture.whenStable();
+
+      expect(dialogService.open).toHaveBeenCalledOnce();
+    });
+
     it('should do nothing when the user form is closed without result', async () => {
       await setUp();
       await click(NEW_USER);
@@ -367,6 +394,57 @@ describe('UserListComponent', () => {
       await fixture.whenStable();
 
       expect(accountService.reload).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('roles', () => {
+    it('should open the roles of the user in a narrow dialog', async () => {
+      await setUp();
+      await select(luigi);
+
+      detail()!.assignRoles.emit(luigi);
+
+      const [component, config] = dialogService.open.mock.lastCall!;
+      expect(component).toBe(UserRolesFormComponent);
+      expect(config.data.user).toEqual(luigi);
+      expect(config.width).toBe('36rem');
+    });
+
+    it('should show a message and reload the page when the roles are saved', async () => {
+      await setUp();
+      await select(luigi);
+      detail()!.assignRoles.emit(luigi);
+      const loadsBefore = userService.getUsers.mock.calls.length;
+
+      formDialogClose.next(luigi);
+      await fixture.whenStable();
+
+      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.roles-message` }]);
+      expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
+      expect(accountService.reload).not.toHaveBeenCalled();
+    });
+
+    it('should reload the current account when its roles are saved', async () => {
+      await setUp();
+      await select(mario);
+      detail()!.assignRoles.emit(mario);
+
+      formDialogClose.next(mario);
+      await fixture.whenStable();
+
+      expect(accountService.reload).toHaveBeenCalledOnce();
+    });
+
+    it('should do nothing when the roles dialog is closed without result', async () => {
+      await setUp();
+      await select(luigi);
+      detail()!.assignRoles.emit(luigi);
+      const loadsBefore = userService.getUsers.mock.calls.length;
+
+      formDialogClose.next(undefined);
+
+      expect(messages).toEqual([]);
+      expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore);
     });
   });
 

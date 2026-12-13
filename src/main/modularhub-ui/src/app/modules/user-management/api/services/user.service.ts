@@ -36,6 +36,10 @@ export class UserService {
     return this.userApi.updateUser(id, user);
   }
 
+  updateUserRoles(id: UUID, roleIds: UUID[]) {
+    return this.userApi.updateUserRoles(id, { roleIds });
+  }
+
   deleteUser(id: UUID) {
     return this.userApi.deleteUserByUuid(id);
   }

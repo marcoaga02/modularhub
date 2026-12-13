@@ -1,0 +1,100 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  <p-avatar [label]="initials" shape="circle" size="large" />
+  <div class="flex min-w-0 flex-1 flex-col">
+    <h2 class="text-lg font-semibold">
+      {{ 'modules.user-management.pages.user-roles-form.title' | translate }}
+    </h2>
+    <span class="truncate text-sm text-muted">{{ fullName }} · {{ user.username }}</span>
+  </div>
+  <p-button
+    icon="pi pi-times"
+    severity="secondary"
+    [text]="true"
+    [rounded]="true"
+    [ariaLabel]="'general.button.label.close' | translate"
+    (onClick)="onCancelClick()"
+  />
+</header>
+
+<div class="min-h-0 flex-1 overflow-y-auto">
+  @if (loading()) {
+    <div class="flex justify-center p-10">
+      <p-progress-spinner />
+    </div>
+  } @else {
+    <form class="flex flex-col gap-4 px-6 py-4" [formGroup]="rolesForm">
+      @for (group of groups(); track group.namespace) {
+        <div class="overflow-hidden rounded-lg border">
+          <div class="flex items-center justify-between gap-3 bg-content-hover px-4 py-2">
+            <span class="font-semibold">
+              {{ 'permissions.providers.' + group.namespace | translate }}
+            </span>
+            <span class="shrink-0 text-xs text-muted">
+              {{
+                'modules.user-management.pages.user-roles-form.assigned-count'
+                  | translate
+                    : {
+                        assigned: countAssigned(group, selectedRoleIds()),
+                        total: group.roles.length,
+                      }
+              }}
+            </span>
+          </div>
+          <div class="flex flex-col divide-y">
+            @for (role of group.roles; track role.id) {
+              <label
+                [for]="role.id"
+                class="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-content-hover"
+              >
+                <p-checkbox
+                  formControlName="roleIds"
+                  [value]="role.id"
+                  [inputId]="role.id"
+                  class="mt-0.5"
+                />
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="flex items-center gap-2 font-medium">
+                    {{ role.label }}
+                    @if (role.system) {
+                      <p-tag
+                        severity="secondary"
+                        [value]="'modules.user-management.pages.user-roles-form.system' | translate"
+                      />
+                    }
+                  </span>
+                  <span class="text-sm text-muted">{{ role.description }}</span>
+                </span>
+              </label>
+            }
+          </div>
+        </div>
+      }
+    </form>
+  }
+</div>
+
+<footer
+  class="flex shrink-0 items-center justify-between gap-4 border-t bg-content-hover px-6 py-3"
+>
+  <span class="text-sm text-muted">
+    {{
+      'modules.user-management.pages.user-roles-form.changes.' +
+        (changes() === 0 ? 'none' : changes() === 1 ? 'one' : 'other')
+        | translate: { count: changes() }
+    }}
+  </span>
+  <div class="flex gap-3">
+    <p-button
+      severity="secondary"
+      [outlined]="true"
+      [label]="'general.button.label.cancel' | translate"
+      (onClick)="onCancelClick()"
+    />
+    <p-button
+      [label]="'modules.user-management.pages.user-roles-form.save' | translate"
+      [loading]="saving()"
+      [disabled]="loading() || !changes()"
+      (onClick)="onSaveClick()"
+    />
+  </div>
+</footer>
