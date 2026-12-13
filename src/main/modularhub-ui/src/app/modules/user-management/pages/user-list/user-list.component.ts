@@ -169,7 +169,7 @@ export class UserListComponent {
 
   private onUserUpdated(user: UserResponse, messageKey: string) {
     if (isCurrentAccount(user.username, this.accountService.account())) {
-      this.accountService.reload();
+      void this.accountService.reload();
     }
 
     this.showSuccess(messageKey);
