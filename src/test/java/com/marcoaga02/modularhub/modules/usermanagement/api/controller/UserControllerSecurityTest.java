@@ -1,11 +1,14 @@
 package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseControllerSecurityTest;
+import com.marcoaga02.modularhub.core.domain.service.RoleService;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.service.UserService;
 import com.marcoaga02.modularhub.modules.usermanagement.security.UserPermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
@@ -37,7 +40,6 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
                 "taxIdNumber": "TAXID01",
                 "email": "mario@mock.it",
                 "username": "mario",
-                "roleIds": [],
                 "enabled": true
             }
             """;
@@ -52,13 +54,15 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
                 "email": "mario@mock.it",
                 "username": "mario",
                 "password": "password",
-                "roleIds": [],
                 "enabled": true
             }
             """;
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private RoleService roleService;
 
     @Nested
     class GetAllUsers {
@@ -68,14 +72,28 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void getAllUsers_shouldReturnOk_whenUserHasUserManagementPermission() throws Exception {
+        void getAllUsers_shouldReturnOk_whenUserHasReadPermission() throws Exception {
             when(userService.getAllUsers(any(), any())).thenReturn(Page.empty());
 
-            performWithPermissions(request(), UserManagementPermissions.USER_MANAGEMENT).andExpect(status().isOk());
+            performWithPermissions(request(), UserManagementPermissions.USER_READ).andExpect(status().isOk());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                UserManagementPermissions.USER_CREATE,
+                UserManagementPermissions.USER_UPDATE,
+                UserManagementPermissions.USER_DELETE,
+                UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                UserManagementPermissions.USER_PASSWORD_RESET
+        })
+        void getAllUsers_shouldReturnOk_whenUserHasAnyOtherUserManagementPermission(String permission) throws Exception {
+            when(userService.getAllUsers(any(), any())).thenReturn(Page.empty());
+
+            performWithPermissions(request(), permission).andExpect(status().isOk());
         }
 
         @Test
-        void getAllUsers_shouldReturnForbidden_whenUserLacksUserManagementPermission() throws Exception {
+        void getAllUsers_shouldReturnForbidden_whenUserHasNoUserManagementPermission() throws Exception {
             assertForbidden(request(), OTHER_PERMISSION);
 
             verifyNoInteractions(userService);
@@ -97,12 +115,24 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void getUserByUuid_shouldReturnOk_whenUserHasUserManagementPermission() throws Exception {
-            performWithPermissions(request(), UserManagementPermissions.USER_MANAGEMENT).andExpect(status().isOk());
+        void getUserByUuid_shouldReturnOk_whenUserHasReadPermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_READ).andExpect(status().isOk());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                UserManagementPermissions.USER_CREATE,
+                UserManagementPermissions.USER_UPDATE,
+                UserManagementPermissions.USER_DELETE,
+                UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                UserManagementPermissions.USER_PASSWORD_RESET
+        })
+        void getUserByUuid_shouldReturnOk_whenUserHasAnyOtherUserManagementPermission(String permission) throws Exception {
+            performWithPermissions(request(), permission).andExpect(status().isOk());
         }
 
         @Test
-        void getUserByUuid_shouldReturnForbidden_whenUserLacksUserManagementPermission() throws Exception {
+        void getUserByUuid_shouldReturnForbidden_whenUserHasNoUserManagementPermission() throws Exception {
             assertForbidden(request(), OTHER_PERMISSION);
 
             verifyNoInteractions(userService);
@@ -126,13 +156,18 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void createUser_shouldReturnCreated_whenUserHasUserManagementPermission() throws Exception {
-            performWithPermissions(request(), UserManagementPermissions.USER_MANAGEMENT).andExpect(status().isCreated());
+        void createUser_shouldReturnCreated_whenUserHasCreatePermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_CREATE).andExpect(status().isCreated());
         }
 
         @Test
-        void createUser_shouldReturnForbidden_whenUserLacksUserManagementPermission() throws Exception {
-            assertForbidden(request(), OTHER_PERMISSION);
+        void createUser_shouldReturnForbidden_whenUserHasOnlyOtherUserManagementPermissions() throws Exception {
+            assertForbidden(request(),
+                    UserManagementPermissions.USER_READ,
+                    UserManagementPermissions.USER_UPDATE,
+                    UserManagementPermissions.USER_DELETE,
+                    UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                    UserManagementPermissions.USER_PASSWORD_RESET);
 
             verifyNoInteractions(userService);
         }
@@ -155,13 +190,18 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void updateUser_shouldReturnOk_whenUserHasUserManagementPermission() throws Exception {
-            performWithPermissions(request(), UserManagementPermissions.USER_MANAGEMENT).andExpect(status().isOk());
+        void updateUser_shouldReturnOk_whenUserHasUpdatePermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_UPDATE).andExpect(status().isOk());
         }
 
         @Test
-        void updateUser_shouldReturnForbidden_whenUserLacksUserManagementPermission() throws Exception {
-            assertForbidden(request(), OTHER_PERMISSION);
+        void updateUser_shouldReturnForbidden_whenUserHasOnlyOtherUserManagementPermissions() throws Exception {
+            assertForbidden(request(),
+                    UserManagementPermissions.USER_READ,
+                    UserManagementPermissions.USER_CREATE,
+                    UserManagementPermissions.USER_DELETE,
+                    UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                    UserManagementPermissions.USER_PASSWORD_RESET);
 
             verifyNoInteractions(userService);
         }
@@ -182,13 +222,18 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void deleteUserByUuid_shouldReturnNoContent_whenUserHasUserManagementPermission() throws Exception {
-            performWithPermissions(request(), UserManagementPermissions.USER_MANAGEMENT).andExpect(status().isNoContent());
+        void deleteUserByUuid_shouldReturnNoContent_whenUserHasDeletePermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_DELETE).andExpect(status().isNoContent());
         }
 
         @Test
-        void deleteUserByUuid_shouldReturnForbidden_whenUserLacksUserManagementPermission() throws Exception {
-            assertForbidden(request(), OTHER_PERMISSION);
+        void deleteUserByUuid_shouldReturnForbidden_whenUserHasOnlyOtherUserManagementPermissions() throws Exception {
+            assertForbidden(request(),
+                    UserManagementPermissions.USER_READ,
+                    UserManagementPermissions.USER_CREATE,
+                    UserManagementPermissions.USER_UPDATE,
+                    UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                    UserManagementPermissions.USER_PASSWORD_RESET);
 
             verifyNoInteractions(userService);
         }
@@ -202,6 +247,74 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
     }
 
     @Nested
+    class UpdateUserRoles {
+
+        private MockHttpServletRequestBuilder request() {
+            return put(USER_URL + "/roles")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            { "roleIds": [] }
+                            """);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnOk_whenUserHasRoleAssignmentPermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_ROLE_ASSIGNMENT).andExpect(status().isOk());
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnForbidden_whenUserHasOnlyOtherUserManagementPermissions() throws Exception {
+            assertForbidden(request(),
+                    UserManagementPermissions.USER_READ,
+                    UserManagementPermissions.USER_CREATE,
+                    UserManagementPermissions.USER_UPDATE,
+                    UserManagementPermissions.USER_DELETE,
+                    UserManagementPermissions.USER_PASSWORD_RESET);
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(userService);
+        }
+    }
+
+    @Nested
+    class GetAssignableRoles {
+
+        private MockHttpServletRequestBuilder request() {
+            return get("/users/assignable-roles");
+        }
+
+        @Test
+        void getAssignableRoles_shouldReturnOk_whenUserHasRoleAssignmentPermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_ROLE_ASSIGNMENT).andExpect(status().isOk());
+        }
+
+        @Test
+        void getAssignableRoles_shouldReturnForbidden_whenUserHasOnlyOtherUserManagementPermissions() throws Exception {
+            assertForbidden(request(),
+                    UserManagementPermissions.USER_READ,
+                    UserManagementPermissions.USER_CREATE,
+                    UserManagementPermissions.USER_UPDATE,
+                    UserManagementPermissions.USER_DELETE,
+                    UserManagementPermissions.USER_PASSWORD_RESET);
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void getAssignableRoles_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(roleService);
+        }
+    }
+
+    @Nested
     class ResetPassword {
 
         private MockHttpServletRequestBuilder request() {
@@ -209,13 +322,18 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void resetPassword_shouldReturnNoContent_whenUserHasUserManagementPermission() throws Exception {
-            performWithPermissions(request(), UserManagementPermissions.USER_MANAGEMENT).andExpect(status().isNoContent());
+        void resetPassword_shouldReturnNoContent_whenUserHasPasswordResetPermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_PASSWORD_RESET).andExpect(status().isNoContent());
         }
 
         @Test
-        void resetPassword_shouldReturnForbidden_whenUserLacksUserManagementPermission() throws Exception {
-            assertForbidden(request(), OTHER_PERMISSION);
+        void resetPassword_shouldReturnForbidden_whenUserHasOnlyOtherUserManagementPermissions() throws Exception {
+            assertForbidden(request(),
+                    UserManagementPermissions.USER_READ,
+                    UserManagementPermissions.USER_CREATE,
+                    UserManagementPermissions.USER_UPDATE,
+                    UserManagementPermissions.USER_DELETE,
+                    UserManagementPermissions.USER_ROLE_ASSIGNMENT);
 
             verifyNoInteractions(userService);
         }

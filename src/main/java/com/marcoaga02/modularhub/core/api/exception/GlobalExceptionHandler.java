@@ -41,7 +41,7 @@ public class GlobalExceptionHandler {
                 .toList();
 
         LOGGER.warn("Request validation failed for fields: {}", fields);
-        return response(HttpStatus.BAD_REQUEST, ExceptionCodes.Validation.INVALID_FIELDS, Map.of(FIELDS_PARAM, fields));
+        return response(HttpStatus.BAD_REQUEST, CoreExceptionCodes.Validation.INVALID_FIELDS, Map.of(FIELDS_PARAM, fields));
     }
 
     @ExceptionHandler({
@@ -53,13 +53,13 @@ public class GlobalExceptionHandler {
     })
     public ResponseEntity<ErrorDTO> handleInvalidRequestException(Exception exception) {
         LOGGER.warn("Invalid request: {}", exception.getMessage());
-        return response(HttpStatus.BAD_REQUEST, ExceptionCodes.Validation.INVALID_REQUEST, Map.of());
+        return response(HttpStatus.BAD_REQUEST, CoreExceptionCodes.Validation.INVALID_REQUEST, Map.of());
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorDTO> handleNoResourceFoundException(NoResourceFoundException exception) {
         LOGGER.warn("No resource found: {}", exception.getMessage());
-        return response(HttpStatus.NOT_FOUND, ExceptionCodes.Generic.NOT_FOUND, Map.of());
+        return response(HttpStatus.NOT_FOUND, CoreExceptionCodes.Generic.NOT_FOUND, Map.of());
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -71,7 +71,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .headers(headers)
-                .body(errorDTO(ExceptionCodes.Generic.METHOD_NOT_ALLOWED, Map.of()));
+                .body(errorDTO(CoreExceptionCodes.Generic.METHOD_NOT_ALLOWED, Map.of()));
     }
 
     @ExceptionHandler(NotFoundException.class)
@@ -113,19 +113,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorDTO> handleAccessDeniedException(AccessDeniedException exception) {
         LOGGER.warn("Access denied: {}", exception.getMessage());
-        return response(HttpStatus.FORBIDDEN, ExceptionCodes.Access.DENIED, Map.of());
+        return response(HttpStatus.FORBIDDEN, CoreExceptionCodes.Access.DENIED, Map.of());
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<ErrorDTO> handleOptimisticLockingFailureException(OptimisticLockingFailureException exception) {
         LOGGER.warn("Concurrent modification: {}", exception.getMessage());
-        return response(HttpStatus.CONFLICT, ExceptionCodes.Generic.CONCURRENT_MODIFICATION, Map.of());
+        return response(HttpStatus.CONFLICT, CoreExceptionCodes.Generic.CONCURRENT_MODIFICATION, Map.of());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorDTO> handleException(Exception exception) {
         LOGGER.error("Unhandled exception", exception);
-        return response(HttpStatus.INTERNAL_SERVER_ERROR, ExceptionCodes.Internal.ERROR, Map.of());
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, CoreExceptionCodes.Internal.ERROR, Map.of());
     }
 
     public static ErrorDTO errorDTO(String errorCode, Map<String, Object> params) {

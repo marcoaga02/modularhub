@@ -13,6 +13,7 @@ import { UUID } from 'app/core/api/models/uuid';
 export class UserService {
   private readonly userApi = inject(UserApiService);
 
+  /** Returns the full HTTP response: the total count is in the pagination headers. */
   getUsers(criteria: UserCriteria) {
     return this.userApi.getAllUsers(
       criteria.filter.text,
@@ -35,11 +36,19 @@ export class UserService {
     return this.userApi.updateUser(id, user);
   }
 
+  updateUserRoles(id: UUID, roleIds: UUID[]) {
+    return this.userApi.updateUserRoles(id, { roleIds });
+  }
+
   deleteUser(id: UUID) {
     return this.userApi.deleteUserByUuid(id);
   }
 
   resetPassword(id: UUID) {
     return this.userApi.resetPassword(id);
+  }
+
+  getAssignableRoles() {
+    return this.userApi.getAssignableRoles();
   }
 }

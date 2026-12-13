@@ -4,7 +4,7 @@ import com.marcoaga02.modularhub.core.api.dto.AccountDTO;
 import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesUpdateDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.InternalStateException;
 import com.marcoaga02.modularhub.core.api.mapper.AccountMapper;
 import com.marcoaga02.modularhub.core.domain.model.User;
@@ -227,7 +227,7 @@ class AccountServiceTest {
     private static void assertNoJwtAuthentication(ThrowingCallable call) {
         assertThatThrownBy(call)
                 .isInstanceOfSatisfying(InternalStateException.class, ex -> {
-                    assertThat(ex.getErrorCode()).isEqualTo(ExceptionCodes.Internal.ERROR);
+                    assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Internal.ERROR);
                     assertThat(ex).hasMessage(NO_JWT_MESSAGE);
                 });
     }

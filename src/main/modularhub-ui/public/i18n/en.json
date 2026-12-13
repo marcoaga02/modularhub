@@ -4,20 +4,21 @@
       "password-updated": "Password updated"
     },
     "components": {
-      "top-bar": {
-        "profile": "My profile"
-      },
       "sidebar": {
         "collapse": "Collapse",
-        "expand": "Expand"
+        "expand": "Expand",
+        "settings": "Settings"
+      },
+      "top-bar": {
+        "profile": "My profile"
       }
     },
     "pages": {
       "account-detail": {
         "account": "Account",
         "change-password": {
-          "label": "Change password",
-          "description": "Choose a new password for your account."
+          "description": "Choose a new password for your account.",
+          "label": "Change password"
         },
         "language-hint": "Applied immediately, no need to save.",
         "managed-by-admin": "These details can only be changed by an administrator.",
@@ -25,15 +26,67 @@
         "preferences": "Preferences",
         "security": "Security",
         "title": "My profile"
+      },
+      "role-detail": {
+        "edit-role": "Edit role",
+        "system-role": "System role",
+        "system-hint": "System roles are managed by the application and cannot be edited.",
+        "sections": {
+          "scope": "Scope",
+          "texts": "Role details",
+          "permissions": "Permissions"
+        },
+        "errors": {
+          "required": "Required field"
+        },
+        "selected-count": "{{selected}} of {{total}} selected",
+        "select-all": "Select all",
+        "deselect-all": "Deselect all",
+        "required-fields": "Required fields",
+        "save": "Save changes",
+        "create-role": "Create role",
+        "new-role": "New role",
+        "create": "Create role",
+        "scope": {
+          "placeholder": "Choose the scope",
+          "hint": "The scope cannot be changed after creation",
+          "permissions-count": {
+            "one": "1 permission",
+            "other": "{{count}} permissions"
+          }
+        }
+      },
+      "role-list": {
+        "empty": {
+          "new-role": "New role",
+          "no-roles": "Get started by creating the first role.",
+          "title": "No roles found"
+        },
+        "new-role": "New role",
+        "system": "System",
+        "title": "Roles and permissions",
+        "users-count": {
+          "one": "1 user",
+          "other": "{{count}} users"
+        }
       }
     }
   },
   "exception": {
+    "access": {
+      "denied": "You are not allowed to perform this operation",
+      "unauthorized": "Session expired or invalid: please log in again"
+    },
+    "generic": {
+      "concurrent-modification": "The data was modified by another user: reload and try again",
+      "method-not-allowed": "Operation not allowed",
+      "not-found": "Resource not found"
+    },
     "identity-provider": {
-      "error": "Identity provider error: please try again later",
-      "not-found": "Item not found on the identity provider",
       "conflict": "The identity provider already contains an item with the same data",
-      "invalid-request": "Request rejected by the identity provider: check the entered data (e.g. the password requirements)"
+      "error": "Identity provider error: please try again later",
+      "invalid-request": "Request rejected by the identity provider: check the entered data (e.g. the password requirements)",
+      "not-found": "Item not found on the identity provider"
     },
     "internal": {
       "error": "Internal server error: please try again later"
@@ -42,31 +95,30 @@
       "account": {
         "self-deletion": "Cannot delete the current user"
       },
+      "role": {
+        "already-exists": "A role named {{name}} already exists ({{language}})",
+        "in-use": "The role is assigned to at least one user: remove it from the users before deleting it",
+        "not-found": "Role not found",
+        "permission-outside-namespace": "Permissions outside the role scope: {{permissions}}",
+        "system-not-editable": "System roles cannot be modified or deleted",
+        "translations-duplicated": "The role has more than one translation for the languages: {{languages}}",
+        "translations-missing": "The role name is missing for the languages: {{languages}}",
+        "unknown-namespace": "Invalid role scope: {{namespace}}",
+        "unknown-permission": "Unknown permissions: {{permissions}}"
+      },
       "user": {
         "already-exists": {
           "email": "A user with the same email already exists",
           "tax-id": "A user with the same tax ID already exists",
           "username": "A user with the same username already exists"
         },
-        "not-found": "User not found",
-        "last-admin": "At least one active administrator must remain"
-      },
-      "role": {
-        "not-found": "Role not found"
+        "last-admin": "At least one active administrator must remain",
+        "not-found": "User not found"
       }
     },
     "validation": {
       "invalid-fields": "The following fields are invalid: {{fields}}",
       "invalid-request": "Invalid request"
-    },
-    "access": {
-      "unauthorized": "Session expired or invalid: please log in again",
-      "denied": "You are not allowed to perform this operation"
-    },
-    "generic": {
-      "not-found": "Resource not found",
-      "method-not-allowed": "Operation not allowed",
-      "concurrent-modification": "The data was modified by another user: reload and try again"
     }
   },
   "general": {
@@ -74,17 +126,21 @@
       "label": {
         "add": "Add",
         "cancel": "Cancel",
+        "close": "Close",
         "confirm": "Confirm",
         "delete": "Delete",
         "edit": "Edit",
-        "save": "Save",
-        "close": "Close",
-        "more": "More actions"
+        "more": "More actions",
+        "save": "Save"
       }
     },
     "error": "Error",
     "logout": {
       "label": "Logout"
+    },
+    "unsaved-changes-dialog": {
+      "title": "Unsaved changes",
+      "message": "Your unsaved changes will be lost. Continue?"
     }
   },
   "model": {
@@ -129,9 +185,14 @@
       "lastname": "Last name",
       "mobile-number": "Mobile number",
       "password": "Password",
+      "roles": "Roles",
       "tax-id-number": "Tax ID number",
-      "username": "Username",
-      "roles": "Roles"
+      "username": "Username"
+    },
+    "role": {
+      "name": "Name",
+      "description": "Description",
+      "scope": "Scope"
     }
   },
   "modules": {
@@ -139,62 +200,63 @@
       "description": "User Management",
       "pages": {
         "user-detail": {
-          "no-roles": "No roles assigned",
-          "contacts": "Contacts",
-          "personal-details": "Personal details",
           "access": "Access",
+          "contacts": "Contacts",
+          "edit": "Edit user",
           "history": "History",
-          "edit": "Edit user"
+          "no-roles": "No roles assigned",
+          "personal-details": "Personal details",
+          "roles": {
+            "aria-label": "Edit roles",
+            "assign": "Assign",
+            "edit": "Edit"
+          }
         },
         "user-form": {
           "confirmation-cancel-dialog": {
             "message": "All changes will be lost. Continue?",
             "title": "Confirm discard changes"
           },
+          "create": "Create user",
           "creation-title": "New user",
           "edit-title": "Edit user",
-          "reset-password": {
-            "description": "The password is never shown. The reset sends the user a link to choose a new one."
-          },
-          "select-language-placeholder": "Select language",
-          "roles": {
-            "filter-placeholder": "Filter roles",
-            "system": "System",
-            "empty": "No roles available",
-            "selected-count": "{{selected}} of {{total}} selected"
-          },
-          "sections": {
-            "personal-details": "Personal details",
-            "account": "Account",
-            "security": "Security"
-          },
           "enabled-hint": {
-            "true": "Can sign in",
-            "false": "Cannot sign in"
+            "false": "Cannot sign in",
+            "true": "Can sign in"
+          },
+          "errors": {
+            "email": "Invalid email",
+            "mobile-number": "Digits only",
+            "password-mismatch": "Passwords do not match",
+            "required": "Required field",
+            "tax-id-number": "Invalid tax ID number"
+          },
+          "no-changes": "No changes",
+          "password-confirmation": "Confirm password",
+          "placeholders": {
+            "email": "name@example.com",
+            "firstname": "e.g. Mario",
+            "lastname": "e.g. Rossi",
+            "mobile-number": "Digits only",
+            "password": "Enter a password",
+            "password-confirmation": "Repeat the password",
+            "tax-id-number": "16 characters",
+            "username": "name.surname"
           },
           "required-fields": "Required fields",
           "save": "Save changes",
-          "create": "Create user",
-          "password-confirmation": "Confirm password",
-          "placeholders": {
-            "firstname": "e.g. Mario",
-            "lastname": "e.g. Rossi",
-            "tax-id-number": "16 characters",
-            "mobile-number": "Digits only",
-            "email": "name@example.com",
-            "username": "name.surname",
-            "password": "Enter a password",
-            "password-confirmation": "Repeat the password"
+          "sections": {
+            "account": "Account",
+            "personal-details": "Personal details",
+            "security": "Security"
           },
-          "errors": {
-            "required": "Required field",
-            "email": "Invalid email",
-            "tax-id-number": "Invalid tax ID number",
-            "mobile-number": "Digits only",
-            "password-mismatch": "Passwords do not match"
-          }
+          "select-language-placeholder": "Select language"
         },
         "user-list": {
+          "columns": {
+            "status": "Status",
+            "user": "User"
+          },
           "confirmation-delete-dialog": {
             "message": "Are you sure you want to delete this user?",
             "title": "Confirm user deletion"
@@ -203,30 +265,61 @@
           "delete-message": "User deleted successfully",
           "edit-message": "User has been updated successfully",
           "empty": {
-            "title": "No users found",
-            "filtered": "No user matches your search.",
             "clear-filters": "Clear filters",
-            "no-users": "Get started by creating the first user."
+            "filtered": "No user matches your search.",
+            "no-users": "Get started by creating the first user.",
+            "title": "No users found"
           },
           "filter-placeholder": "Filter users",
-          "title": "Users",
           "new-user": "New user",
           "no-roles": "No roles",
-          "columns": {
-            "user": "User",
-            "status": "Status"
-          }
+          "roles-message": "Roles updated successfully",
+          "title": "Users"
+        },
+        "user-roles-form": {
+          "assigned-count": "{{assigned}}/{{total}} assigned",
+          "changes": {
+            "none": "No changes",
+            "one": "1 change",
+            "other": "{{count}} changes"
+          },
+          "save": "Save roles",
+          "system": "System",
+          "title": "Assign roles"
         }
       },
       "reset-password": {
-        "label": "Reset password",
-        "confirmation-title": "Confirm password reset",
         "confirmation-message": "Are you sure you want to send the user an email to reset their password?",
+        "confirmation-title": "Confirm password reset",
+        "label": "Reset password",
         "success": "Password reset email sent successfully"
       }
     }
   },
   "permissions": {
-    "USER_MANAGEMENT": "User and role management"
+    "ROLE_MANAGEMENT": "Role and permission management",
+    "USER_READ": "View users",
+    "USER_CREATE": "Create users",
+    "USER_UPDATE": "Edit users",
+    "USER_DELETE": "Delete users",
+    "USER_ROLE_ASSIGNMENT": "Assign roles",
+    "USER_PASSWORD_RESET": "Reset passwords",
+    "providers": {
+      "CORE": "Platform",
+      "USER_MANAGEMENT": "User management"
+    },
+    "descriptions": {
+      "ROLE_MANAGEMENT": "Create roles and choose their permissions",
+      "USER_READ": "View the list and details of users",
+      "USER_CREATE": "Create new users (includes viewing)",
+      "USER_UPDATE": "Edit the data of existing users (includes viewing)",
+      "USER_DELETE": "Delete users (includes viewing)",
+      "USER_ROLE_ASSIGNMENT": "Assign and remove user roles (includes viewing)",
+      "USER_PASSWORD_RESET": "Send users the password reset email (includes viewing)"
+    },
+    "provider-descriptions": {
+      "CORE": "Platform roles and permissions",
+      "USER_MANAGEMENT": "Platform users and their roles"
+    }
   }
 }

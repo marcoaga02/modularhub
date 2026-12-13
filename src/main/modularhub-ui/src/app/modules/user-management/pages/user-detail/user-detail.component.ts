@@ -1,22 +1,31 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, map, Observable, of, retry, startWith, switchMap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { MenuItem } from 'primeng/api';
 import { Avatar } from 'primeng/avatar';
-import { Tag } from 'primeng/tag';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
-import { MenuItem } from 'primeng/api';
+import { Tag } from 'primeng/tag';
+import { catchError, map, Observable, of, retry, startWith, switchMap } from 'rxjs';
 import { Audit } from 'app/core/api/generated';
-import { AccountService } from 'app/core/api/services/account.service';
-import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
-import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { LocalizedDatePipe } from 'app/core/utils/pipes/localized-date-pipe';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
+import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
+import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { LocalizedDatePipe } from 'app/core/utils/pipes/localized-date-pipe';
+import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
+import {
+  hasActions,
+  menuActions,
+  UserAction,
+  UserActionRules,
+} from 'app/modules/user-management/pages/user-detail/user-detail.utils';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
 
 @Component({
@@ -24,12 +33,13 @@ import { PasswordResetService } from 'app/modules/user-management/utils/services
   imports: [
     TranslatePipe,
     Avatar,
-    Tag,
     Button,
     Menu,
-    SectionTitleComponent,
+    Tag,
     DetailRowComponent,
+    SectionTitleComponent,
     LocalizedDatePipe,
+    RoleNamePipe,
   ],
   templateUrl: './user-detail.component.html',
   host: { class: 'flex min-h-0 flex-col' },
@@ -41,6 +51,7 @@ export class UserDetailComponent {
 
   readonly user = input.required<UserResponse>();
   readonly edit = output<UserResponse>();
+  readonly assignRoles = output<UserResponse>();
   readonly remove = output<UserResponse>();
   readonly dismiss = output<void>();
 
@@ -50,30 +61,47 @@ export class UserDetailComponent {
   protected readonly initials = computed(() =>
     getInitials(this.user().firstname, this.user().lastname),
   );
-  private readonly isCurrentAccount = computed(
-    () => this.user().username === this.accountService.account()?.username,
+  private readonly rules = computed<UserActionRules>(() => ({
+    canUpdate: this.accountService.hasPermission(UserManagementPermissions.USER_UPDATE),
+    canResetPassword: this.accountService.hasPermission(
+      UserManagementPermissions.USER_PASSWORD_RESET,
+    ),
+    canDelete: this.accountService.hasPermission(UserManagementPermissions.USER_DELETE),
+    isOwnAccount: isCurrentAccount(this.user().username, this.accountService.account()),
+  }));
+  protected readonly canUpdate = computed(() => this.rules().canUpdate);
+  protected readonly canAssignRoles = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
   );
-
-  protected readonly actions = computed<MenuItem[]>(() => [
-    {
-      label: 'modules.user-management.reset-password.label',
-      icon: 'pi pi-refresh',
-      command: () => this.passwordReset.resetPassword(this.user().id),
-    },
-    { separator: true },
-    {
-      label: 'general.button.label.delete',
-      icon: 'pi pi-trash',
-      danger: true,
-      disabled: this.isCurrentAccount(),
-      command: () => this.remove.emit(this.user()),
-    },
-  ]);
-
+  protected readonly menuItems = computed<MenuItem[]>(() =>
+    menuActions(this.rules()).flatMap((action, index) =>
+      index ? [{ separator: true }, this.toMenuItem(action)] : [this.toMenuItem(action)],
+    ),
+  );
+  protected readonly hasActions = computed(() => hasActions(this.rules()));
   protected readonly audit = toSignal(
     toObservable(this.user).pipe(switchMap((user) => this.loadAudit(user.id))),
     { initialValue: undefined },
   );
+
+  private toMenuItem(action: UserAction): MenuItem {
+    switch (action.kind) {
+      case 'reset-password':
+        return {
+          label: 'modules.user-management.reset-password.label',
+          icon: 'pi pi-refresh',
+          command: () => this.passwordReset.resetPassword(this.user().id),
+        };
+      case 'delete':
+        return {
+          label: 'general.button.label.delete',
+          icon: 'pi pi-trash',
+          danger: true,
+          disabled: action.disabled,
+          command: () => this.remove.emit(this.user()),
+        };
+    }
+  }
 
   private loadAudit(id: UUID): Observable<Audit | undefined> {
     return this.userService.getUserById(id).pipe(

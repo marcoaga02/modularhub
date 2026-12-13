@@ -1,14 +1,14 @@
 package com.marcoaga02.modularhub.core.api.controller;
 
+import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.core.api.dto.PluginDTO;
 import com.marcoaga02.modularhub.core.domain.service.PluginRegistryService;
-import com.marcoaga02.modularhub.config.BaseControllerTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.List;
 

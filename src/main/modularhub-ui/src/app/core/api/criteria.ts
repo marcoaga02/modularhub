@@ -1,4 +1,4 @@
-import {HttpParams} from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 
 export abstract class Criteria {
   filter: any;
@@ -16,7 +16,7 @@ export abstract class Criteria {
       }
 
       if (Array.isArray(value)) {
-        params = params.appendAll({[key]: value.map(String)});
+        params = params.appendAll({ [key]: value.map(String) });
       } else {
         params = params.append(key, String(value));
       }

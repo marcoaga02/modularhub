@@ -1,14 +1,14 @@
-import { afterNextRender, Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { ConfirmDialog } from 'primeng/confirmdialog';
-import { Toast, ToastPassThroughOptions } from 'primeng/toast';
-import { DialogService } from 'primeng/dynamicdialog';
-import { TranslatePipe } from '@ngx-translate/core';
 import { Location, NgClass } from '@angular/common';
+import { afterNextRender, Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
-import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
-import { SidebarComponent } from 'app/core/components/sidebar/sidebar.component';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { DialogService } from 'primeng/dynamicdialog';
+import { Toast, ToastPassThroughOptions } from 'primeng/toast';
 import { takePasswordUpdateStatus } from 'app/core/auth/password-update';
+import { SidebarComponent } from 'app/core/components/sidebar/sidebar.component';
+import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
 
 @Component({
   selector: 'app-root',
@@ -27,15 +27,15 @@ import { takePasswordUpdateStatus } from 'app/core/auth/password-update';
 })
 export class App {
   private readonly messageService = inject(MessageService);
-  private readonly passwordUpdated = takePasswordUpdateStatus(inject(Location)) === 'success';
+  private readonly location = inject(Location);
 
-  protected readonly title = signal('modularhub-fe');
-
-  protected toastPT: ToastPassThroughOptions = {
+  protected readonly toastPT: ToastPassThroughOptions = {
     messageContent: {
       class: 'justify-between',
     },
   };
+
+  private readonly passwordUpdated = takePasswordUpdateStatus(this.location) === 'success';
 
   constructor() {
     afterNextRender(() => {

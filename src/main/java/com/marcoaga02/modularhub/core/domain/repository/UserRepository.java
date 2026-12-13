@@ -37,4 +37,17 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             """)
     List<UserRolePermission> findActiveRolePermissionsByIdentityId(String identityId);
 
+    boolean existsByRolesUuidAndDeletedOnIsNull(String roleUuid);
+
+    long countByRolesUuidAndDeletedOnIsNull(String roleUuid);
+
+    @Query("""
+            select r.uuid, count(u)
+            from User u
+            join u.roles r
+            where u.deletedOn is null
+            group by r.uuid
+            """)
+    List<RoleUserCount> countUsersByRole();
+
 }

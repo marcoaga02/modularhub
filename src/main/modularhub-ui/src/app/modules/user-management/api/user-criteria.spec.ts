@@ -1,8 +1,7 @@
-import {UserCriteria} from 'app/modules/user-management/api/user-criteria';
-import {UserSortField} from 'app/modules/user-management/api/generated';
+import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
+import { UserSortField } from 'app/modules/user-management/api/generated';
 
 describe('UserCriteria', () => {
-
   it('should convert offset and limit to page and size', () => {
     const params = new UserCriteria(40, 20).toParams();
 
@@ -27,14 +26,14 @@ describe('UserCriteria', () => {
   });
 
   it('should send sort and filter text', () => {
-    const params = new UserCriteria(0, 20, {text: 'mario'}, UserSortField.Firstname).toParams();
+    const params = new UserCriteria(0, 20, { text: 'mario' }, UserSortField.Firstname).toParams();
 
     expect(params.get('sort')).toBe('firstname');
     expect(params.get('text')).toBe('mario');
   });
 
   it('should skip undefined filter values', () => {
-    const params = new UserCriteria(0, 20, {text: undefined}).toParams();
+    const params = new UserCriteria(0, 20, { text: undefined }).toParams();
 
     expect(params.has('text')).toBe(false);
   });

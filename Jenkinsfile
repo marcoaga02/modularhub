@@ -38,7 +38,6 @@ pipeline {
         }
 
         stage('Backend Analysis') {
-            when { branch 'develop' }
             steps {
                 withSonarQubeEnv('sonarqube-homelab') {
                     sh '''./mvnw -B -ntp \\
@@ -50,7 +49,6 @@ pipeline {
         }
 
         stage('Frontend Analysis') {
-            when { branch 'develop' }
             environment {
                 SCANNER_HOME = tool 'sonar-scanner'
             }

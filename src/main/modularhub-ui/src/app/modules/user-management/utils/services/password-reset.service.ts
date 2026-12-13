@@ -14,6 +14,7 @@ export class PasswordResetService {
   private readonly messageService = inject(MessageService);
   private readonly translateService = inject(TranslateService);
 
+  /** Asks for confirmation, then has the identity provider email a reset link to the user. */
   resetPassword(userId: UUID): void {
     this.confirmDialog.confirm(
       `${RESET_PASSWORD}.confirmation-title`,

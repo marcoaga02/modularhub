@@ -1,9 +1,9 @@
 package com.marcoaga02.modularhub.modules.usermanagement.api.controller;
 
-import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.config.BaseApiIT;
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.config.PermissionAuthoritiesConverter;
 import com.marcoaga02.modularhub.core.domain.model.Language;
@@ -11,9 +11,11 @@ import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
-import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.PaginationHeaders;
+import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
@@ -23,13 +25,14 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Set;
 
+import static com.marcoaga02.modularhub.fixture.UserFixtures.role;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -52,6 +55,7 @@ class UserApiIT extends BaseApiIT {
 
     private static final String USERS = "/users";
     private static final String USER = "/users/{uuid}";
+    private static final String USER_ROLES = "/users/{uuid}/roles";
     private static final String ADMIN_FULL_NAME = "firstname-admin lastname-admin";
     private static final String NEW_IDENTITY_ID = "new-identity-id";
 
@@ -94,14 +98,14 @@ class UserApiIT extends BaseApiIT {
         void users_shouldReturnUnauthorized_whenTokenIsMissing() throws Exception {
             mockMvc.perform(get(USERS))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.UNAUTHORIZED));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.UNAUTHORIZED));
         }
 
         @Test
         void users_shouldReturnForbidden_whenUserManagementPermissionIsMissing() throws Exception {
             mockMvc.perform(get(USERS).with(jwtOf(admin.getIdentityId())))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
         }
 
         @Test
@@ -114,13 +118,58 @@ class UserApiIT extends BaseApiIT {
         void users_shouldReturnForbidden_whenUserHasNoRolesInDatabase() throws Exception {
             mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(mario)))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Access.DENIED));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
+        }
+
+        @Test
+        void users_shouldReturnOk_whenPermissionComesFromTheUserManagementSystemRole() throws Exception {
+            User manager = userWithSystemRole("manager", UserManagementPermissions.NAMESPACE);
+
+            mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(manager)))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        void users_shouldReturnForbidden_whenUserHasOnlyTheSystemRoleOfAnotherProvider() throws Exception {
+            User coreManager = userWithSystemRole("core-manager", CorePermissions.NAMESPACE);
+
+            mockMvc.perform(get(USERS).with(withPermissionsFromDatabase(coreManager)))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
+        }
+
+        private User userWithSystemRole(String key, String code) {
+            User user = user(key, Language.IT);
+            user.getRoles().add(roleRepository.findByCode(code).orElseThrow());
+            return userRepository.save(user);
         }
 
         private RequestPostProcessor withPermissionsFromDatabase(User user) {
             return SecurityMockMvcRequestPostProcessors.jwt()
                     .jwt(jwt -> jwt.subject(user.getIdentityId()))
                     .authorities(permissionAuthoritiesConverter);
+        }
+    }
+
+    @Nested
+    class GetAssignableRoles {
+
+        @AfterEach
+        void cleanUpRoles() {
+            roleRepository.deleteAll(roleRepository.findAll().stream().filter(r -> !r.isSystem()).toList());
+        }
+
+        @Test
+        void getAssignableRoles_shouldListTheSystemRolesFirstThenTheCustomRoles() throws Exception {
+            roleRepository.save(role("custom", UserManagementPermissions.USER_READ));
+
+            mockMvc.perform(get("/users/assignable-roles").with(asAdmin()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(4))
+                    .andExpect(jsonPath("$[*].code", contains(SecurityConstants.ADMIN_ROLE_CODE,
+                            CorePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE, null)))
+                    .andExpect(jsonPath("$[3].translations[*].name", contains("custom", "custom")))
+                    .andExpect(jsonPath("$[*].system", contains(true, true, true, false)));
         }
     }
 
@@ -151,6 +200,8 @@ class UserApiIT extends BaseApiIT {
         @Test
         void getUserByUuid_shouldReturnUserWithRolesAndAuditFullNames() throws Exception {
             String uuid = createUserAsAdmin();
+            mockMvc.perform(json(put(USER_ROLES, uuid), rolesRequest(adminRole.getUuid())))
+                    .andExpect(status().isOk());
 
             mockMvc.perform(get(USER, uuid).with(asAdmin()))
                     .andExpect(status().isOk())
@@ -200,7 +251,7 @@ class UserApiIT extends BaseApiIT {
         void createUser_shouldReturnBadRequestWithInvalidFields_whenBodyIsInvalid() throws Exception {
             mockMvc.perform(json(post(USERS), createRequest().password(null).email("not-an-email")))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath("$.params." + GlobalExceptionHandler.FIELDS_PARAM,
                             containsInAnyOrder("password", "email")));
 
@@ -245,8 +296,15 @@ class UserApiIT extends BaseApiIT {
         }
 
         @Test
-        void updateUser_shouldReturnForbiddenAndKeepTheRole_whenRemovingAdminFromTheLastAdmin() throws Exception {
-            mockMvc.perform(json(put(USER, admin.getUuid()), updateRequest(admin)))
+        void updateUser_shouldKeepTheRoles() throws Exception {
+            mockMvc.perform(json(put(USER, admin.getUuid()), updateRequest(admin).firstname("Luigi")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.roles[0].id").value(adminRole.getUuid()));
+        }
+
+        @Test
+        void updateUser_shouldReturnForbiddenAndKeepTheAdminEnabled_whenDisablingTheLastAdmin() throws Exception {
+            mockMvc.perform(json(put(USER, admin.getUuid()), updateRequest(admin).enabled(false)))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
 
@@ -254,14 +312,40 @@ class UserApiIT extends BaseApiIT {
                     .isEqualTo(1);
             verify(identityProvider, never()).updateUser(anyString(), any());
         }
+    }
+
+    @Nested
+    class UpdateUserRoles {
 
         @Test
-        void updateUser_shouldReturnNotFound_whenARoleDoesNotExist() throws Exception {
-            UserUpdateRequestDTO request = updateRequest(mario).roleIds(Set.of("unknown-role"));
+        void updateUserRoles_shouldPersistTheRoles_whenUserHasOnlyTheRoleAssignmentPermission() throws Exception {
+            mockMvc.perform(put(USER_ROLES, mario.getUuid())
+                            .with(jwtOf(admin.getIdentityId(), UserManagementPermissions.USER_ROLE_ASSIGNMENT))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(rolesRequest(adminRole.getUuid()))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.roles[0].id").value(adminRole.getUuid()));
 
-            mockMvc.perform(json(put(USER, mario.getUuid()), request))
+            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+                    .isEqualTo(2);
+            verifyNoInteractions(identityProvider);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnForbiddenAndKeepTheRole_whenRemovingAdminFromTheLastAdmin() throws Exception {
+            mockMvc.perform(json(put(USER_ROLES, admin.getUuid()), rolesRequest()))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
+
+            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+                    .isEqualTo(1);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnNotFound_whenARoleDoesNotExist() throws Exception {
+            mockMvc.perform(json(put(USER_ROLES, mario.getUuid()), rolesRequest("unknown-role")))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.Role.NOT_FOUND));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.NOT_FOUND));
         }
     }
 
@@ -286,7 +370,7 @@ class UserApiIT extends BaseApiIT {
 
             mockMvc.perform(delete(USER, admin.getUuid()).with(asAdmin()))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(ExceptionCodes.Model.Account.SELF_DELETION));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Account.SELF_DELETION));
 
             assertThat(userRepository.findByUuidAndDeletedOnIsNull(admin.getUuid())).isPresent();
             verify(identityProvider, never()).deleteUser(anyString());
@@ -295,7 +379,7 @@ class UserApiIT extends BaseApiIT {
         @Test
         void deleteUserByUuid_shouldReturnForbiddenAndKeepUser_whenDeletingTheLastAdmin() throws Exception {
             mockMvc.perform(delete(USER, admin.getUuid())
-                            .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_MANAGEMENT)))
+                            .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_DELETE)))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
 
@@ -329,7 +413,13 @@ class UserApiIT extends BaseApiIT {
     }
 
     private RequestPostProcessor asAdmin() {
-        return jwtOf(admin.getIdentityId(), UserManagementPermissions.USER_MANAGEMENT);
+        return jwtOf(admin.getIdentityId(),
+                UserManagementPermissions.USER_READ,
+                UserManagementPermissions.USER_CREATE,
+                UserManagementPermissions.USER_UPDATE,
+                UserManagementPermissions.USER_DELETE,
+                UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                UserManagementPermissions.USER_PASSWORD_RESET);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {
@@ -348,8 +438,11 @@ class UserApiIT extends BaseApiIT {
                 .email("new@test.com")
                 .username("username-new")
                 .password("password")
-                .roleIds(Set.of(adminRole.getUuid()))
                 .enabled(true);
+    }
+
+    private static UserRolesUpdateRequestDTO rolesRequest(String... roleIds) {
+        return new UserRolesUpdateRequestDTO().roleIds(Set.of(roleIds));
     }
 
     private UserUpdateRequestDTO updateRequest(User user) {

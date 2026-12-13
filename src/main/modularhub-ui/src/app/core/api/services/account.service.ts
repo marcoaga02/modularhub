@@ -21,6 +21,10 @@ export class AccountService {
   readonly account = this.currentAccount.asReadonly();
   private readonly loaded = new ReplaySubject<void>(1);
 
+  /**
+   * Loads the account of the logged in user and switches to its language. Without a token or on
+   * error the account stays null.
+   */
   load(): void {
     if (!this.authService.hasValidAccessToken()) {
       this.loaded.next();
@@ -44,15 +48,22 @@ export class AccountService {
     this.loaded.next();
   }
 
+  hasPermission(permission: string): boolean {
+    return this.currentAccount()?.permissions.includes(permission) ?? false;
+  }
+
+  /** Resolves once the first load has finished, whatever its outcome. */
   whenLoaded(): Promise<void> {
     return firstValueFrom(this.loaded);
   }
 
+  /** Refreshes the token, ignoring failures, and loads the account again. */
   async reload(): Promise<void> {
     await this.authService.refreshToken().catch(() => undefined);
     this.load();
   }
 
+  /** Saves the preferences and applies them to the account and to the UI language. */
   updateCurrentAccountPreferences(preferences: AccountPreferencesUpdate) {
     return this.accountApi
       .updatePreferences(preferences)

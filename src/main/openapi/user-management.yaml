@@ -8,7 +8,6 @@ security:
   - bearerAuth: [ ]
 tags:
   - name: User
-  - name: Role
 paths:
   /users:
     get:
@@ -173,20 +172,50 @@ paths:
           $ref: 'common.yaml#/components/responses/InternalServerError'
         '503':
           $ref: 'common.yaml#/components/responses/ServiceUnavailable'
-  /roles:
-    get:
+  /users/{uuid}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserUuid'
+    put:
       tags:
-        - Role
-      operationId: getAllRoles
+        - User
+      operationId: updateUserRoles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRolesUpdateRequest'
       responses:
         '200':
-          description: Roles of the catalog, system roles first
+          description: User with the updated roles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /users/assignable-roles:
+    get:
+      tags:
+        - User
+      operationId: getAssignableRoles
+      responses:
+        '200':
+          description: Roles that can be assigned to a user, system roles first
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/RoleSummary'
+                  $ref: 'core.yaml#/components/schemas/RoleSummary'
         '401':
           $ref: 'common.yaml#/components/responses/Unauthorized'
         '403':
@@ -252,12 +281,6 @@ components:
           type: string
           format: password
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
-        roleIds:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
-            format: uuid
         enabled:
           type: boolean
     UserUpdateRequest:
@@ -294,22 +317,25 @@ components:
         username:
           type: string
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+        enabled:
+          type: boolean
+    UserRolesUpdateRequest:
+      type: object
+      required:
+        - roleIds
+      properties:
         roleIds:
           type: array
           uniqueItems: true
           items:
             type: string
             format: uuid
-        enabled:
-          type: boolean
     UserResponse:
       type: object
       required:
         - id
         - firstname
         - lastname
-        - gender
-        - taxIdNumber
         - email
         - username
         - enabled
@@ -340,21 +366,6 @@ components:
           type: array
           uniqueItems: true
           items:
-            $ref: '#/components/schemas/RoleSummary'
+            $ref: 'core.yaml#/components/schemas/RoleSummary'
         audit:
           $ref: 'core.yaml#/components/schemas/Audit'
-    RoleSummary:
-      type: object
-      required:
-        - id
-        - name
-        - system
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        system:
-          type: boolean
-          description: System roles (ADMIN) always grant every permission

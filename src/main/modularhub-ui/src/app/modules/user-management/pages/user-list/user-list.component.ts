@@ -1,49 +1,58 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { debounceTime, retry, Subject } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { InputText } from 'primeng/inputtext';
-import { Button } from 'primeng/button';
-import { InputIcon } from 'primeng/inputicon';
-import { IconField } from 'primeng/iconfield';
-import { Avatar } from 'primeng/avatar';
-import { Tag } from 'primeng/tag';
-import { Badge } from 'primeng/badge';
-import { DialogService } from 'primeng/dynamicdialog';
 import { MessageService } from 'primeng/api';
-import { UserService } from 'app/modules/user-management/api/services/user.service';
+import { Avatar } from 'primeng/avatar';
+import { Badge } from 'primeng/badge';
+import { Button } from 'primeng/button';
+import { DialogService } from 'primeng/dynamicdialog';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { Tag } from 'primeng/tag';
+import { debounceTime, retry, Subject } from 'rxjs';
+import { HttpHeader } from 'app/core/api/http-header';
+import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
+import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
+import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
+import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
+import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
+import { UserDetailComponent } from 'app/modules/user-management/pages/user-detail/user-detail.component';
 import {
   UserFormComponent,
   UserFormConfig,
 } from 'app/modules/user-management/pages/user-form/user-form.component';
-import { UserDetailComponent } from 'app/modules/user-management/pages/user-detail/user-detail.component';
-import { AccountService } from 'app/core/api/services/account.service';
-import { HttpHeader } from 'app/core/api/http-header';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
-import { TableRowDirective } from 'app/core/utils/directives/table-row.directive';
-import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
+import {
+  UserRolesFormComponent,
+  UserRolesFormConfig,
+} from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
+import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 @Component({
   selector: 'app-user-list',
   imports: [
-    TableModule,
-    TranslatePipe,
-    TableRowDirective,
-    InputText,
-    Button,
-    InputIcon,
-    IconField,
-    Avatar,
-    Tag,
-    Badge,
-    UserDetailComponent,
     FormsModule,
+    TranslatePipe,
+    Avatar,
+    Badge,
+    Button,
+    IconField,
+    InputIcon,
+    InputText,
+    TableModule,
+    Tag,
+    TemplateItemDirective,
+    RoleNamePipe,
+    UserDetailComponent,
   ],
   templateUrl: './user-list.component.html',
   host: { class: 'flex h-full flex-col gap-6' },
@@ -61,57 +70,27 @@ export class UserListComponent {
 
   protected readonly loading = signal(true);
   protected readonly users = signal<UserResponse[]>([]);
-  protected readonly selectedUser = signal<UserResponse | null>(null);
+  protected readonly selectedUserId = signal<UUID | null>(null);
   protected readonly totalRecords = signal(0);
   protected readonly first = signal(0);
-  protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
-
-  protected readonly filterSubject = new Subject<void>();
   protected readonly criteria = new UserCriteria(0, 20);
+  protected readonly filterSubject = new Subject<void>();
+
+  protected readonly selectedUser = computed(
+    () => this.users().find((user) => user.id === this.selectedUserId()) ?? null,
+  );
+  protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
+  protected readonly canCreate = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_CREATE),
+  );
+  protected readonly canAssignRoles = computed(() =>
+    this.accountService.hasPermission(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
+  );
 
   constructor() {
     this.filterSubject
       .pipe(debounceTime(200), takeUntilDestroyed())
       .subscribe(() => this.loadPage());
-  }
-
-  protected onLazyLoad(event: TableLazyLoadEvent) {
-    this.criteria.offset = event.first ?? 0;
-    this.criteria.limit = event.rows ?? this.criteria.limit;
-
-    this.loadPage();
-  }
-
-  private loadPage() {
-    this.loading.set(true);
-
-    this.userService
-      .getUsers(this.criteria)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (response) => {
-          const users = response.body ?? [];
-          this.users.set(users);
-          this.selectedUser.update(
-            (selected) => selected && (users.find((u) => u.id === selected.id) ?? null),
-          );
-          this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
-  }
-
-  private loadFirstPage() {
-    this.criteria.offset = 0;
-    this.first.set(0);
-
-    this.loadPage();
-  }
-
-  protected onClearFiltersClick() {
-    this.criteria.filter.text = '';
-    this.loadFirstPage();
   }
 
   protected onAddClick() {
@@ -127,7 +106,26 @@ export class UserListComponent {
 
         this.showSuccess('modules.user-management.pages.user-list.creation-message');
         this.loadFirstPage();
+        if (this.canAssignRoles()) {
+          this.openRolesDialog(created);
+        }
       });
+  }
+
+  protected onClearFiltersClick() {
+    this.criteria.filter.text = '';
+    this.loadFirstPage();
+  }
+
+  protected onLazyLoad(event: TableLazyLoadEvent) {
+    this.criteria.offset = event.first ?? 0;
+    this.criteria.limit = event.rows ?? this.criteria.limit;
+
+    this.loadPage();
+  }
+
+  protected onSelectionChange(user: UserResponse | null) {
+    this.selectedUserId.set(user?.id ?? null);
   }
 
   protected onEdit(user: UserResponse) {
@@ -137,17 +135,14 @@ export class UserListComponent {
         data: { userId: user.id },
       })
       ?.onClose.subscribe((updated: UserResponse | undefined) => {
-        if (!updated) {
-          return;
+        if (updated) {
+          this.onUserUpdated(user, 'modules.user-management.pages.user-list.edit-message');
         }
-
-        if (user.username === this.accountService.account()?.username) {
-          this.accountService.reload();
-        }
-
-        this.showSuccess('modules.user-management.pages.user-list.edit-message');
-        this.loadPage();
       });
+  }
+
+  protected onAssignRoles(user: UserResponse) {
+    this.openRolesDialog(user);
   }
 
   protected onRemove(user: UserResponse) {
@@ -156,6 +151,52 @@ export class UserListComponent {
       'modules.user-management.pages.user-list.confirmation-delete-dialog.message',
       () => this.deleteUser(user),
     );
+  }
+
+  private openRolesDialog(user: UserResponse) {
+    this.dialogService
+      .open<UserRolesFormComponent, UserRolesFormConfig>(UserRolesFormComponent, {
+        ...FORM_DIALOG_CONFIG,
+        width: '36rem',
+        data: { user },
+      })
+      ?.onClose.subscribe((updated: UserResponse | undefined) => {
+        if (updated) {
+          this.onUserUpdated(user, 'modules.user-management.pages.user-list.roles-message');
+        }
+      });
+  }
+
+  private onUserUpdated(user: UserResponse, messageKey: string) {
+    if (isCurrentAccount(user.username, this.accountService.account())) {
+      void this.accountService.reload();
+    }
+
+    this.showSuccess(messageKey);
+    this.loadPage();
+  }
+
+  private loadPage() {
+    this.loading.set(true);
+
+    this.userService
+      .getUsers(this.criteria)
+      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
+      .subscribe({
+        next: (response) => {
+          this.users.set(response.body ?? []);
+          this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
+  }
+
+  private loadFirstPage() {
+    this.criteria.offset = 0;
+    this.first.set(0);
+
+    this.loadPage();
   }
 
   private deleteUser(user: UserResponse) {

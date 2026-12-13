@@ -2,9 +2,11 @@ package com.marcoaga02.modularhub.modules.usermanagement.domain.service;
 
 import com.marcoaga02.modularhub.core.api.dto.AuditDTO;
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
-import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
+import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
@@ -16,9 +18,9 @@ import com.marcoaga02.modularhub.core.domain.service.UserAccountService;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
+import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
-import com.marcoaga02.modularhub.modules.usermanagement.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.LastAdminException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
@@ -44,9 +46,11 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.marcoaga02.modularhub.fixture.UserFixtures.adminRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.role;
@@ -305,27 +309,13 @@ class UserServiceTest {
         }
 
         @Test
-        void createUser_shouldAssignRequestedRoles_whenRolesExist() {
-            Role custom = role("custom");
-            UserCreateRequestDTO request = createRequest().roleIds(Set.of(custom.getUuid()));
+        void createUser_shouldCreateUserWithoutRoles() {
             mockValidCreation();
-            when(roleRepository.findAllByUuidIn(Set.of(custom.getUuid()))).thenReturn(List.of(custom));
 
-            userService.createUser(request);
+            userService.createUser(createRequest());
 
-            assertThat(captureSavedUser().getRoles()).containsExactly(custom);
-        }
-
-        @Test
-        void createUser_shouldThrowRoleNotFoundException_whenARoleDoesNotExist() {
-            UserCreateRequestDTO request = createRequest().roleIds(Set.of(UNKNOWN_UUID));
-            when(roleRepository.findAllByUuidIn(Set.of(UNKNOWN_UUID))).thenReturn(List.of());
-
-            assertThatThrownBy(() -> userService.createUser(request))
-                    .isInstanceOfSatisfying(RoleNotFoundException.class, ex ->
-                            assertThat(ex.getErrorCode()).isEqualTo(UserManagementExceptionCodes.Model.Role.NOT_FOUND));
-
-            assertNothingCreated();
+            assertThat(captureSavedUser().getRoles()).isEmpty();
+            verifyNoInteractions(roleRepository);
         }
 
         private void mockValidCreation() {
@@ -469,54 +459,22 @@ class UserServiceTest {
         }
 
         @Test
-        void updateUser_shouldReplaceRolesWithRequestedOnes_whenRolesExist() {
+        void updateUser_shouldKeepRoles() {
             Role previous = role("previous");
-            Role requested = role("requested");
             existingUser.getRoles().add(previous);
-            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(requested.getUuid()));
             mockExistingUser();
-            when(roleRepository.findAllByUuidIn(Set.of(requested.getUuid()))).thenReturn(List.of(requested));
 
-            userService.updateUser(existingUser.getUuid(), request);
+            userService.updateUser(existingUser.getUuid(), updateRequestKeepingUniqueFields());
 
-            assertThat(existingUser.getRoles()).containsExactly(requested);
-            verify(userRepository).saveAndFlush(existingUser);
-        }
-
-        @Test
-        void updateUser_shouldThrowRoleNotFoundException_whenARoleDoesNotExist() {
-            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(UNKNOWN_UUID));
-            mockExistingUser();
-            when(roleRepository.findAllByUuidIn(Set.of(UNKNOWN_UUID))).thenReturn(List.of());
-
-            assertThatThrownBy(() -> userService.updateUser(existingUser.getUuid(), request))
-                    .isInstanceOf(RoleNotFoundException.class);
-
-            verify(userRepository, never()).saveAndFlush(any());
-            verifyNoInteractions(identityService);
-        }
-
-        @Test
-        void updateUser_shouldThrowLastAdminException_whenRemovingAdminFromTheLastActiveAdmin() {
-            existingUser.getRoles().add(adminRole());
-            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields();
-            mockExistingUser();
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
-                    .thenReturn(0L);
-
-            assertLastAdmin(() -> userService.updateUser(existingUser.getUuid(), request));
-
-            verify(userRepository, never()).saveAndFlush(any());
-            verifyNoInteractions(identityService);
+            assertThat(existingUser.getRoles()).containsExactly(previous);
+            verifyNoInteractions(roleRepository);
         }
 
         @Test
         void updateUser_shouldThrowLastAdminException_whenDisablingTheLastActiveAdmin() {
-            Role admin = adminRole();
-            existingUser.getRoles().add(admin);
-            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(admin.getUuid()));
+            existingUser.getRoles().add(adminRole());
+            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields();
             mockExistingUser();
-            when(roleRepository.findAllByUuidIn(Set.of(admin.getUuid()))).thenReturn(List.of(admin));
             doAnswer(invocation -> {
                 existingUser.setEnabled(false);
                 return existingUser;
@@ -527,31 +485,15 @@ class UserServiceTest {
             assertLastAdmin(() -> userService.updateUser(existingUser.getUuid(), request));
 
             verify(userRepository, never()).saveAndFlush(any());
+            verifyNoInteractions(identityService);
         }
 
         @Test
-        void updateUser_shouldRemoveAdmin_whenAnotherActiveAdminExists() {
+        void updateUser_shouldNotCountAdmins_whenTheAdminStaysEnabled() {
             existingUser.getRoles().add(adminRole());
-            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields();
             mockExistingUser();
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
-                    .thenReturn(1L);
 
-            userService.updateUser(existingUser.getUuid(), request);
-
-            assertThat(existingUser.getRoles()).isEmpty();
-            verify(userRepository).saveAndFlush(existingUser);
-        }
-
-        @Test
-        void updateUser_shouldNotCountAdmins_whenTheAdminKeepsTheRoleAndStaysEnabled() {
-            Role admin = adminRole();
-            existingUser.getRoles().add(admin);
-            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields().roleIds(Set.of(admin.getUuid()));
-            mockExistingUser();
-            when(roleRepository.findAllByUuidIn(Set.of(admin.getUuid()))).thenReturn(List.of(admin));
-
-            userService.updateUser(existingUser.getUuid(), request);
+            userService.updateUser(existingUser.getUuid(), updateRequestKeepingUniqueFields());
 
             verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
             verify(userRepository).saveAndFlush(existingUser);
@@ -581,6 +523,118 @@ class UserServiceTest {
                     .email(email)
                     .username(username)
                     .enabled(false);
+        }
+    }
+
+    @Nested
+    class UpdateUserRoles {
+
+        @Test
+        void updateUserRoles_shouldReplaceRolesAndReturnMappedUser_whenRolesExist() {
+            Role requested = role("requested");
+            existingUser.getRoles().add(role("previous"));
+            UserResponseDTO dto = new UserResponseDTO();
+            mockExistingUser();
+            mockRoles(requested);
+            when(userRepository.saveAndFlush(existingUser)).thenReturn(existingUser);
+            when(userMapper.toDto(existingUser)).thenReturn(dto);
+
+            UserResponseDTO result = userService.updateUserRoles(existingUser.getUuid(), rolesRequest(requested));
+
+            assertThat(result).isSameAs(dto);
+            assertThat(existingUser.getRoles()).containsExactly(requested);
+            verify(userRepository).saveAndFlush(existingUser);
+            verifyNoInteractions(identityService);
+        }
+
+        @Test
+        void updateUserRoles_shouldRemoveAllRolesWithoutLookingThemUp_whenNoRoleIsRequested() {
+            existingUser.getRoles().add(role("previous"));
+            mockExistingUser();
+
+            userService.updateUserRoles(existingUser.getUuid(), rolesRequest());
+
+            assertThat(existingUser.getRoles()).isEmpty();
+            verify(userRepository).saveAndFlush(existingUser);
+            verifyNoInteractions(roleRepository);
+        }
+
+        @Test
+        void updateUserRoles_shouldThrowRoleNotFoundException_whenARoleDoesNotExist() {
+            Role previous = role("previous");
+            existingUser.getRoles().add(previous);
+            UserRolesUpdateRequestDTO request = new UserRolesUpdateRequestDTO().roleIds(Set.of(UNKNOWN_UUID));
+            mockExistingUser();
+            when(roleRepository.findAllByUuidIn(Set.of(UNKNOWN_UUID))).thenReturn(List.of());
+
+            assertThatThrownBy(() -> userService.updateUserRoles(existingUser.getUuid(), request))
+                    .isInstanceOfSatisfying(RoleNotFoundException.class, ex ->
+                            assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Model.Role.NOT_FOUND));
+
+            assertThat(existingUser.getRoles()).containsExactly(previous);
+            verify(userRepository, never()).saveAndFlush(any());
+        }
+
+        @Test
+        void updateUserRoles_shouldThrowUserNotFoundException_whenUserDoesNotExist() {
+            when(userRepository.findByUuidAndDeletedOnIsNull(UNKNOWN_UUID)).thenReturn(Optional.empty());
+            UserRolesUpdateRequestDTO request = rolesRequest();
+
+            assertUserNotFound(() -> userService.updateUserRoles(UNKNOWN_UUID, request));
+
+            verify(userRepository, never()).saveAndFlush(any());
+            verifyNoInteractions(roleRepository);
+        }
+
+        @Test
+        void updateUserRoles_shouldThrowLastAdminException_whenRemovingAdminFromTheLastActiveAdmin() {
+            existingUser.getRoles().add(adminRole());
+            mockExistingUser();
+            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
+                    .thenReturn(0L);
+            UserRolesUpdateRequestDTO request = rolesRequest();
+
+            assertLastAdmin(() -> userService.updateUserRoles(existingUser.getUuid(), request));
+
+            verify(userRepository, never()).saveAndFlush(any());
+        }
+
+        @Test
+        void updateUserRoles_shouldRemoveAdmin_whenAnotherActiveAdminExists() {
+            existingUser.getRoles().add(adminRole());
+            mockExistingUser();
+            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
+                    .thenReturn(1L);
+
+            userService.updateUserRoles(existingUser.getUuid(), rolesRequest());
+
+            assertThat(existingUser.getRoles()).isEmpty();
+            verify(userRepository).saveAndFlush(existingUser);
+        }
+
+        @Test
+        void updateUserRoles_shouldNotCountAdmins_whenTheAdminKeepsTheRole() {
+            Role admin = adminRole();
+            existingUser.getRoles().add(admin);
+            mockExistingUser();
+            mockRoles(admin);
+
+            userService.updateUserRoles(existingUser.getUuid(), rolesRequest(admin));
+
+            verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
+            verify(userRepository).saveAndFlush(existingUser);
+        }
+
+        private void mockRoles(Role... roles) {
+            when(roleRepository.findAllByUuidIn(uuidsOf(roles))).thenReturn(List.of(roles));
+        }
+
+        private static UserRolesUpdateRequestDTO rolesRequest(Role... roles) {
+            return new UserRolesUpdateRequestDTO().roleIds(uuidsOf(roles));
+        }
+
+        private static Set<String> uuidsOf(Role... roles) {
+            return Arrays.stream(roles).map(Role::getUuid).collect(Collectors.toSet());
         }
     }
 

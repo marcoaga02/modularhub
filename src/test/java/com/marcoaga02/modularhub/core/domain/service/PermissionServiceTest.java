@@ -1,8 +1,10 @@
 package com.marcoaga02.modularhub.core.domain.service;
 
-import com.marcoaga02.modularhub.core.ModulePlugin;
+import com.marcoaga02.modularhub.core.PermissionProvider;
+import com.marcoaga02.modularhub.core.api.dto.PermissionGroupDTO;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRolePermission;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -17,6 +19,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,9 +29,13 @@ import static org.mockito.Mockito.withSettings;
 class PermissionServiceTest {
 
     private static final String IDENTITY_ID = "identity-id";
+    private static final String USERS_NAMESPACE = "USERS_NAMESPACE";
+    private static final String REPORTS_NAMESPACE = "REPORTS_NAMESPACE";
+    private static final String AUDIT_NAMESPACE = "AUDIT_NAMESPACE";
     private static final String USERS = "USER_MANAGEMENT";
     private static final String REPORTS = "REPORTS";
     private static final String AUDIT = "AUDIT";
+    private static final String ROLES = "ROLE_MANAGEMENT";
 
     @Mock
     private UserRepository userRepository;
@@ -38,14 +45,16 @@ class PermissionServiceTest {
     @BeforeEach
     void setUp() {
         permissionService = new PermissionService(
-                List.of(plugin(USERS, REPORTS), plugin(REPORTS), plugin(AUDIT)), userRepository);
+                List.of(provider(USERS_NAMESPACE, USERS, REPORTS), provider(REPORTS_NAMESPACE, REPORTS),
+                        provider(AUDIT_NAMESPACE, AUDIT)),
+                userRepository);
     }
 
     @Nested
     class GetAvailablePermissions {
 
         @Test
-        void getAvailablePermissions_shouldReturnSortedDistinctPermissionsOfAllPlugins() {
+        void getAvailablePermissions_shouldReturnSortedDistinctPermissionsOfAllProviders() {
             assertThat(permissionService.getAvailablePermissions()).containsExactly(AUDIT, REPORTS, USERS);
         }
 
@@ -54,6 +63,125 @@ class PermissionServiceTest {
             Set<String> available = permissionService.getAvailablePermissions();
 
             assertThatThrownBy(() -> available.add("OTHER")).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class GetPermissionCatalog {
+
+        @Test
+        void getPermissionCatalog_shouldPutTheCoreFirstThenTheOtherProvidersByNamespace() {
+            PermissionService service = new PermissionService(
+                    List.of(provider(USERS_NAMESPACE, USERS), provider(CorePermissions.NAMESPACE, ROLES),
+                            provider(AUDIT_NAMESPACE, AUDIT)),
+                    userRepository);
+
+            assertThat(service.getPermissionCatalog())
+                    .extracting(PermissionGroupDTO::getNamespace)
+                    .containsExactly(CorePermissions.NAMESPACE, AUDIT_NAMESPACE, USERS_NAMESPACE);
+        }
+
+        @Test
+        void getPermissionCatalog_shouldKeepThePermissionsOfEachProviderInTheDeclaredOrder() {
+            assertThat(permissionService.getPermissionCatalog())
+                    .filteredOn(group -> group.getNamespace().equals(USERS_NAMESPACE))
+                    .singleElement()
+                    .extracting(PermissionGroupDTO::getPermissions)
+                    .isEqualTo(List.of(USERS, REPORTS));
+        }
+
+        @Test
+        void getPermissionCatalog_shouldReturnOneGroupPerProviderEvenWhenPermissionsAreShared() {
+            assertThat(permissionService.getPermissionCatalog())
+                    .extracting(PermissionGroupDTO::getNamespace, PermissionGroupDTO::getPermissions)
+                    .containsExactly(
+                            tuple(AUDIT_NAMESPACE, List.of(AUDIT)),
+                            tuple(REPORTS_NAMESPACE, List.of(REPORTS)),
+                            tuple(USERS_NAMESPACE, List.of(USERS, REPORTS)));
+        }
+
+        @Test
+        void getPermissionCatalog_shouldExposeTheIconOfEachProvider() {
+            assertThat(permissionService.getPermissionCatalog())
+                    .extracting(PermissionGroupDTO::getNamespace, PermissionGroupDTO::getIcon)
+                    .containsExactly(
+                            tuple(AUDIT_NAMESPACE, icon(AUDIT_NAMESPACE)),
+                            tuple(REPORTS_NAMESPACE, icon(REPORTS_NAMESPACE)),
+                            tuple(USERS_NAMESPACE, icon(USERS_NAMESPACE)));
+        }
+
+        @Test
+        void getPermissionCatalog_shouldReturnEmptyList_whenThereAreNoProviders() {
+            PermissionService service = new PermissionService(List.of(), userRepository);
+
+            assertThat(service.getPermissionCatalog()).isEmpty();
+        }
+    }
+
+    @Nested
+    class HasNamespace {
+
+        @Test
+        void hasNamespace_shouldReturnTrue_whenAProviderDeclaresTheNamespace() {
+            assertThat(permissionService.hasNamespace(REPORTS_NAMESPACE)).isTrue();
+        }
+
+        @Test
+        void hasNamespace_shouldReturnFalse_whenNoProviderDeclaresTheNamespace() {
+            assertThat(permissionService.hasNamespace("REMOVED_NAMESPACE")).isFalse();
+        }
+    }
+
+    @Nested
+    class GetNamespacePermissions {
+
+        @Test
+        void getNamespacePermissions_shouldReturnThePermissionsOfTheProviderInTheDeclaredOrder() {
+            assertThat(permissionService.getNamespacePermissions(USERS_NAMESPACE)).containsExactly(USERS, REPORTS);
+        }
+
+        @Test
+        void getNamespacePermissions_shouldReturnEmpty_whenNoProviderDeclaresTheNamespace() {
+            assertThat(permissionService.getNamespacePermissions("REMOVED_NAMESPACE")).isEmpty();
+        }
+
+        @Test
+        void getNamespacePermissions_shouldReturnUnmodifiableSet() {
+            Set<String> permissions = permissionService.getNamespacePermissions(USERS_NAMESPACE);
+
+            assertThatThrownBy(() -> permissions.add("OTHER")).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class GetSystemRolePermissions {
+
+        @Test
+        void getSystemRolePermissions_shouldReturnTheWholeCatalog_whenRoleIsAdmin() {
+            assertThat(permissionService.getSystemRolePermissions(SecurityConstants.ADMIN_ROLE_CODE))
+                    .containsExactly(AUDIT, REPORTS, USERS);
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnTheProviderPermissionsInTheDeclaredOrder_whenCodeIsANamespace() {
+            assertThat(permissionService.getSystemRolePermissions(USERS_NAMESPACE)).containsExactly(USERS, REPORTS);
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnUnmodifiableSet_whenCodeIsANamespace() {
+            Set<String> permissions = permissionService.getSystemRolePermissions(USERS_NAMESPACE);
+
+            assertThatThrownBy(() -> permissions.add("OTHER")).isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnEmpty_whenNoProviderHasThatNamespace() {
+            assertThat(permissionService.getSystemRolePermissions("REMOVED_NAMESPACE")).isEmpty();
+        }
+
+        @Test
+        void getSystemRolePermissions_shouldReturnEmpty_whenCodeIsNull() {
+            assertThat(permissionService.getSystemRolePermissions(null)).isEmpty();
         }
     }
 
@@ -70,7 +198,7 @@ class PermissionServiceTest {
         }
 
         @Test
-        void getEffectivePermissions_shouldDropPermissionsNoLongerDeclaredByPlugins() {
+        void getEffectivePermissions_shouldDropPermissionsNoLongerDeclaredByProviders() {
             when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
                     .thenReturn(List.of(custom(USERS), custom("REMOVED_MODULE")));
 
@@ -86,11 +214,43 @@ class PermissionServiceTest {
         }
 
         @Test
-        void getEffectivePermissions_shouldReturnEveryAvailablePermission_whenUserHasASystemRole() {
+        void getEffectivePermissions_shouldReturnEveryAvailablePermission_whenUserHasTheAdminRole() {
             when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
-                    .thenReturn(List.of(custom(USERS), new UserRolePermission(SecurityConstants.ADMIN_ROLE_CODE, null)));
+                    .thenReturn(List.of(custom(USERS), system(SecurityConstants.ADMIN_ROLE_CODE)));
 
             assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(AUDIT, REPORTS, USERS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldReturnOnlyTheProviderPermissions_whenUserHasTheSystemRoleOfAProvider() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(system(USERS_NAMESPACE)));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(REPORTS, USERS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldMergeSystemAndCustomRoles_whenUserHasBoth() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(system(REPORTS_NAMESPACE), custom(AUDIT)));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(AUDIT, REPORTS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldIgnoreStoredPermissionsOfASystemRole() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(new UserRolePermission(REPORTS_NAMESPACE, AUDIT)));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(REPORTS);
+        }
+
+        @Test
+        void getEffectivePermissions_shouldGrantNothing_whenSystemRoleHasNoMatchingProvider() {
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
+                    .thenReturn(List.of(system("REMOVED_NAMESPACE")));
+
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).isEmpty();
         }
 
         @Test
@@ -102,7 +262,7 @@ class PermissionServiceTest {
 
         @Test
         void getEffectivePermissions_shouldReturnUnmodifiableSet() {
-            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID)).thenReturn(List.of(custom(USERS)));
+            when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID)).thenReturn(List.of(system(USERS_NAMESPACE)));
 
             Set<String> permissions = permissionService.getEffectivePermissions(IDENTITY_ID);
 
@@ -112,11 +272,21 @@ class PermissionServiceTest {
         private static UserRolePermission custom(String permission) {
             return new UserRolePermission(null, permission);
         }
+
+        private static UserRolePermission system(String code) {
+            return new UserRolePermission(code, null);
+        }
     }
 
-    private static ModulePlugin plugin(String... permissions) {
-        ModulePlugin plugin = mock(ModulePlugin.class, withSettings().strictness(Strictness.LENIENT));
-        when(plugin.getPermissions()).thenReturn(List.of(permissions));
-        return plugin;
+    private static String icon(String namespace) {
+        return "pi pi-" + namespace;
+    }
+
+    private static PermissionProvider provider(String namespace, String... permissions) {
+        PermissionProvider provider = mock(PermissionProvider.class, withSettings().strictness(Strictness.LENIENT));
+        when(provider.getNamespace()).thenReturn(namespace);
+        when(provider.getIcon()).thenReturn(icon(namespace));
+        when(provider.getPermissions()).thenReturn(List.of(permissions));
+        return provider;
     }
 }

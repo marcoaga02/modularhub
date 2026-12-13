@@ -3,6 +3,7 @@ package com.marcoaga02.modularhub.modules.usermanagement.domain.service;
 import com.marcoaga02.modularhub.core.api.dto.AuditDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
+import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
@@ -14,8 +15,8 @@ import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
+import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
-import com.marcoaga02.modularhub.modules.usermanagement.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.LastAdminException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
@@ -107,7 +108,6 @@ public class UserService {
         User user = new User();
 
         userMapper.updateEntity(dto, user);
-        user.setRoles(findRolesOrElseThrow(dto.getRoleIds()));
 
         IdentityUserCreateRequestDTO userRequestDTO = new IdentityUserCreateRequestDTO(
                 dto.getUsername(),
@@ -153,11 +153,7 @@ public class UserService {
         boolean wasActiveAdmin = isActiveAdmin(user);
 
         userMapper.updateEntity(dto, user);
-        user.setRoles(findRolesOrElseThrow(dto.getRoleIds()));
-
-        if (wasActiveAdmin && !isActiveAdmin(user)) {
-            requireAnotherActiveAdmin(user);
-        }
+        requireAnotherActiveAdminIfDemoted(user, wasActiveAdmin);
 
         userRepository.saveAndFlush(user);
 
@@ -172,6 +168,19 @@ public class UserService {
         identityService.updateUser(user.getIdentityId(), userRequestDTO);
 
         return userMapper.toDto(user);
+    }
+
+    @Transactional
+    public UserResponseDTO updateUserRoles(String uuid, UserRolesUpdateRequestDTO dto) {
+        User user = userRepository.findByUuidAndDeletedOnIsNull(uuid)
+                .orElseThrow(() -> new UserNotFoundException(uuid));
+
+        boolean wasActiveAdmin = isActiveAdmin(user);
+
+        user.setRoles(findRolesOrElseThrow(dto.getRoleIds()));
+        requireAnotherActiveAdminIfDemoted(user, wasActiveAdmin);
+
+        return userMapper.toDto(userRepository.saveAndFlush(user));
     }
 
     @Transactional
@@ -199,7 +208,7 @@ public class UserService {
     }
 
     private Set<Role> findRolesOrElseThrow(Set<String> roleIds) {
-        if (roleIds == null || roleIds.isEmpty()) {
+        if (roleIds.isEmpty()) {
             return new HashSet<>();
         }
 
@@ -222,6 +231,12 @@ public class UserService {
         return Boolean.TRUE.equals(user.getEnabled())
                 && user.getDeletedOn() == null
                 && user.getRoles().stream().anyMatch(role -> SecurityConstants.ADMIN_ROLE_CODE.equals(role.getCode()));
+    }
+
+    private void requireAnotherActiveAdminIfDemoted(User user, boolean wasActiveAdmin) {
+        if (wasActiveAdmin && !isActiveAdmin(user)) {
+            requireAnotherActiveAdmin(user);
+        }
     }
 
     private void requireAnotherActiveAdmin(User user) {

@@ -42,7 +42,6 @@
         <sonar.projectKey>modularhub-be</sonar.projectKey>
         <sonar.projectName>modularhub-backend</sonar.projectName>
         <sonar.sources>pom.xml,src/main/java,src/main/resources</sonar.sources>
-        <sonar.coverage.exclusions>**/dto/**,**/model/**,**/config/**,**/constant/**,**/ModularhubApplication.java</sonar.coverage.exclusions>
         <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
@@ -180,11 +179,8 @@
                     <version>${jacoco.version}</version>
                     <configuration>
                         <excludes>
-                            <exclude>**/dto/*.*</exclude>
-                            <exclude>**/model/*.*</exclude>
-                            <exclude>**/config/*.*</exclude>
-                            <exclude>**/constant/*.*</exclude>
-                            <exclude>**/ModularhubApplication.*</exclude>
+                            <exclude>**/api/dto/**</exclude>
+                            <exclude>**/api/openapi/**</exclude>
                         </excludes>
                     </configuration>
                     <executions>
@@ -327,6 +323,8 @@
                                 <schemaMapping>Gender=com.marcoaga02.modularhub.core.api.dto.GenderDTO</schemaMapping>
                                 <schemaMapping>Audit=com.marcoaga02.modularhub.core.api.dto.AuditDTO</schemaMapping>
                                 <schemaMapping>Language=com.marcoaga02.modularhub.core.api.dto.LanguageDTO</schemaMapping>
+                                <schemaMapping>RoleSummary=com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO</schemaMapping>
+                                <schemaMapping>RoleTranslation=com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO</schemaMapping>
                             </schemaMappings>
                         </configuration>
                     </execution>

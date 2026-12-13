@@ -12,3 +12,8 @@ Object.defineProperty(window, 'matchMedia', {
       dispatchEvent: () => false,
     }) as MediaQueryList,
 });
+
+Object.defineProperty(Element.prototype, 'scrollIntoView', {
+  writable: true,
+  value: () => {},
+});

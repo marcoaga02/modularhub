@@ -1,6 +1,6 @@
 package com.marcoaga02.modularhub.core.config;
 
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,6 +32,6 @@ public class ErrorResponseAuthenticationEntryPoint implements AuthenticationEntr
         bearerTokenEntryPoint.commence(request, response, authException);
 
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getWriter(), GlobalExceptionHandler.errorDTO(ExceptionCodes.Access.UNAUTHORIZED, Map.of()));
+        objectMapper.writeValue(response.getWriter(), GlobalExceptionHandler.errorDTO(CoreExceptionCodes.Access.UNAUTHORIZED, Map.of()));
     }
 }

@@ -110,7 +110,7 @@
         </div>
         <div class="flex flex-col gap-1.5">
           <label for="mobile-number" class="text-sm font-medium">
-            {{ 'model.user.mobile-number' | translate }} <span class="text-danger">*</span>
+            {{ 'model.user.mobile-number' | translate }}
           </label>
           <input
             id="mobile-number"
@@ -226,29 +226,12 @@
         </div>
       </div>
 
-      <p-divider align="left">
-        <app-section-title icon="pi pi-lock">{{
-          'modules.user-management.pages.user-form.sections.security' | translate
-        }}</app-section-title>
-      </p-divider>
-      @if (isUserEdit) {
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex min-w-0 flex-col">
-            <span class="text-sm font-medium">{{ 'model.user.password' | translate }}</span>
-            <span class="text-xs text-muted">
-              {{ 'modules.user-management.pages.user-form.reset-password.description' | translate }}
-            </span>
-          </div>
-          <p-button
-            class="shrink-0"
-            icon="pi pi-refresh"
-            severity="warn"
-            [outlined]="true"
-            [label]="'modules.user-management.reset-password.label' | translate"
-            (onClick)="onResetPasswordClick()"
-          />
-        </div>
-      } @else {
+      @if (!isUserEdit) {
+        <p-divider align="left">
+          <app-section-title icon="pi pi-lock">{{
+            'modules.user-management.pages.user-form.sections.security' | translate
+          }}</app-section-title>
+        </p-divider>
         <div class="grid grid-cols-2 gap-x-4 gap-y-3">
           <div class="flex flex-col gap-1.5">
             <label for="password" class="text-sm font-medium">
@@ -296,50 +279,6 @@
           </div>
         </div>
       }
-
-      <p-divider align="left">
-        <app-section-title icon="pi pi-shield">{{
-          'model.user.roles' | translate
-        }}</app-section-title>
-      </p-divider>
-      <p-listbox
-        id="roles"
-        formControlName="roleIds"
-        [options]="roles()"
-        optionLabel="name"
-        optionValue="id"
-        [multiple]="true"
-        [checkbox]="true"
-        [metaKeySelection]="false"
-        [showToggleAll]="false"
-        [filter]="true"
-        [filterPlaceHolder]="
-          'modules.user-management.pages.user-form.roles.filter-placeholder' | translate
-        "
-        [emptyMessage]="'modules.user-management.pages.user-form.roles.empty' | translate"
-        scrollHeight="12rem"
-        fluid
-      >
-        <ng-template #item let-role>
-          <div class="flex w-full items-center justify-between gap-2">
-            <span>{{ role.name }}</span>
-            @if (role.system) {
-              <p-tag
-                [value]="'modules.user-management.pages.user-form.roles.system' | translate"
-                severity="secondary"
-              />
-            }
-          </div>
-        </ng-template>
-        <ng-template #footer>
-          <div class="border-t px-3 py-2 text-xs text-muted">
-            {{
-              'modules.user-management.pages.user-form.roles.selected-count'
-                | translate: { selected: selectedRolesCount(), total: roles().length }
-            }}
-          </div>
-        </ng-template>
-      </p-listbox>
     </form>
   }
 </div>
@@ -348,8 +287,12 @@
   class="flex shrink-0 items-center justify-between gap-4 border-t bg-content-hover px-6 py-3"
 >
   <span class="text-sm text-muted">
-    <span class="text-danger">*</span>
-    {{ 'modules.user-management.pages.user-form.required-fields' | translate }}
+    @if (isUserEdit && !hasChanges()) {
+      {{ 'modules.user-management.pages.user-form.no-changes' | translate }}
+    } @else {
+      <span class="text-danger">*</span>
+      {{ 'modules.user-management.pages.user-form.required-fields' | translate }}
+    }
   </span>
   <div class="flex gap-3">
     <p-button
@@ -366,7 +309,7 @@
         ) | translate
       "
       [loading]="saving()"
-      [disabled]="loading()"
+      [disabled]="loading() || !hasChanges()"
       (onClick)="onSaveClick()"
     />
   </div>

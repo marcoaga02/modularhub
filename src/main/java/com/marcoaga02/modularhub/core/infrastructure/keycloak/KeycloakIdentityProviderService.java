@@ -3,9 +3,9 @@ package com.marcoaga02.modularhub.core.infrastructure.keycloak;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.exception.ApplicationException;
-import com.marcoaga02.modularhub.core.api.exception.identity.IdentityProviderUnavailableException;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityConflictException;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityInvalidRequestException;
+import com.marcoaga02.modularhub.core.api.exception.identity.IdentityProviderUnavailableException;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityResourceNotFoundException;
 import com.marcoaga02.modularhub.core.spi.IdentityProviderService;
 import jakarta.ws.rs.ProcessingException;
@@ -58,13 +58,12 @@ public class KeycloakIdentityProviderService implements IdentityProviderService 
         userRepresentation.setEnabled(user.getEnabled());
         userRepresentation.setEmailVerified(Boolean.TRUE.equals(user.getEmailVerified()));
 
-        String userId;
-        try (Response response = realm().users().create(userRepresentation)) {
-            checkResponse(response);
-            userId = CreatedResponseUtil.getCreatedId(response);
-        }
-
-        return userId;
+        return execute(() -> {
+            try (Response response = realm().users().create(userRepresentation)) {
+                checkResponse(response);
+                return CreatedResponseUtil.getCreatedId(response);
+            }
+        });
     }
 
     @Override
@@ -81,9 +80,11 @@ public class KeycloakIdentityProviderService implements IdentityProviderService 
 
     @Override
     public void deleteUser(String userId) {
-        try (Response response = realm().users().delete(userId)) {
-            checkResponse(response);
-        }
+        execute(() -> {
+            try (Response response = realm().users().delete(userId)) {
+                checkResponse(response);
+            }
+        });
     }
 
     @Override

@@ -11,6 +11,7 @@ export class PluginService {
   private readonly pluginsSignal = signal<Plugin[]>([]);
   readonly plugins = this.pluginsSignal.asReadonly();
 
+  /** Fetches the plugins the user can open and publishes them in `plugins`. */
   getPlugins(): Observable<Plugin[]> {
     return this.pluginApi
       .getAuthorizedPlugins()

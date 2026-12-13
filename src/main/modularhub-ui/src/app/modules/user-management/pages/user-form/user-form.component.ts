@@ -1,43 +1,34 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
-import { retry } from 'rxjs';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { map, retry } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
-import { Password } from 'primeng/password';
-import { Button } from 'primeng/button';
-import { Listbox } from 'primeng/listbox';
-import { Tag } from 'primeng/tag';
 import { Avatar } from 'primeng/avatar';
-import { ToggleSwitch } from 'primeng/toggleswitch';
-import { SelectButton } from 'primeng/selectbutton';
+import { Button } from 'primeng/button';
 import { Divider } from 'primeng/divider';
-import { Message } from 'primeng/message';
-import { ProgressSpinner } from 'primeng/progressspinner';
-import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
+import { Password } from 'primeng/password';
+import { ProgressSpinner } from 'primeng/progressspinner';
+import { Select } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name';
-import {
-  RoleSummary,
-  UserCreateRequest,
-  UserResponse,
-  UserUpdateRequest,
-} from 'app/modules/user-management/api/generated';
+import { UserCreateRequest, UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
-import { RoleService } from 'app/modules/user-management/api/services/role.service';
-import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
+import {
+  passwordsMatch,
+  toUserFormValue,
+  toUserRequest,
+} from 'app/modules/user-management/pages/user-form/user-form.utils';
 
 export type UserFormConfig = { userId?: UUID };
 
@@ -48,32 +39,24 @@ const PATTERN_ERRORS: Record<string, string> = {
   mobileNumber: `${ERRORS}.mobile-number`,
 };
 
-function passwordsMatch(form: AbstractControl): ValidationErrors | null {
-  const { password, passwordConfirmation } = form.value;
-  return password === passwordConfirmation ? null : { passwordMismatch: true };
-}
-
 @Component({
   selector: 'app-user-form',
   imports: [
-    TranslatePipe,
-    InputText,
     ReactiveFormsModule,
-    Select,
-    Password,
-    Button,
-    Listbox,
-    Tag,
+    TranslatePipe,
     Avatar,
-    ToggleSwitch,
-    SelectButton,
+    Button,
     Divider,
+    InputText,
     Message,
+    Password,
     ProgressSpinner,
+    Select,
+    SelectButton,
+    ToggleSwitch,
     SectionTitleComponent,
   ],
   templateUrl: './user-form.component.html',
-  styleUrl: './user-form.component.css',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
 export class UserFormComponent {
@@ -82,9 +65,17 @@ export class UserFormComponent {
   private readonly ref = inject(DynamicDialogRef);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly userService = inject(UserService);
-  private readonly roleService = inject(RoleService);
-  private readonly passwordReset = inject(PasswordResetService);
 
+  protected readonly isUserEdit = this.config.data?.userId !== undefined;
+  protected readonly languages = LANGUAGES;
+  protected readonly genders = [
+    { value: Gender.M, label: 'model.gender.male' },
+    { value: Gender.F, label: 'model.gender.female' },
+  ];
+
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly userEdited = signal<UserResponse | undefined>(undefined);
   protected readonly userForm = this.formBuilder.nonNullable.group(
     {
       firstname: ['', Validators.required],
@@ -94,7 +85,7 @@ export class UserFormComponent {
         DEFAULT_LANGUAGE,
         Validators.required,
       ),
-      mobileNumber: ['', [Validators.required, Validators.pattern(/^\d+$/)]],
+      mobileNumber: ['', Validators.pattern(/^\d+$/)],
       taxIdNumber: [
         '',
         [
@@ -106,17 +97,19 @@ export class UserFormComponent {
       username: ['', Validators.required],
       password: ['', Validators.required],
       passwordConfirmation: ['', Validators.required],
-      roleIds: this.formBuilder.nonNullable.control<UUID[]>([]),
-      enabled: [false],
+      enabled: [true],
     },
     { validators: passwordsMatch },
   );
-  private initialFormValue = this.currentFormValue();
+  private readonly initialFormValue = signal(this.currentFormValue());
+  private readonly formValue = toSignal(
+    this.userForm.valueChanges.pipe(map(() => this.currentFormValue())),
+    { initialValue: this.initialFormValue() },
+  );
+  protected readonly enabled = toSignal(this.userForm.controls.enabled.valueChanges, {
+    initialValue: this.userForm.controls.enabled.value,
+  });
 
-  protected readonly loading = signal(true);
-  protected readonly saving = signal(false);
-  protected readonly userEdited = signal<UserResponse | undefined>(undefined);
-  protected readonly isUserEdit = this.config.data?.userId !== undefined;
   protected readonly fullName = computed(() => {
     const user = this.userEdited();
     return user ? getFullName(user.firstname, user.lastname) : '';
@@ -125,60 +118,23 @@ export class UserFormComponent {
     const user = this.userEdited();
     return user ? getInitials(user.firstname, user.lastname) : '';
   });
-
-  protected readonly enabled = toSignal(this.userForm.controls.enabled.valueChanges, {
-    initialValue: this.userForm.controls.enabled.value,
-  });
-  private readonly selectedRoleIds = toSignal(this.userForm.controls.roleIds.valueChanges, {
-    initialValue: this.userForm.controls.roleIds.value,
-  });
-  protected readonly roles = signal<RoleSummary[]>([]);
-  protected readonly selectedRolesCount = computed(() => this.selectedRoleIds().length);
-
-  protected readonly languages = LANGUAGES;
-  protected readonly genders = [
-    { value: Gender.M, label: 'model.gender.male' },
-    { value: Gender.F, label: 'model.gender.female' },
-  ];
+  protected readonly hasChanges = computed(() => this.formValue() !== this.initialFormValue());
 
   constructor() {
-    this.roleService
-      .getRoles()
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (roles) => {
-          if (roles?.length) {
-            this.roles.set(roles);
-          }
-
-          if (this.config.data?.userId) {
-            this.loadUser(this.config.data.userId);
-            return;
-          }
-
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+    this.loadEditedUser();
   }
 
-  private loadUser(userId: UUID) {
-    this.userService
-      .getUserById(userId)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (user) => {
-          this.userEdited.set(user);
-          this.initForm(user);
+  protected onCancelClick() {
+    if (!this.hasChanges()) {
+      this.ref.close();
+      return;
+    }
 
-          this.userForm.controls.password.disable();
-          this.userForm.controls.passwordConfirmation.disable();
-          this.initialFormValue = this.currentFormValue();
-
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+    this.confirmDialog.confirm(
+      'modules.user-management.pages.user-form.confirmation-cancel-dialog.title',
+      'modules.user-management.pages.user-form.confirmation-cancel-dialog.message',
+      () => this.ref.close(),
+    );
   }
 
   protected errorOf(field: keyof typeof this.userForm.controls): string | null {
@@ -212,26 +168,14 @@ export class UserFormComponent {
       return;
     }
 
-    const formValues = this.userForm.getRawValue();
-    const userReq: UserUpdateRequest = {
-      firstname: formValues.firstname,
-      lastname: formValues.lastname,
-      gender: formValues.gender!,
-      language: formValues.language!,
-      mobileNumber: formValues.mobileNumber,
-      taxIdNumber: formValues.taxIdNumber,
-      email: formValues.email,
-      username: formValues.username,
-      roleIds: formValues.roleIds,
-      enabled: formValues.enabled,
-    };
-
+    const value = this.userForm.getRawValue();
+    const userReq = toUserRequest(value);
     const userEdited = this.userEdited();
     const request = userEdited
       ? this.userService.updateUser(userEdited.id, userReq)
       : this.userService.createUser({
           ...userReq,
-          password: formValues.password,
+          password: value.password,
         } satisfies UserCreateRequest);
 
     this.saving.set(true);
@@ -241,40 +185,33 @@ export class UserFormComponent {
     });
   }
 
-  private currentFormValue(): string {
-    const value = this.userForm.getRawValue();
-    return JSON.stringify({ ...value, roleIds: [...value.roleIds].sort() });
-  }
-
-  protected onCancelClick() {
-    if (this.currentFormValue() === this.initialFormValue) {
-      this.ref.close();
+  private loadEditedUser() {
+    if (this.config.data?.userId) {
+      this.loadUser(this.config.data.userId);
       return;
     }
 
-    this.confirmDialog.confirm(
-      'modules.user-management.pages.user-form.confirmation-cancel-dialog.title',
-      'modules.user-management.pages.user-form.confirmation-cancel-dialog.message',
-      () => this.ref.close(),
-    );
+    this.loading.set(false);
   }
 
-  private initForm(user: UserResponse) {
-    this.userForm.patchValue({
-      firstname: user.firstname,
-      lastname: user.lastname,
-      gender: user.gender,
-      language: user.language,
-      mobileNumber: user.mobileNumber,
-      taxIdNumber: user.taxIdNumber,
-      email: user.email,
-      username: user.username,
-      roleIds: user.roles.map((r) => r.id),
-      enabled: user.enabled,
-    });
+  private loadUser(userId: UUID) {
+    this.userService
+      .getUserById(userId)
+      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
+      .subscribe({
+        next: (user) => {
+          this.userEdited.set(user);
+          this.userForm.patchValue(toUserFormValue(user));
+          this.userForm.controls.password.disable();
+          this.userForm.controls.passwordConfirmation.disable();
+          this.initialFormValue.set(this.currentFormValue());
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
-  protected onResetPasswordClick() {
-    this.passwordReset.resetPassword(this.userEdited()!.id);
+  private currentFormValue(): string {
+    return formSnapshot(this.userForm.getRawValue(), []);
   }
 }

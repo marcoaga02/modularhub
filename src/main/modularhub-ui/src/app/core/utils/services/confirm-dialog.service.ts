@@ -9,7 +9,7 @@ export class ConfirmDialogService {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly translateService = inject(TranslateService);
 
-  confirm(headerKey: string, messageKey: string, accept: () => void): void {
+  confirm(headerKey: string, messageKey: string, accept: () => void, reject?: () => void): void {
     this.confirmationService.confirm({
       header: this.translateService.instant(headerKey),
       message: this.translateService.instant(messageKey),
@@ -25,6 +25,16 @@ export class ConfirmDialogService {
         label: this.translateService.instant('general.button.label.confirm'),
       },
       accept,
+      reject,
     });
+  }
+
+  confirmDiscardChanges(accept: () => void, reject?: () => void): void {
+    this.confirm(
+      'general.unsaved-changes-dialog.title',
+      'general.unsaved-changes-dialog.message',
+      accept,
+      reject,
+    );
   }
 }

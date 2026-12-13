@@ -38,11 +38,13 @@
             {{ user().email }}
           </a>
         </div>
-        <div app-detail-row [label]="'model.user.mobile-number' | translate">
-          <a class="text-primary hover:underline" [href]="'tel:' + user().mobileNumber">
-            {{ user().mobileNumber }}
-          </a>
-        </div>
+        @if (user().mobileNumber; as mobileNumber) {
+          <div app-detail-row [label]="'model.user.mobile-number' | translate">
+            <a class="text-primary hover:underline" [href]="'tel:' + mobileNumber">
+              {{ mobileNumber }}
+            </a>
+          </div>
+        }
       </dl>
     </section>
 
@@ -57,12 +59,17 @@
         <div app-detail-row [label]="'model.user.lastname' | translate">
           {{ user().lastname }}
         </div>
-        <div app-detail-row [label]="'model.user.gender' | translate">
-          {{ (user().gender === 'M' ? 'model.gender.male' : 'model.gender.female') | translate }}
-        </div>
-        <div app-detail-row [label]="'model.user.tax-id-number' | translate">
-          <span class="font-mono uppercase">{{ user().taxIdNumber }}</span>
-        </div>
+        @if (user().gender; as gender) {
+          <div app-detail-row [label]="'model.user.gender' | translate">
+            {{ (gender === 'M' ? 'model.gender.male' : 'model.gender.female') | translate }}
+          </div>
+        }
+        @if (user().taxIdNumber; as taxIdNumber) {
+          <div app-detail-row [label]="'model.user.tax-id-number' | translate">
+            <span class="font-mono uppercase">{{ taxIdNumber }}</span>
+          </div>
+          ok. l'n
+        }
       </dl>
     </section>
 
@@ -77,18 +84,37 @@
         <div app-detail-row [label]="'model.user.language' | translate">
           {{ 'model.language.' + user().language | translate }}
         </div>
-        <div app-detail-row [label]="'model.user.roles' | translate">
-          <div class="flex flex-wrap gap-1">
-            @for (role of user().roles; track role.id) {
-              <p-tag [value]="role.name" severity="secondary" class="border bg-content" />
-            } @empty {
-              <span class="text-muted">
-                {{ 'modules.user-management.pages.user-detail.no-roles' | translate }}
-              </span>
-            }
-          </div>
-        </div>
       </dl>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <app-section-title icon="pi pi-shield">
+          {{ 'model.user.roles' | translate }}
+        </app-section-title>
+        @if (canAssignRoles()) {
+          <p-button
+            icon="pi pi-pencil"
+            size="small"
+            [text]="true"
+            [label]="
+              'modules.user-management.pages.user-detail.roles.' +
+                (user().roles.length ? 'edit' : 'assign') | translate
+            "
+            [ariaLabel]="'modules.user-management.pages.user-detail.roles.aria-label' | translate"
+            (onClick)="assignRoles.emit(user())"
+          />
+        }
+      </div>
+      <div class="flex flex-wrap gap-1 text-sm">
+        @for (role of user().roles; track role.id) {
+          <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
+        } @empty {
+          <span class="text-muted">
+            {{ 'modules.user-management.pages.user-detail.no-roles' | translate }}
+          </span>
+        }
+      </div>
     </section>
 
     @if (audit(); as audit) {
@@ -112,28 +138,35 @@
     }
   </div>
 
-  <footer class="flex shrink-0 gap-2 border-t p-4">
-    <p-button
-      class="flex-1"
-      icon="pi pi-pencil"
-      [fluid]="true"
-      [label]="'modules.user-management.pages.user-detail.edit' | translate"
-      (onClick)="edit.emit(user())"
-    />
-    <p-button
-      icon="pi pi-ellipsis-h"
-      severity="secondary"
-      [outlined]="true"
-      [ariaLabel]="'general.button.label.more' | translate"
-      (onClick)="menu.toggle($event)"
-    />
-    <p-menu #menu [model]="actions()" [popup]="true" appendTo="body">
-      <ng-template #item let-item>
-        <span class="flex items-center gap-2 px-3 py-2" [class.text-danger]="item.danger">
-          <i [class]="item.icon"></i>
-          {{ item.label | translate }}
-        </span>
-      </ng-template>
-    </p-menu>
-  </footer>
+  @if (hasActions()) {
+    <footer class="flex shrink-0 gap-2 border-t p-4">
+      @if (canUpdate()) {
+        <p-button
+          class="flex-1"
+          icon="pi pi-pencil"
+          [fluid]="true"
+          [label]="'modules.user-management.pages.user-detail.edit' | translate"
+          (onClick)="edit.emit(user())"
+        />
+      }
+      @if (menuItems().length) {
+        <p-button
+          [class.ml-auto]="!canUpdate()"
+          icon="pi pi-ellipsis-h"
+          severity="secondary"
+          [outlined]="true"
+          [ariaLabel]="'general.button.label.more' | translate"
+          (onClick)="menu.toggle($event)"
+        />
+        <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
+          <ng-template #item let-item>
+            <span class="flex items-center gap-2 px-3 py-2" [class.text-danger]="item.danger">
+              <i [class]="item.icon"></i>
+              {{ item.label | translate }}
+            </span>
+          </ng-template>
+        </p-menu>
+      }
+    </footer>
+  }
 </article>

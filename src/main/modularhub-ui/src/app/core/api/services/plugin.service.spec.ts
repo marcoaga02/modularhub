@@ -1,10 +1,10 @@
-import {TestBed} from '@angular/core/testing';
-import {provideHttpClient} from '@angular/common/http';
-import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
-import {firstValueFrom} from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { firstValueFrom } from 'rxjs';
 
-import {PluginService} from 'app/core/api/services/plugin.service';
-import {Plugin, provideApi} from 'app/core/api/generated';
+import { PluginService } from 'app/core/api/services/plugin.service';
+import { Plugin, provideApi } from 'app/core/api/generated';
 
 describe('PluginService', () => {
   const apiUrl = 'http://test/api';
@@ -25,7 +25,7 @@ describe('PluginService', () => {
 
   it('should get the plugins and store them in the signal', async () => {
     const plugins: Plugin[] = [
-      {path: 'user-management', name: 'name', description: 'description', icon: 'pi pi-users'},
+      { path: 'user-management', name: 'name', description: 'description', icon: 'pi pi-users' },
     ];
 
     const result = firstValueFrom(service.getPlugins());

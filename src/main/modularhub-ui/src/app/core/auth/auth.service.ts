@@ -11,6 +11,10 @@ export class AuthService {
   private readonly oauthService = inject(OAuthService);
   private loginStarted = false;
 
+  /**
+   * Configures the code flow, redirects to the login page when needed and waits for the access
+   * token.
+   */
   async init(): Promise<void> {
     this.oauthService.configure({
       issuer: environment.oidcIssuer,
@@ -45,6 +49,7 @@ export class AuthService {
     await this.oauthService.refreshToken();
   }
 
+  /** Starts the login only once, even when several requests fail with 401. */
   login(): void {
     if (this.loginStarted) {
       return;
@@ -58,6 +63,10 @@ export class AuthService {
     this.oauthService.logOut();
   }
 
+  /**
+   * Sends the user to the password update page of the identity provider, which then redirects back
+   * to the app.
+   */
   changePassword(): void {
     this.oauthService.initCodeFlow('', { kc_action: UPDATE_PASSWORD_ACTION });
   }

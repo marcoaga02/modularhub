@@ -1,6 +1,6 @@
 package com.marcoaga02.modularhub.core.config;
 
-import com.marcoaga02.modularhub.core.api.exception.ExceptionCodes;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,6 +28,6 @@ public class ErrorResponseAccessDeniedHandler implements AccessDeniedHandler {
                        AccessDeniedException accessDeniedException) throws IOException {
         response.setStatus(HttpStatus.FORBIDDEN.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getWriter(), GlobalExceptionHandler.errorDTO(ExceptionCodes.Access.DENIED, Map.of()));
+        objectMapper.writeValue(response.getWriter(), GlobalExceptionHandler.errorDTO(CoreExceptionCodes.Access.DENIED, Map.of()));
     }
 }

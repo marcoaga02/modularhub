@@ -60,13 +60,17 @@
           "ApiError": "app/core/api/generated",
           "Gender": "app/core/api/generated",
           "Audit": "app/core/api/generated",
-          "Language": "app/core/api/generated"
+          "Language": "app/core/api/generated",
+          "RoleSummary": "app/core/api/generated",
+          "RoleTranslation": "app/core/api/generated"
         },
         "schemaMappings": {
           "Error": "ApiError",
           "Gender": "Gender",
           "Audit": "Audit",
-          "Language": "Language"
+          "Language": "Language",
+          "RoleSummary": "RoleSummary",
+          "RoleTranslation": "RoleTranslation"
         }
       }
     }

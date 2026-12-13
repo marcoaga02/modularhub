@@ -1,21 +1,23 @@
 package com.marcoaga02.modularhub.modules.usermanagement.domain.service;
 
-import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.config.BaseITWithMockIdentity;
 import com.marcoaga02.modularhub.core.api.dto.AuditDTO;
 import com.marcoaga02.modularhub.core.api.dto.GenderDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
+import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.domain.model.Gender;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
-import com.marcoaga02.modularhub.modules.usermanagement.api.dto.RoleSummaryDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
+import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
@@ -34,15 +36,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.SecurityFixtures.authenticate;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.role;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -150,8 +151,12 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .containsExactly(first.getUuid(), first.getUsername(), first.getEmail());
             assertThat(result.getLanguage()).isEqualTo(LanguageDTO.IT);
             assertThat(result.getRoles())
-                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getName, RoleSummaryDTO::getSystem)
-                    .containsExactly(tuple(customRole.getUuid(), customRole.getName(), false));
+                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getSystem)
+                    .containsExactly(tuple(customRole.getUuid(), false));
+            assertThat(result.getRoles())
+                    .flatExtracting(RoleSummaryDTO::getTranslations)
+                    .extracting(RoleTranslationDTO::getName)
+                    .containsOnly("custom");
         }
 
         @Test
@@ -189,7 +194,7 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .containsExactly(NEW_IDENTITY_ID, "username-new", "TAX-new", Gender.F);
             assertThat(saved.getPreferences().getLanguage()).isEqualTo(Language.EN);
             assertThat(result.getLanguage()).isEqualTo(LanguageDTO.EN);
-            assertThat(saved.getRoles()).extracting(Role::getUuid).containsExactly(customRole.getUuid());
+            assertThat(saved.getRoles()).isEmpty();
         }
 
         @Test
@@ -251,7 +256,6 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .email(key + "@test.com")
                     .username("username-" + key)
                     .password("password")
-                    .roleIds(Set.of(customRole.getUuid()))
                     .enabled(true);
         }
     }
@@ -329,6 +333,33 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .email(user.getEmail())
                     .username(user.getUsername())
                     .enabled(true);
+        }
+    }
+
+    @Nested
+    class UpdateUserRoles {
+
+        @Test
+        void updateUserRoles_shouldReplaceThePersistedRoles() {
+            Role otherRole = roleRepository.save(role("other"));
+            first.getRoles().add(otherRole);
+            userRepository.save(first);
+            flushAndClear();
+
+            UserResponseDTO result = userService.updateUserRoles(first.getUuid(),
+                    new UserRolesUpdateRequestDTO().roleIds(Set.of(customRole.getUuid())));
+            flushAndClear();
+
+            User updated = userRepository.findByUuidAndDeletedOnIsNull(first.getUuid()).orElseThrow();
+            assertThat(updated.getRoles()).extracting(Role::getUuid).containsExactly(customRole.getUuid());
+            assertThat(result.getRoles()).extracting(RoleSummaryDTO::getId).containsExactly(customRole.getUuid());
+        }
+
+        @Test
+        void updateUserRoles_shouldThrowUserNotFoundException_whenUserIsDeleted() {
+            UserRolesUpdateRequestDTO request = new UserRolesUpdateRequestDTO();
+
+            assertUserNotFound(() -> userService.updateUserRoles(deleted.getUuid(), request), deleted.getUuid());
         }
     }
 

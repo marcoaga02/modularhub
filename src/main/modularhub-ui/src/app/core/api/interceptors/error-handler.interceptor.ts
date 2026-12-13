@@ -13,6 +13,10 @@ import { AuthService } from 'app/core/auth/auth.service';
 
 export const DEFAULT_ERROR_CODE = 'exception.internal.error';
 
+/**
+ * Shows every API error as a toast, invalid fields included, and starts a new login on 401. The
+ * error is rethrown in both cases.
+ */
 export function errorHandlerInterceptor(
   req: HttpRequest<unknown>,
   next: HttpHandlerFn,

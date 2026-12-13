@@ -5,6 +5,6 @@ import java.util.Map;
 public class InternalStateException extends ApplicationException {
 
     public InternalStateException(String message) {
-        super(message, ExceptionCodes.Internal.ERROR, Map.of());
+        super(message, CoreExceptionCodes.Internal.ERROR, Map.of());
     }
 }

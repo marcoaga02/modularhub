@@ -39,7 +39,7 @@ class GlobalExceptionHandlerTest {
 
         ResponseEntity<ErrorDTO> response = handler.handleMethodArgumentNotValidException(exception);
 
-        assertError(response, HttpStatus.BAD_REQUEST, ExceptionCodes.Validation.INVALID_FIELDS,
+        assertError(response, HttpStatus.BAD_REQUEST, CoreExceptionCodes.Validation.INVALID_FIELDS,
                 Map.of(GlobalExceptionHandler.FIELDS_PARAM, List.of("email", "username")));
     }
 
@@ -48,7 +48,7 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorDTO> response = handler.handleInvalidRequestException(
                 new HttpMessageNotReadableException("malformed", new MockHttpInputMessage(new byte[0])));
 
-        assertError(response, HttpStatus.BAD_REQUEST, ExceptionCodes.Validation.INVALID_REQUEST, Map.of());
+        assertError(response, HttpStatus.BAD_REQUEST, CoreExceptionCodes.Validation.INVALID_REQUEST, Map.of());
     }
 
     @Test
@@ -56,7 +56,7 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorDTO> response = handler.handleNoResourceFoundException(
                 new NoResourceFoundException(HttpMethod.GET, "/missing", "missing"));
 
-        assertError(response, HttpStatus.NOT_FOUND, ExceptionCodes.Generic.NOT_FOUND, Map.of());
+        assertError(response, HttpStatus.NOT_FOUND, CoreExceptionCodes.Generic.NOT_FOUND, Map.of());
     }
 
     @Test
@@ -66,7 +66,7 @@ class GlobalExceptionHandlerTest {
 
         ResponseEntity<ErrorDTO> response = handler.handleMethodNotSupportedException(exception);
 
-        assertError(response, HttpStatus.METHOD_NOT_ALLOWED, ExceptionCodes.Generic.METHOD_NOT_ALLOWED, Map.of());
+        assertError(response, HttpStatus.METHOD_NOT_ALLOWED, CoreExceptionCodes.Generic.METHOD_NOT_ALLOWED, Map.of());
         assertThat(response.getHeaders().getAllow()).containsExactly(HttpMethod.GET);
     }
 
@@ -75,7 +75,7 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorDTO> response = handler.handleNotFoundException(
                 new IdentityResourceNotFoundException("missing", null));
 
-        assertError(response, HttpStatus.NOT_FOUND, ExceptionCodes.IdentityProvider.NOT_FOUND, Map.of());
+        assertError(response, HttpStatus.NOT_FOUND, CoreExceptionCodes.IdentityProvider.NOT_FOUND, Map.of());
     }
 
     @Test
@@ -83,7 +83,7 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorDTO> response = handler.handleBadRequestException(
                 new IdentityInvalidRequestException("rejected", null));
 
-        assertError(response, HttpStatus.BAD_REQUEST, ExceptionCodes.IdentityProvider.INVALID_REQUEST, Map.of());
+        assertError(response, HttpStatus.BAD_REQUEST, CoreExceptionCodes.IdentityProvider.INVALID_REQUEST, Map.of());
     }
 
     @Test
@@ -100,14 +100,14 @@ class GlobalExceptionHandlerTest {
     void handleConflictException_shouldReturnConflict_whenIdentityProviderReportsConflict() {
         ResponseEntity<ErrorDTO> response = handler.handleConflictException(new IdentityConflictException("conflict", null));
 
-        assertError(response, HttpStatus.CONFLICT, ExceptionCodes.IdentityProvider.CONFLICT, Map.of());
+        assertError(response, HttpStatus.CONFLICT, CoreExceptionCodes.IdentityProvider.CONFLICT, Map.of());
     }
 
     @Test
     void handleForbiddenException_shouldReturnForbidden_whenOperationIsForbidden() {
         ResponseEntity<ErrorDTO> response = handler.handleForbiddenException(new SelfDeletionException("user-id"));
 
-        assertError(response, HttpStatus.FORBIDDEN, ExceptionCodes.Model.Account.SELF_DELETION, Map.of());
+        assertError(response, HttpStatus.FORBIDDEN, CoreExceptionCodes.Model.Account.SELF_DELETION, Map.of());
     }
 
     @Test
@@ -115,21 +115,21 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorDTO> response = handler.handleServiceUnavailableException(
                 new IdentityProviderUnavailableException("down", new RuntimeException()));
 
-        assertError(response, HttpStatus.SERVICE_UNAVAILABLE, ExceptionCodes.IdentityProvider.ERROR, Map.of());
+        assertError(response, HttpStatus.SERVICE_UNAVAILABLE, CoreExceptionCodes.IdentityProvider.ERROR, Map.of());
     }
 
     @Test
     void handleApplicationException_shouldReturnInternalServerError_whenExceptionHasNoCategory() {
         ResponseEntity<ErrorDTO> response = handler.handleApplicationException(new InternalStateException("broken"));
 
-        assertError(response, HttpStatus.INTERNAL_SERVER_ERROR, ExceptionCodes.Internal.ERROR, Map.of());
+        assertError(response, HttpStatus.INTERNAL_SERVER_ERROR, CoreExceptionCodes.Internal.ERROR, Map.of());
     }
 
     @Test
     void handleAccessDeniedException_shouldReturnForbidden_whenAccessIsDenied() {
         ResponseEntity<ErrorDTO> response = handler.handleAccessDeniedException(new AccessDeniedException("denied"));
 
-        assertError(response, HttpStatus.FORBIDDEN, ExceptionCodes.Access.DENIED, Map.of());
+        assertError(response, HttpStatus.FORBIDDEN, CoreExceptionCodes.Access.DENIED, Map.of());
     }
 
     @Test
@@ -137,14 +137,14 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorDTO> response = handler.handleOptimisticLockingFailureException(
                 new OptimisticLockingFailureException("stale"));
 
-        assertError(response, HttpStatus.CONFLICT, ExceptionCodes.Generic.CONCURRENT_MODIFICATION, Map.of());
+        assertError(response, HttpStatus.CONFLICT, CoreExceptionCodes.Generic.CONCURRENT_MODIFICATION, Map.of());
     }
 
     @Test
     void handleException_shouldReturnInternalServerError_whenExceptionIsUnexpected() {
         ResponseEntity<ErrorDTO> response = handler.handleException(new IllegalStateException("boom"));
 
-        assertError(response, HttpStatus.INTERNAL_SERVER_ERROR, ExceptionCodes.Internal.ERROR, Map.of());
+        assertError(response, HttpStatus.INTERNAL_SERVER_ERROR, CoreExceptionCodes.Internal.ERROR, Map.of());
     }
 
     private static void assertError(ResponseEntity<ErrorDTO> response, HttpStatus status, String errorCode,

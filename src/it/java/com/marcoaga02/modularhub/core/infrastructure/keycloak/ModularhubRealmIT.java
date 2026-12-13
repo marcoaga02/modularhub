@@ -1,7 +1,7 @@
 package com.marcoaga02.modularhub.core.infrastructure.keycloak;
 
 import com.marcoaga02.modularhub.config.BaseKeycloakIT;
-import com.marcoaga02.modularhub.core.ModulePlugin;
+import com.marcoaga02.modularhub.core.PermissionProvider;
 import org.junit.jupiter.api.Test;
 import org.keycloak.OAuth2Constants;
 import org.keycloak.admin.client.Keycloak;
@@ -22,18 +22,19 @@ class ModularhubRealmIT extends BaseKeycloakIT {
     private static final String FRONTEND_CLIENT = "modularhub-frontend";
     private static final String BACKEND_CLIENT = "modularhub-backend";
     private static final String OFFLINE_ACCESS = "offline_access";
+    private static final String UPDATE_PASSWORD = "UPDATE_PASSWORD";
     private static final String DEV_USER = "admin";
 
     @Autowired
-    private List<ModulePlugin> plugins;
+    private List<PermissionProvider> permissionProviders;
 
     @Test
-    void realm_shouldNotDefineRolesForPluginPermissions_becauseTheyAreManagedByTheApplication() {
+    void realm_shouldNotDefineRolesForApplicationPermissions_becauseTheyAreManagedByTheApplication() {
         List<String> realmRoles = modularhubRealm().roles().list().stream()
                 .map(RoleRepresentation::getName)
                 .toList();
 
-        assertThat(realmRoles).doesNotContainAnyElementsOf(pluginPermissions());
+        assertThat(realmRoles).doesNotContainAnyElementsOf(applicationPermissions());
     }
 
     @Test
@@ -51,6 +52,13 @@ class ModularhubRealmIT extends BaseKeycloakIT {
                 .toList();
 
         assertThat(effectiveRoles).contains(OFFLINE_ACCESS);
+    }
+
+    @Test
+    void devUser_shouldChangePasswordAtFirstLogin_becauseTheImportedPasswordIsWellKnown() {
+        UserRepresentation devUser = modularhubRealm().users().searchByUsername(DEV_USER, true).getFirst();
+
+        assertThat(devUser.getRequiredActions()).contains(UPDATE_PASSWORD);
     }
 
     @Test
@@ -91,9 +99,9 @@ class ModularhubRealmIT extends BaseKeycloakIT {
         return adminClient.realm(MODULARHUB_REALM);
     }
 
-    private List<String> pluginPermissions() {
-        return plugins.stream()
-                .flatMap(plugin -> plugin.getPermissions().stream())
+    private List<String> applicationPermissions() {
+        return permissionProviders.stream()
+                .flatMap(provider -> provider.getPermissions().stream())
                 .toList();
     }
 }

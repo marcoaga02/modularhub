@@ -16,11 +16,12 @@
         [attr.aria-label]="'modules.user-management.pages.user-list.filter-placeholder' | translate"
       />
     </p-iconfield>
-    <p-button
-      icon="pi pi-plus"
-      [label]="'modules.user-management.pages.user-list.new-user' | translate"
-      (onClick)="onAddClick()"
-    />
+    @if (canCreate()) {
+      <p-button
+        [label]="'modules.user-management.pages.user-list.new-user' | translate"
+        (onClick)="onAddClick()"
+      />
+    }
   </div>
 </div>
 
@@ -51,7 +52,7 @@
           [label]="'modules.user-management.pages.user-list.empty.clear-filters' | translate"
           (onClick)="onClearFiltersClick()"
         />
-      } @else {
+      } @else if (canCreate()) {
         <p-button
           icon="pi pi-plus"
           [label]="'modules.user-management.pages.user-list.new-user' | translate"
@@ -72,7 +73,8 @@
       [rows]="criteria.limit"
       (onLazyLoad)="onLazyLoad($event)"
       selectionMode="single"
-      [(selection)]="selectedUser"
+      [selection]="selectedUser()"
+      (selectionChange)="onSelectionChange($event)"
       dataKey="id"
       [paginator]="totalRecords() > criteria.limit"
       [(first)]="first"
@@ -80,16 +82,18 @@
     >
       <ng-template #header>
         <tr>
-          <th>{{ 'modules.user-management.pages.user-list.columns.user' | translate }}</th>
-          <th class="hidden @xl:table-cell">{{ 'model.user.email' | translate }}</th>
-          <th class="hidden @3xl:table-cell">{{ 'model.user.roles' | translate }}</th>
-          <th class="hidden w-0 @sm:table-cell">
+          <th scope="col">
+            {{ 'modules.user-management.pages.user-list.columns.user' | translate }}
+          </th>
+          <th scope="col" class="hidden @xl:table-cell">{{ 'model.user.email' | translate }}</th>
+          <th scope="col" class="hidden @3xl:table-cell">{{ 'model.user.roles' | translate }}</th>
+          <th scope="col" class="hidden w-0 @sm:table-cell">
             {{ 'modules.user-management.pages.user-list.columns.status' | translate }}
           </th>
-          <th class="w-0"></th>
+          <th scope="col" class="w-0"></th>
         </tr>
       </ng-template>
-      <ng-template #body [appTableRow]="users()" let-user>
+      <ng-template #body [appTemplateItem]="users()" let-user>
         <tr [pSelectableRow]="user" class="cursor-pointer" [class.text-muted]="!user.enabled">
           <td>
             <div class="flex min-w-56 items-center gap-3">
@@ -98,7 +102,7 @@
                 shape="circle"
                 class="shrink-0"
                 [class]="
-                  user.id === selectedUser()?.id
+                  user.id === selectedUserId()
                     ? 'bg-primary text-on-primary'
                     : 'bg-content-hover text-muted'
                 "
@@ -117,7 +121,7 @@
           <td class="hidden @3xl:table-cell">
             <div class="flex flex-wrap gap-1">
               @for (role of user.roles; track role.id) {
-                <p-tag [value]="role.name" severity="secondary" class="border bg-content" />
+                <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
               } @empty {
                 <span class="text-sm text-muted">
                   {{ 'modules.user-management.pages.user-list.no-roles' | translate }}
@@ -148,8 +152,9 @@
         class="w-104 shrink-0"
         [user]="user"
         (edit)="onEdit($event)"
+        (assignRoles)="onAssignRoles($event)"
         (remove)="onRemove($event)"
-        (dismiss)="selectedUser.set(null)"
+        (dismiss)="selectedUserId.set(null)"
       />
     </div>
   }

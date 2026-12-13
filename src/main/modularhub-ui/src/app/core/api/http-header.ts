@@ -1,3 +1,3 @@
 export enum HttpHeader {
-  TotalCount = "X-Total-Count",
+  TotalCount = 'X-Total-Count',
 }

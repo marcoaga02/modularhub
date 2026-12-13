@@ -83,6 +83,26 @@ describe('AccountService', () => {
     });
   });
 
+  describe('hasPermission', () => {
+    it('should return true when the account has the permission', async () => {
+      service.load();
+      await service.whenLoaded();
+
+      expect(service.hasPermission('USER_MANAGEMENT')).toBe(true);
+    });
+
+    it('should return false when the account does not have the permission', async () => {
+      service.load();
+      await service.whenLoaded();
+
+      expect(service.hasPermission('ROLE_MANAGEMENT')).toBe(false);
+    });
+
+    it('should return false when there is no account', () => {
+      expect(service.hasPermission('USER_MANAGEMENT')).toBe(false);
+    });
+  });
+
   describe('reload', () => {
     it('should refresh the token and then load the account again', async () => {
       await service.reload();

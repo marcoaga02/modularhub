@@ -1,7 +1,7 @@
 <p-toolbar class="h-14 shrink-0 border-x-0 border-t-0">
   <ng-template #start>
-    @if (currentPlugin(); as plugin) {
-      <span class="truncate font-semibold text-muted">{{ plugin.description | translate }}</span>
+    @if (pageTitle(); as title) {
+      <span class="truncate font-semibold text-muted">{{ title | translate }}</span>
     }
   </ng-template>
   <ng-template #end>
@@ -33,7 +33,7 @@
             <button
               type="button"
               class="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-content-hover hover:text-danger"
-              (click)="op.hide(); logout()"
+              (click)="op.hide(); onLogoutClick()"
             >
               <i class="pi pi-sign-out"></i>
               {{ 'general.logout.label' | translate }}

@@ -1,20 +1,20 @@
-import {TestBed} from '@angular/core/testing';
-import {provideHttpClient} from '@angular/common/http';
-import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
-import {firstValueFrom} from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { firstValueFrom } from 'rxjs';
 
-import {UserService} from 'app/modules/user-management/api/services/user.service';
+import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
   provideApi,
   UserCreateRequest,
   UserResponse,
   UserSortField,
-  UserUpdateRequest
+  UserUpdateRequest,
 } from 'app/modules/user-management/api/generated';
-import {Gender, Language} from 'app/core/api/generated';
-import {UserCriteria} from 'app/modules/user-management/api/user-criteria';
-import {UUID} from 'app/core/api/models/uuid';
-import {HttpHeader} from 'app/core/api/http-header';
+import { Gender, Language, RoleSummary } from 'app/core/api/generated';
+import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
+import { UUID } from 'app/core/api/models/uuid';
+import { HttpHeader } from 'app/core/api/http-header';
 
 describe('UserService', () => {
   const apiUrl = 'http://test/api';
@@ -38,7 +38,6 @@ describe('UserService', () => {
     taxIdNumber: 'TAX',
     email: 'mario@test.it',
     username: 'mario',
-    roleIds: [],
     enabled: true,
   };
 
@@ -58,17 +57,17 @@ describe('UserService', () => {
   });
 
   it('should send criteria as query params and return the full response', async () => {
-    const criteria = new UserCriteria(40, 20, {text: 'mario'}, UserSortField.Firstname);
+    const criteria = new UserCriteria(40, 20, { text: 'mario' }, UserSortField.Firstname);
 
     const result = firstValueFrom(service.getUsers(criteria));
 
-    const request = httpTesting.expectOne(r => r.url === `${apiUrl}/users`);
+    const request = httpTesting.expectOne((r) => r.url === `${apiUrl}/users`);
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('text')).toBe('mario');
     expect(request.request.params.get('page')).toBe('2');
     expect(request.request.params.get('size')).toBe('20');
     expect(request.request.params.get('sort')).toBe('firstname');
-    request.flush([user], {headers: {[HttpHeader.TotalCount]: '1'}});
+    request.flush([user], { headers: { [HttpHeader.TotalCount]: '1' } });
 
     const response = await result;
     expect(response.body).toEqual([user]);
@@ -86,7 +85,7 @@ describe('UserService', () => {
   });
 
   it('should create a user', async () => {
-    const createRequest: UserCreateRequest = {...updateRequest, password: 'password'};
+    const createRequest: UserCreateRequest = { ...updateRequest, password: 'password' };
 
     const result = firstValueFrom(service.createUser(createRequest));
 
@@ -104,6 +103,18 @@ describe('UserService', () => {
     const request = httpTesting.expectOne(`${apiUrl}/users/${userId}`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual(updateRequest);
+    request.flush(user);
+
+    expect(await result).toEqual(user);
+  });
+
+  it('should update the roles of a user', async () => {
+    const roleIds = ['role-id' as UUID];
+    const result = firstValueFrom(service.updateUserRoles(userId, roleIds));
+
+    const request = httpTesting.expectOne(`${apiUrl}/users/${userId}/roles`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ roleIds });
     request.flush(user);
 
     expect(await result).toEqual(user);
@@ -127,5 +138,25 @@ describe('UserService', () => {
     request.flush(null);
 
     await result;
+  });
+
+  it('should get the assignable roles', async () => {
+    const roles: RoleSummary[] = [
+      {
+        id: 'role-id' as UUID,
+        namespace: 'USER_MANAGEMENT',
+        system: false,
+        translations: [
+          { language: Language.En, name: 'Operators', description: 'Operators description' },
+        ],
+      },
+    ];
+    const result = firstValueFrom(service.getAssignableRoles());
+
+    const request = httpTesting.expectOne(`${apiUrl}/users/assignable-roles`);
+    expect(request.request.method).toBe('GET');
+    request.flush(roles);
+
+    expect(await result).toEqual(roles);
   });
 });
