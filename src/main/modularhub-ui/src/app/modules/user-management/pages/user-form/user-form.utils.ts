@@ -39,6 +39,7 @@ export function toUserFormValue(user: UserResponse): UserFormValue {
 
 /**
  * Request body from a valid form; gender and language are required there, so they are never null.
+ * An empty mobile number is left out, so it is cleared.
  */
 export function toUserRequest(value: UserFormValue): UserUpdateRequest {
   return {
@@ -46,7 +47,7 @@ export function toUserRequest(value: UserFormValue): UserUpdateRequest {
     lastname: value.lastname,
     gender: value.gender!,
     language: value.language!,
-    mobileNumber: value.mobileNumber,
+    mobileNumber: value.mobileNumber || undefined,
     taxIdNumber: value.taxIdNumber,
     email: value.email,
     username: value.username,

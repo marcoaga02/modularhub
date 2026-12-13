@@ -231,6 +231,7 @@
             "required": "Required field",
             "tax-id-number": "Invalid tax ID number"
           },
+          "no-changes": "No changes",
           "password-confirmation": "Confirm password",
           "placeholders": {
             "email": "name@example.com",
@@ -243,9 +244,6 @@
             "username": "name.surname"
           },
           "required-fields": "Required fields",
-          "reset-password": {
-            "description": "The password is never shown. The reset sends the user a link to choose a new one."
-          },
           "save": "Save changes",
           "sections": {
             "account": "Account",

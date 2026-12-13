@@ -98,6 +98,10 @@ describe('user form utils', () => {
       });
     });
 
+    it('should leave out an empty mobile number', () => {
+      expect(toUserRequest({ ...formValue, mobileNumber: '' }).mobileNumber).toBeUndefined();
+    });
+
     it('should not send the password fields of the form', () => {
       const withPasswords = { ...formValue, password: 'Secret123!', passwordConfirmation: 'x' };
 

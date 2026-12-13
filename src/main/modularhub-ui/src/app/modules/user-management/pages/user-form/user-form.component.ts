@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { retry } from 'rxjs';
+import { map, retry } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
@@ -16,7 +16,6 @@ import { SelectButton } from 'primeng/selectbutton';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { AccountService } from 'app/core/api/services/account.service';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
@@ -30,8 +29,6 @@ import {
   toUserFormValue,
   toUserRequest,
 } from 'app/modules/user-management/pages/user-form/user-form.utils';
-import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
-import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
 
 export type UserFormConfig = { userId?: UUID };
 
@@ -60,7 +57,6 @@ const PATTERN_ERRORS: Record<string, string> = {
     SectionTitleComponent,
   ],
   templateUrl: './user-form.component.html',
-  styleUrl: './user-form.component.css',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
 export class UserFormComponent {
@@ -69,13 +65,8 @@ export class UserFormComponent {
   private readonly ref = inject(DynamicDialogRef);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly userService = inject(UserService);
-  private readonly passwordReset = inject(PasswordResetService);
-  private readonly accountService = inject(AccountService);
 
   protected readonly isUserEdit = this.config.data?.userId !== undefined;
-  protected readonly canResetPassword = this.accountService.hasPermission(
-    UserManagementPermissions.USER_PASSWORD_RESET,
-  );
   protected readonly languages = LANGUAGES;
   protected readonly genders = [
     { value: Gender.M, label: 'model.gender.male' },
@@ -94,7 +85,7 @@ export class UserFormComponent {
         DEFAULT_LANGUAGE,
         Validators.required,
       ),
-      mobileNumber: ['', [Validators.required, Validators.pattern(/^\d+$/)]],
+      mobileNumber: ['', Validators.pattern(/^\d+$/)],
       taxIdNumber: [
         '',
         [
@@ -106,11 +97,15 @@ export class UserFormComponent {
       username: ['', Validators.required],
       password: ['', Validators.required],
       passwordConfirmation: ['', Validators.required],
-      enabled: [false],
+      enabled: [true],
     },
     { validators: passwordsMatch },
   );
-  private initialFormValue = this.currentFormValue();
+  private readonly initialFormValue = signal(this.currentFormValue());
+  private readonly formValue = toSignal(
+    this.userForm.valueChanges.pipe(map(() => this.currentFormValue())),
+    { initialValue: this.initialFormValue() },
+  );
   protected readonly enabled = toSignal(this.userForm.controls.enabled.valueChanges, {
     initialValue: this.userForm.controls.enabled.value,
   });
@@ -123,13 +118,14 @@ export class UserFormComponent {
     const user = this.userEdited();
     return user ? getInitials(user.firstname, user.lastname) : '';
   });
+  protected readonly hasChanges = computed(() => this.formValue() !== this.initialFormValue());
 
   constructor() {
     this.loadEditedUser();
   }
 
   protected onCancelClick() {
-    if (this.currentFormValue() === this.initialFormValue) {
+    if (!this.hasChanges()) {
       this.ref.close();
       return;
     }
@@ -164,10 +160,6 @@ export class UserFormComponent {
     }
 
     return null;
-  }
-
-  protected onResetPasswordClick() {
-    this.passwordReset.resetPassword(this.userEdited()!.id);
   }
 
   protected onSaveClick() {
@@ -212,7 +204,7 @@ export class UserFormComponent {
           this.userForm.patchValue(toUserFormValue(user));
           this.userForm.controls.password.disable();
           this.userForm.controls.passwordConfirmation.disable();
-          this.initialFormValue = this.currentFormValue();
+          this.initialFormValue.set(this.currentFormValue());
           this.loading.set(false);
         },
         error: () => this.loading.set(false),

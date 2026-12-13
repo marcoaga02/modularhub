@@ -231,6 +231,7 @@
             "required": "Campo obbligatorio",
             "tax-id-number": "Codice fiscale non valido"
           },
+          "no-changes": "Nessuna modifica",
           "password-confirmation": "Conferma password",
           "placeholders": {
             "email": "nome@example.com",
@@ -243,9 +244,6 @@
             "username": "nome.cognome"
           },
           "required-fields": "Campi obbligatori",
-          "reset-password": {
-            "description": "La password non viene mai mostrata. Il reset invia all'utente un link per sceglierne una nuova."
-          },
           "save": "Salva modifiche",
           "sections": {
             "account": "Account",

@@ -38,11 +38,13 @@
             {{ user().email }}
           </a>
         </div>
-        <div app-detail-row [label]="'model.user.mobile-number' | translate">
-          <a class="text-primary hover:underline" [href]="'tel:' + user().mobileNumber">
-            {{ user().mobileNumber }}
-          </a>
-        </div>
+        @if (user().mobileNumber; as mobileNumber) {
+          <div app-detail-row [label]="'model.user.mobile-number' | translate">
+            <a class="text-primary hover:underline" [href]="'tel:' + mobileNumber">
+              {{ mobileNumber }}
+            </a>
+          </div>
+        }
       </dl>
     </section>
 

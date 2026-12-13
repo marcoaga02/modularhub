@@ -7,14 +7,11 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { AccountService } from 'app/core/api/services/account.service';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserFormComponent } from 'app/modules/user-management/pages/user-form/user-form.component';
-import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
-import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
 
 describe('UserFormComponent', () => {
   const FORM = 'modules.user-management.pages.user-form';
@@ -22,7 +19,6 @@ describe('UserFormComponent', () => {
   const CREATE = `${FORM}.create`;
   const CANCEL = 'general.button.label.cancel';
   const CLOSE = 'general.button.label.close';
-  const RESET_PASSWORD = 'modules.user-management.reset-password.label';
   const PASSWORD = 'Secret123!';
 
   const role: RoleSummary = {
@@ -67,11 +63,8 @@ describe('UserFormComponent', () => {
     updateUser: ReturnType<typeof vi.fn>;
   };
   let confirmDialog: { confirm: ReturnType<typeof vi.fn> };
-  let passwordReset: { resetPassword: ReturnType<typeof vi.fn> };
-  let granted: string[];
 
   beforeEach(() => {
-    granted = Object.values(UserManagementPermissions);
     ref = new DynamicDialogRef();
     closedWith = [];
     ref.onClose.subscribe((result) => closedWith.push(result));
@@ -81,7 +74,6 @@ describe('UserFormComponent', () => {
       updateUser: vi.fn().mockReturnValue(of(user)),
     };
     confirmDialog = { confirm: vi.fn() };
-    passwordReset = { resetPassword: vi.fn() };
   });
 
   function createComponent(userId?: UUID) {
@@ -92,11 +84,6 @@ describe('UserFormComponent', () => {
         { provide: DynamicDialogConfig, useValue: { data: { userId } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: UserService, useValue: userService },
-        { provide: PasswordResetService, useValue: passwordReset },
-        {
-          provide: AccountService,
-          useValue: { hasPermission: (permission: string) => granted.includes(permission) },
-        },
       ],
     });
     fixture = TestBed.createComponent(UserFormComponent);
@@ -131,13 +118,13 @@ describe('UserFormComponent', () => {
   }
 
   describe('loading', () => {
-    it('should start a new user with the password fields', async () => {
+    it('should start a new enabled user with the password fields', async () => {
       await setUp();
 
       expect(userService.getUserById).not.toHaveBeenCalled();
       expect(form()!.get('password')!.enabled).toBe(true);
       expect(form()!.get('passwordConfirmation')!.enabled).toBe(true);
-      expect(form()!.get('enabled')!.value).toBe(false);
+      expect(form()!.get('enabled')!.value).toBe(true);
     });
 
     it('should show the form only when the edited user is loaded', async () => {
@@ -153,7 +140,6 @@ describe('UserFormComponent', () => {
       await fixture.whenStable();
 
       expect(form()!.get('firstname')!.value).toBe('Mario');
-      expect(button(SAVE)!.disabled).toBe(false);
     });
 
     it('should not ask for a password when editing', async () => {
@@ -220,6 +206,29 @@ describe('UserFormComponent', () => {
       });
       expect(userService.createUser).not.toHaveBeenCalled();
       expect(closedWith).toEqual([user]);
+    });
+
+    it('should create the user without a mobile number', async () => {
+      await setUp();
+      await setFields({ ...validInput, mobileNumber: '' });
+
+      await click(CREATE);
+
+      expect(userService.createUser).toHaveBeenCalledWith(
+        expect.objectContaining({ mobileNumber: undefined }),
+      );
+      expect(closedWith).toEqual([user]);
+    });
+
+    it('should allow to save the edited user only while something is changed', async () => {
+      await setUp(user.id);
+      expect(button(SAVE)!.disabled).toBe(true);
+
+      await setFields({ firstname: 'Marco' });
+      expect(button(SAVE)!.disabled).toBe(false);
+
+      await setFields({ firstname: 'Mario' });
+      expect(button(SAVE)!.disabled).toBe(true);
     });
 
     it('should mark the invalid fields and not save an invalid form', async () => {
@@ -302,23 +311,6 @@ describe('UserFormComponent', () => {
       confirmDialog.confirm.mock.lastCall![2]();
 
       expect(closedWith).toEqual([undefined]);
-    });
-  });
-
-  describe('password reset', () => {
-    it('should reset the password of the edited user', async () => {
-      await setUp(user.id);
-
-      await click(RESET_PASSWORD);
-
-      expect(passwordReset.resetPassword).toHaveBeenCalledWith(user.id);
-    });
-
-    it('should not offer the password reset without its permission', async () => {
-      granted = [UserManagementPermissions.USER_UPDATE];
-      await setUp(user.id);
-
-      expect(button(RESET_PASSWORD)).toBeUndefined();
     });
   });
 });
