@@ -336,8 +336,6 @@ components:
         - id
         - firstname
         - lastname
-        - gender
-        - taxIdNumber
         - email
         - username
         - enabled

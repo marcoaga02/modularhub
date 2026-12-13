@@ -76,10 +76,18 @@ describe('user form utils', () => {
     });
 
     it('should leave empty the optional fields missing from the user', () => {
-      const value = toUserFormValue({ ...user, language: undefined, mobileNumber: undefined });
+      const value = toUserFormValue({
+        ...user,
+        gender: undefined,
+        language: undefined,
+        mobileNumber: undefined,
+        taxIdNumber: undefined,
+      });
 
+      expect(value.gender).toBeNull();
       expect(value.language).toBeNull();
       expect(value.mobileNumber).toBe('');
+      expect(value.taxIdNumber).toBe('');
     });
   });
 

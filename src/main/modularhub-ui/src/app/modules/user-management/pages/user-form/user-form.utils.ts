@@ -27,10 +27,10 @@ export function toUserFormValue(user: UserResponse): UserFormValue {
   return {
     firstname: user.firstname,
     lastname: user.lastname,
-    gender: user.gender,
+    gender: user.gender ?? null,
     language: user.language ?? null,
     mobileNumber: user.mobileNumber ?? '',
-    taxIdNumber: user.taxIdNumber,
+    taxIdNumber: user.taxIdNumber ?? '',
     email: user.email,
     username: user.username,
     enabled: user.enabled,

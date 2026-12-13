@@ -59,12 +59,17 @@
         <div app-detail-row [label]="'model.user.lastname' | translate">
           {{ user().lastname }}
         </div>
-        <div app-detail-row [label]="'model.user.gender' | translate">
-          {{ (user().gender === 'M' ? 'model.gender.male' : 'model.gender.female') | translate }}
-        </div>
-        <div app-detail-row [label]="'model.user.tax-id-number' | translate">
-          <span class="font-mono uppercase">{{ user().taxIdNumber }}</span>
-        </div>
+        @if (user().gender; as gender) {
+          <div app-detail-row [label]="'model.user.gender' | translate">
+            {{ (gender === 'M' ? 'model.gender.male' : 'model.gender.female') | translate }}
+          </div>
+        }
+        @if (user().taxIdNumber; as taxIdNumber) {
+          <div app-detail-row [label]="'model.user.tax-id-number' | translate">
+            <span class="font-mono uppercase">{{ taxIdNumber }}</span>
+          </div>
+          ok. l'n
+        }
       </dl>
     </section>
 
