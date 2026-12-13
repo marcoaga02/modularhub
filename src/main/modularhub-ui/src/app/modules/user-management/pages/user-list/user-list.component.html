@@ -82,13 +82,15 @@
     >
       <ng-template #header>
         <tr>
-          <th>{{ 'modules.user-management.pages.user-list.columns.user' | translate }}</th>
-          <th class="hidden @xl:table-cell">{{ 'model.user.email' | translate }}</th>
-          <th class="hidden @3xl:table-cell">{{ 'model.user.roles' | translate }}</th>
-          <th class="hidden w-0 @sm:table-cell">
+          <th scope="col">
+            {{ 'modules.user-management.pages.user-list.columns.user' | translate }}
+          </th>
+          <th scope="col" class="hidden @xl:table-cell">{{ 'model.user.email' | translate }}</th>
+          <th scope="col" class="hidden @3xl:table-cell">{{ 'model.user.roles' | translate }}</th>
+          <th scope="col" class="hidden w-0 @sm:table-cell">
             {{ 'modules.user-management.pages.user-list.columns.status' | translate }}
           </th>
-          <th class="w-0"></th>
+          <th scope="col" class="w-0"></th>
         </tr>
       </ng-template>
       <ng-template #body [appTemplateItem]="users()" let-user>
