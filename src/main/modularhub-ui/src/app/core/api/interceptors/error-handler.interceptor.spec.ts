@@ -12,7 +12,7 @@ import {
   DEFAULT_ERROR_CODE,
   errorHandlerInterceptor,
 } from 'app/core/api/interceptors/error-handler.interceptor';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { AccountApiService, ApiError, Language } from 'app/core/api/generated';
 import { AccountService } from 'app/core/api/services/account.service';
@@ -133,6 +133,8 @@ describe('errorHandlerInterceptor while the account service is being created', (
 
     TestBed.inject(AccountService);
 
-    TestBed.inject(HttpTestingController).expectOne('./i18n/en.json').flush({});
+    TestBed.inject(HttpTestingController).expectOne('./i18n/en.json').flush({ greeting: 'Hello' });
+
+    expect(TestBed.inject(TranslateService).instant('greeting')).toBe('Hello');
   });
 });
