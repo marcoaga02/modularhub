@@ -1,4 +1,4 @@
-type ArrayKeys<T> = { [K in keyof T]: T[K] extends readonly unknown[] ? K : never }[keyof T];
+type ArrayKeys<T> = { [K in keyof T]: T[K] extends readonly string[] ? K : never }[keyof T];
 
 /**
  * Serializes a form value to compare it with a later one. The listed arrays are sorted first, so
@@ -10,7 +10,9 @@ export function formSnapshot<T extends object>(value: T, unorderedArrays: ArrayK
     Object.fromEntries(
       Object.entries(value).map(([key, field]) => [
         key,
-        unordered.includes(key) && Array.isArray(field) ? [...field].sort() : field,
+        unordered.includes(key) && Array.isArray(field)
+          ? [...field].sort((a: string, b: string) => a.localeCompare(b))
+          : field,
       ]),
     ),
   );
