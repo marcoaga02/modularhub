@@ -132,7 +132,7 @@
             </span>
             <span class="text-sm text-muted">{{ 'model.language.' + language | translate }}</span>
           </div>
-          <div class="grid grid-cols-[2fr_3fr] gap-4">
+          <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
             <div class="flex flex-col gap-1.5">
               <label [for]="'name-' + language" class="text-sm font-medium">
                 {{ 'model.role.name' | translate }} <span class="text-danger">*</span>
@@ -261,7 +261,7 @@
       <span class="text-danger">*</span>
       {{ 'core.pages.role-detail.required-fields' | translate }}
     </span>
-    <div class="flex gap-3">
+    <div class="flex shrink-0 gap-3">
       <p-button
         severity="secondary"
         [outlined]="true"

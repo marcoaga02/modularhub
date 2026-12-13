@@ -50,7 +50,7 @@ const MAX_LENGTHS = {
     TemplateItemDirective,
   ],
   templateUrl: './role-detail.component.html',
-  host: { class: 'flex min-w-0 flex-1 flex-col rounded-xl border bg-content' },
+  host: { class: 'flex min-w-128 flex-1 flex-col rounded-xl border bg-content' },
 })
 export class RoleDetailComponent {
   private readonly formBuilder = inject(FormBuilder);
