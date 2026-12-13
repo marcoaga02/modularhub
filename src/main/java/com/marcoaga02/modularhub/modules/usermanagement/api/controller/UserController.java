@@ -6,6 +6,7 @@ import com.marcoaga02.modularhub.core.util.PageResponseEntity;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
+import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.openapi.UserApi;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.service.UserService;
@@ -71,6 +72,12 @@ public class UserController implements UserApi {
         userService.resetPassword(uuid);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("@userPermissions.canAssignRoles()")
+    public ResponseEntity<UserResponseDTO> updateUserRoles(String uuid, UserRolesUpdateRequestDTO roles) {
+        return ResponseEntity.ok(userService.updateUserRoles(uuid, roles));
     }
 
     @Override

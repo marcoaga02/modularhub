@@ -113,7 +113,6 @@
           "username": "Esiste già un utente con lo stesso username"
         },
         "last-admin": "Deve restare almeno un amministratore attivo",
-        "role-assignment-forbidden": "Non hai il permesso di modificare i ruoli dell'utente",
         "not-found": "Utente non trovato"
       }
     },
@@ -241,14 +240,6 @@
           "required-fields": "Campi obbligatori",
           "reset-password": {
             "description": "La password non viene mai mostrata. Il reset invia all'utente un link per sceglierne una nuova."
-          },
-          "roles": {
-            "empty": "Nessun ruolo disponibile",
-            "filter-placeholder": "Filtra ruoli",
-            "none": "Nessun ruolo assegnato",
-            "read-only": "Non hai il permesso di modificare i ruoli",
-            "selected-count": "{{selected}} di {{total}} selezionati",
-            "system": "Sistema"
           },
           "save": "Salva modifiche",
           "sections": {

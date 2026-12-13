@@ -38,7 +38,6 @@ describe('UserService', () => {
     taxIdNumber: 'TAX',
     email: 'mario@test.it',
     username: 'mario',
-    roleIds: [],
     enabled: true,
   };
 

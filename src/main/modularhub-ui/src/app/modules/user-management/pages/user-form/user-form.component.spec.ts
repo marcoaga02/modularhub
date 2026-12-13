@@ -33,14 +33,6 @@ describe('UserFormComponent', () => {
       { language: Language.En, name: 'Operators', description: 'Operators description' },
     ],
   };
-  const otherRole: RoleSummary = {
-    id: 'other-role-id' as UUID,
-    namespace: 'USER_MANAGEMENT',
-    system: false,
-    translations: [
-      { language: Language.En, name: 'Auditors', description: 'Auditors description' },
-    ],
-  };
   const user: UserResponse = {
     id: 'user-id' as UUID,
     firstname: 'Mario',
@@ -70,7 +62,6 @@ describe('UserFormComponent', () => {
   let ref: DynamicDialogRef;
   let closedWith: unknown[];
   let userService: {
-    getAssignableRoles: ReturnType<typeof vi.fn>;
     getUserById: ReturnType<typeof vi.fn>;
     createUser: ReturnType<typeof vi.fn>;
     updateUser: ReturnType<typeof vi.fn>;
@@ -85,7 +76,6 @@ describe('UserFormComponent', () => {
     closedWith = [];
     ref.onClose.subscribe((result) => closedWith.push(result));
     userService = {
-      getAssignableRoles: vi.fn().mockReturnValue(of([role, otherRole])),
       getUserById: vi.fn().mockReturnValue(of(user)),
       createUser: vi.fn().mockReturnValue(of(user)),
       updateUser: vi.fn().mockReturnValue(of(user)),
@@ -141,10 +131,9 @@ describe('UserFormComponent', () => {
   }
 
   describe('loading', () => {
-    it('should load the assignable roles and start a new user with the password fields', async () => {
+    it('should start a new user with the password fields', async () => {
       await setUp();
 
-      expect(userService.getAssignableRoles).toHaveBeenCalledOnce();
       expect(userService.getUserById).not.toHaveBeenCalled();
       expect(form()!.get('password')!.enabled).toBe(true);
       expect(form()!.get('passwordConfirmation')!.enabled).toBe(true);
@@ -164,7 +153,6 @@ describe('UserFormComponent', () => {
       await fixture.whenStable();
 
       expect(form()!.get('firstname')!.value).toBe('Mario');
-      expect(form()!.get('roleIds')!.value).toEqual([role.id]);
       expect(button(SAVE)!.disabled).toBe(false);
     });
 
@@ -176,10 +164,10 @@ describe('UserFormComponent', () => {
       expect(form()!.valid).toBe(true);
     });
 
-    it('should stop loading when the roles cannot be loaded', async () => {
+    it('should stop loading when the edited user cannot be loaded', async () => {
       vi.useFakeTimers();
-      userService.getAssignableRoles.mockReturnValue(throwError(() => new Error('unavailable')));
-      createComponent();
+      userService.getUserById.mockReturnValue(throwError(() => new Error('unavailable')));
+      createComponent(user.id);
       fixture.detectChanges();
       expect(form()).toBeUndefined();
 
@@ -194,7 +182,7 @@ describe('UserFormComponent', () => {
   describe('save', () => {
     it('should create the user with the password and close with the created user', async () => {
       await setUp();
-      await setFields({ ...validInput, roleIds: [otherRole.id], enabled: true });
+      await setFields({ ...validInput, enabled: true });
 
       await click(CREATE);
 
@@ -207,7 +195,6 @@ describe('UserFormComponent', () => {
         taxIdNumber: 'VRDLGU85B02F205X',
         email: 'luigi@test.it',
         username: 'luigi.verdi',
-        roleIds: [otherRole.id],
         enabled: true,
         password: PASSWORD,
       });
@@ -229,7 +216,6 @@ describe('UserFormComponent', () => {
         taxIdNumber: 'RSSMRA80A01H501U',
         email: 'mario@test.it',
         username: 'mario.rossi',
-        roleIds: [role.id],
         enabled: false,
       });
       expect(userService.createUser).not.toHaveBeenCalled();
@@ -301,26 +287,6 @@ describe('UserFormComponent', () => {
       expect(closedWith).toEqual([undefined]);
     });
 
-    it('should ask a confirmation when the roles are changed', async () => {
-      await setUp(user.id);
-      await setFields({ roleIds: [role.id, otherRole.id] });
-
-      await click(CANCEL);
-
-      expect(confirmDialog.confirm).toHaveBeenCalledOnce();
-      expect(closedWith).toEqual([]);
-    });
-
-    it('should not ask a confirmation when the same roles are selected in another order', async () => {
-      userService.getUserById.mockReturnValue(of({ ...user, roles: [role, otherRole] }));
-      await setUp(user.id);
-      await setFields({ roleIds: [otherRole.id, role.id] });
-
-      await click(CANCEL);
-
-      expect(confirmDialog.confirm).not.toHaveBeenCalled();
-    });
-
     it('should close without result only after the confirmation is accepted', async () => {
       await setUp();
       await setFields({ firstname: 'Luigi' });
@@ -353,42 +319,6 @@ describe('UserFormComponent', () => {
       await setUp(user.id);
 
       expect(button(RESET_PASSWORD)).toBeUndefined();
-    });
-  });
-
-  describe('without the role assignment permission', () => {
-    beforeEach(() => {
-      granted = [UserManagementPermissions.USER_CREATE, UserManagementPermissions.USER_UPDATE];
-    });
-
-    it('should load the edited user without the assignable roles', async () => {
-      await setUp(user.id);
-
-      expect(userService.getAssignableRoles).not.toHaveBeenCalled();
-      expect(form()!.get('firstname')!.value).toBe('Mario');
-    });
-
-    it('should update the user keeping the same roles', async () => {
-      await setUp(user.id);
-      await setFields({ firstname: 'Marco' });
-
-      await click(SAVE);
-
-      expect(userService.updateUser).toHaveBeenCalledWith(
-        user.id,
-        expect.objectContaining({ firstname: 'Marco', roleIds: [role.id] }),
-      );
-    });
-
-    it('should create the user without roles', async () => {
-      await setUp();
-      await setFields(validInput);
-
-      await click(CREATE);
-
-      expect(userService.createUser).toHaveBeenCalledWith(
-        expect.objectContaining({ username: 'luigi.verdi', roleIds: [] }),
-      );
     });
   });
 });

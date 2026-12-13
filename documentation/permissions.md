@@ -27,19 +27,17 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### User Management (`USER_MANAGEMENT`)
 
-| Permission             | Allows                                   | Endpoints                           |
-|------------------------|------------------------------------------|-------------------------------------|
-| `USER_READ`            | Viewing the user list and details        | `GET /users`, `GET /users/{uuid}`   |
-| `USER_CREATE`          | Creating users                           | `POST /users`                       |
-| `USER_UPDATE`          | Editing existing users                   | `PUT /users/{uuid}`                 |
-| `USER_DELETE`          | Deleting users                           | `DELETE /users/{uuid}`              |
-| `USER_ROLE_ASSIGNMENT` | Assigning and removing user roles        | `GET /users/assignable-roles`       |
-| `USER_PASSWORD_RESET`  | Sending users the password reset email   | `POST /users/{uuid}/reset-password` |
+| Permission             | Allows                                 | Endpoints                                                |
+|------------------------|----------------------------------------|----------------------------------------------------------|
+| `USER_READ`            | Viewing the user list and details      | `GET /users`, `GET /users/{uuid}`                        |
+| `USER_CREATE`          | Creating users                         | `POST /users`                                            |
+| `USER_UPDATE`          | Editing existing users                 | `PUT /users/{uuid}`                                      |
+| `USER_DELETE`          | Deleting users                         | `DELETE /users/{uuid}`                                   |
+| `USER_ROLE_ASSIGNMENT` | Assigning and removing user roles      | `GET /users/assignable-roles`, `PUT /users/{uuid}/roles` |
+| `USER_PASSWORD_RESET`  | Sending users the password reset email | `POST /users/{uuid}/reset-password`                      |
 
-Without `USER_ROLE_ASSIGNMENT` the roles in the user form are read only and the backend rejects (403) requests that
-create a user with roles or change the roles of an existing one. Roles can currently be changed only from the user
-forms, so `USER_CREATE` or `USER_UPDATE` is also needed; a dedicated role assignment page will make
-`USER_ROLE_ASSIGNMENT` sufficient on its own.
+Roles are changed only through `PUT /users/{uuid}/roles`, so `USER_ROLE_ASSIGNMENT` is enough on its own: the user
+create and update requests carry no roles, and a new user starts without any.
 
 ## Sample roles
 

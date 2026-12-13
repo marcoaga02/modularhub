@@ -21,24 +21,7 @@ describe('user form utils', () => {
     email: 'mario@test.it',
     username: 'mario.rossi',
     enabled: true,
-    roles: [
-      {
-        id: 'operators-id' as UUID,
-        namespace: 'USER_MANAGEMENT',
-        system: false,
-        translations: [
-          { language: Language.En, name: 'Operators', description: 'Operators description' },
-        ],
-      },
-      {
-        id: 'auditors-id' as UUID,
-        namespace: 'CORE',
-        system: false,
-        translations: [
-          { language: Language.En, name: 'Auditors', description: 'Auditors description' },
-        ],
-      },
-    ],
+    roles: [],
   };
 
   const formValue: UserFormValue = {
@@ -50,7 +33,6 @@ describe('user form utils', () => {
     taxIdNumber: 'RSSMRA80A01H501U',
     email: 'mario@test.it',
     username: 'mario.rossi',
-    roleIds: ['operators-id' as UUID, 'auditors-id' as UUID],
     enabled: true,
   };
 
@@ -89,7 +71,7 @@ describe('user form utils', () => {
   });
 
   describe('toUserFormValue', () => {
-    it('should map the user to the form value with the ids of its roles', () => {
+    it('should map the user to the form value', () => {
       expect(toUserFormValue(user)).toEqual(formValue);
     });
 
@@ -98,10 +80,6 @@ describe('user form utils', () => {
 
       expect(value.language).toBeNull();
       expect(value.mobileNumber).toBe('');
-    });
-
-    it('should map a user without roles to no role ids', () => {
-      expect(toUserFormValue({ ...user, roles: [] }).roleIds).toEqual([]);
     });
   });
 
@@ -116,7 +94,6 @@ describe('user form utils', () => {
         taxIdNumber: 'RSSMRA80A01H501U',
         email: 'mario@test.it',
         username: 'mario.rossi',
-        roleIds: ['operators-id', 'auditors-id'],
         enabled: true,
       });
     });

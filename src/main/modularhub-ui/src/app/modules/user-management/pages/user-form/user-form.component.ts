@@ -8,25 +8,20 @@ import { Button } from 'primeng/button';
 import { Divider } from 'primeng/divider';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputText } from 'primeng/inputtext';
-import { Listbox } from 'primeng/listbox';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
-import { Tag } from 'primeng/tag';
 import { ToggleSwitch } from 'primeng/toggleswitch';
-import { Gender, Language, RoleSummary } from 'app/core/api/generated';
+import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { formSnapshot } from 'app/core/utils/functions/form.utils';
-import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
-import { getRoleName } from 'app/core/utils/functions/role-name.utils';
-import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserCreateRequest, UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
@@ -56,16 +51,13 @@ const PATTERN_ERRORS: Record<string, string> = {
     Button,
     Divider,
     InputText,
-    Listbox,
     Message,
     Password,
     ProgressSpinner,
     Select,
     SelectButton,
-    Tag,
     ToggleSwitch,
     SectionTitleComponent,
-    RoleNamePipe,
   ],
   templateUrl: './user-form.component.html',
   styleUrl: './user-form.component.css',
@@ -79,12 +71,8 @@ export class UserFormComponent {
   private readonly userService = inject(UserService);
   private readonly passwordReset = inject(PasswordResetService);
   private readonly accountService = inject(AccountService);
-  private readonly currentLang = injectCurrentLang();
 
   protected readonly isUserEdit = this.config.data?.userId !== undefined;
-  protected readonly canAssignRoles = this.accountService.hasPermission(
-    UserManagementPermissions.USER_ROLE_ASSIGNMENT,
-  );
   protected readonly canResetPassword = this.accountService.hasPermission(
     UserManagementPermissions.USER_PASSWORD_RESET,
   );
@@ -97,7 +85,6 @@ export class UserFormComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly userEdited = signal<UserResponse | undefined>(undefined);
-  protected readonly roles = signal<RoleSummary[]>([]);
   protected readonly userForm = this.formBuilder.nonNullable.group(
     {
       firstname: ['', Validators.required],
@@ -119,7 +106,6 @@ export class UserFormComponent {
       username: ['', Validators.required],
       password: ['', Validators.required],
       passwordConfirmation: ['', Validators.required],
-      roleIds: this.formBuilder.nonNullable.control<UUID[]>([]),
       enabled: [false],
     },
     { validators: passwordsMatch },
@@ -127,9 +113,6 @@ export class UserFormComponent {
   private initialFormValue = this.currentFormValue();
   protected readonly enabled = toSignal(this.userForm.controls.enabled.valueChanges, {
     initialValue: this.userForm.controls.enabled.value,
-  });
-  private readonly selectedRoleIds = toSignal(this.userForm.controls.roleIds.valueChanges, {
-    initialValue: this.userForm.controls.roleIds.value,
   });
 
   protected readonly fullName = computed(() => {
@@ -140,30 +123,9 @@ export class UserFormComponent {
     const user = this.userEdited();
     return user ? getInitials(user.firstname, user.lastname) : '';
   });
-  protected readonly roleOptions = computed(() =>
-    this.roles().map((role) => ({ ...role, label: getRoleName(role, this.currentLang()) })),
-  );
-  protected readonly selectedRolesCount = computed(() => this.selectedRoleIds().length);
 
   constructor() {
-    if (!this.canAssignRoles) {
-      this.loadEditedUser();
-      return;
-    }
-
-    this.userService
-      .getAssignableRoles()
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (roles) => {
-          if (roles?.length) {
-            this.roles.set(roles);
-          }
-
-          this.loadEditedUser();
-        },
-        error: () => this.loading.set(false),
-      });
+    this.loadEditedUser();
   }
 
   protected onCancelClick() {
@@ -258,6 +220,6 @@ export class UserFormComponent {
   }
 
   private currentFormValue(): string {
-    return formSnapshot(this.userForm.getRawValue(), ['roleIds']);
+    return formSnapshot(this.userForm.getRawValue(), []);
   }
 }

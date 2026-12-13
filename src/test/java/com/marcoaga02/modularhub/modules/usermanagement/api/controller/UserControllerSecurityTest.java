@@ -40,7 +40,6 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
                 "taxIdNumber": "TAXID01",
                 "email": "mario@mock.it",
                 "username": "mario",
-                "roleIds": [],
                 "enabled": true
             }
             """;
@@ -55,7 +54,6 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
                 "email": "mario@mock.it",
                 "username": "mario",
                 "password": "password",
-                "roleIds": [],
                 "enabled": true
             }
             """;
@@ -242,6 +240,42 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void deleteUserByUuid_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(userService);
+        }
+    }
+
+    @Nested
+    class UpdateUserRoles {
+
+        private MockHttpServletRequestBuilder request() {
+            return put(USER_URL + "/roles")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            { "roleIds": [] }
+                            """);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnOk_whenUserHasRoleAssignmentPermission() throws Exception {
+            performWithPermissions(request(), UserManagementPermissions.USER_ROLE_ASSIGNMENT).andExpect(status().isOk());
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnForbidden_whenUserHasOnlyOtherUserManagementPermissions() throws Exception {
+            assertForbidden(request(),
+                    UserManagementPermissions.USER_READ,
+                    UserManagementPermissions.USER_CREATE,
+                    UserManagementPermissions.USER_UPDATE,
+                    UserManagementPermissions.USER_DELETE,
+                    UserManagementPermissions.USER_PASSWORD_RESET);
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
             assertUnauthorized(request());
 
             verifyNoInteractions(userService);

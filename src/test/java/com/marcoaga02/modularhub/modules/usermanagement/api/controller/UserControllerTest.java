@@ -13,8 +13,10 @@ import com.marcoaga02.modularhub.core.util.constant.PaginationHeaders;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
+import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
+import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.LastAdminException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.service.UserService;
@@ -62,6 +64,7 @@ class UserControllerTest extends BaseControllerTest {
     private static final String USER_ID = "user-id";
     private static final String USERS = "/users";
     private static final String USER = "/users/{uuid}";
+    private static final String USER_ROLES = "/users/{uuid}/roles";
     private static final String FIELDS = "$.params." + GlobalExceptionHandler.FIELDS_PARAM;
 
     @Autowired
@@ -301,6 +304,43 @@ class UserControllerTest extends BaseControllerTest {
     }
 
     @Nested
+    class UpdateUserRoles {
+
+        @Test
+        void updateUserRoles_shouldReturnOkWithUser_whenRequestIsValid() throws Exception {
+            UserRolesUpdateRequestDTO request = rolesRequest();
+            when(userService.updateUserRoles(USER_ID, request)).thenReturn(user());
+
+            perform(UserManagementPermissions.USER_ROLE_ASSIGNMENT, json(put(USER_ROLES, USER_ID), request))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(USER_ID));
+
+            verify(userService).updateUserRoles(USER_ID, request);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnBadRequestWithInvalidFields_whenRoleIdsAreMissing() throws Exception {
+            perform(UserManagementPermissions.USER_ROLE_ASSIGNMENT,
+                    json(put(USER_ROLES, USER_ID), new UserRolesUpdateRequestDTO().roleIds(null)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("roleIds")));
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnForbidden_whenItWouldLeaveNoActiveAdmin() throws Exception {
+            UserRolesUpdateRequestDTO request = rolesRequest();
+            when(userService.updateUserRoles(USER_ID, request)).thenThrow(new LastAdminException(USER_ID));
+
+            perform(UserManagementPermissions.USER_ROLE_ASSIGNMENT, json(put(USER_ROLES, USER_ID), request))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
+        }
+    }
+
+    @Nested
     class GetAssignableRoles {
 
         @Test
@@ -352,6 +392,10 @@ class UserControllerTest extends BaseControllerTest {
         return new UserResponseDTO().id(USER_ID).username("mario.rossi");
     }
 
+    private static UserRolesUpdateRequestDTO rolesRequest() {
+        return new UserRolesUpdateRequestDTO().roleIds(Set.of("role-id"));
+    }
+
     private static UserCreateRequestDTO createRequest() {
         return new UserCreateRequestDTO()
                 .firstname("Mario")
@@ -362,7 +406,6 @@ class UserControllerTest extends BaseControllerTest {
                 .email("mario@test.com")
                 .username("mario.rossi")
                 .password("password")
-                .roleIds(Set.of("role-id"))
                 .enabled(true);
     }
 
@@ -375,7 +418,6 @@ class UserControllerTest extends BaseControllerTest {
                 .taxIdNumber("TAX")
                 .email("mario@test.com")
                 .username("mario.rossi")
-                .roleIds(Set.of("role-id"))
                 .enabled(true);
     }
 

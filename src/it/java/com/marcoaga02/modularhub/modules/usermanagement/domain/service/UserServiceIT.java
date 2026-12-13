@@ -17,14 +17,13 @@ import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
+import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
 import jakarta.persistence.EntityManager;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
-import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
-import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -33,7 +32,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -92,9 +90,6 @@ class UserServiceIT extends BaseITWithMockIdentity {
         userRepository.save(deleted);
 
         flushAndClear();
-
-        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("user", "password",
-                SecurityConstants.PERMISSION_PREFIX + UserManagementPermissions.USER_ROLE_ASSIGNMENT));
     }
 
     @AfterEach
@@ -199,7 +194,7 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .containsExactly(NEW_IDENTITY_ID, "username-new", "TAX-new", Gender.F);
             assertThat(saved.getPreferences().getLanguage()).isEqualTo(Language.EN);
             assertThat(result.getLanguage()).isEqualTo(LanguageDTO.EN);
-            assertThat(saved.getRoles()).extracting(Role::getUuid).containsExactly(customRole.getUuid());
+            assertThat(saved.getRoles()).isEmpty();
         }
 
         @Test
@@ -261,7 +256,6 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .email(key + "@test.com")
                     .username("username-" + key)
                     .password("password")
-                    .roleIds(Set.of(customRole.getUuid()))
                     .enabled(true);
         }
     }
@@ -339,6 +333,33 @@ class UserServiceIT extends BaseITWithMockIdentity {
                     .email(user.getEmail())
                     .username(user.getUsername())
                     .enabled(true);
+        }
+    }
+
+    @Nested
+    class UpdateUserRoles {
+
+        @Test
+        void updateUserRoles_shouldReplaceThePersistedRoles() {
+            Role otherRole = roleRepository.save(role("other"));
+            first.getRoles().add(otherRole);
+            userRepository.save(first);
+            flushAndClear();
+
+            UserResponseDTO result = userService.updateUserRoles(first.getUuid(),
+                    new UserRolesUpdateRequestDTO().roleIds(Set.of(customRole.getUuid())));
+            flushAndClear();
+
+            User updated = userRepository.findByUuidAndDeletedOnIsNull(first.getUuid()).orElseThrow();
+            assertThat(updated.getRoles()).extracting(Role::getUuid).containsExactly(customRole.getUuid());
+            assertThat(result.getRoles()).extracting(RoleSummaryDTO::getId).containsExactly(customRole.getUuid());
+        }
+
+        @Test
+        void updateUserRoles_shouldThrowUserNotFoundException_whenUserIsDeleted() {
+            UserRolesUpdateRequestDTO request = new UserRolesUpdateRequestDTO();
+
+            assertUserNotFound(() -> userService.updateUserRoles(deleted.getUuid(), request), deleted.getUuid());
         }
     }
 

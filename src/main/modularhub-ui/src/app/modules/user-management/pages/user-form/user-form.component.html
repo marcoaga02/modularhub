@@ -300,69 +300,6 @@
           </div>
         }
       }
-
-      @if (canAssignRoles || isUserEdit) {
-        <p-divider align="left">
-          <app-section-title icon="pi pi-shield">{{
-            'model.user.roles' | translate
-          }}</app-section-title>
-        </p-divider>
-        @if (canAssignRoles) {
-          <p-listbox
-            id="roles"
-            formControlName="roleIds"
-            [options]="roleOptions()"
-            optionLabel="label"
-            optionValue="id"
-            [multiple]="true"
-            [checkbox]="true"
-            [metaKeySelection]="false"
-            [showToggleAll]="false"
-            [filter]="true"
-            [filterPlaceHolder]="
-              'modules.user-management.pages.user-form.roles.filter-placeholder' | translate
-            "
-            [emptyMessage]="'modules.user-management.pages.user-form.roles.empty' | translate"
-            scrollHeight="12rem"
-            fluid
-          >
-            <ng-template #item let-role>
-              <div class="flex w-full items-center justify-between gap-2">
-                <span>{{ role.label }}</span>
-                @if (role.system) {
-                  <p-tag
-                    [value]="'modules.user-management.pages.user-form.roles.system' | translate"
-                    severity="secondary"
-                  />
-                }
-              </div>
-            </ng-template>
-            <ng-template #footer>
-              <div class="border-t px-3 py-2 text-xs text-muted">
-                {{
-                  'modules.user-management.pages.user-form.roles.selected-count'
-                    | translate: { selected: selectedRolesCount(), total: roles().length }
-                }}
-              </div>
-            </ng-template>
-          </p-listbox>
-        } @else {
-          <div class="flex flex-col gap-2">
-            <div class="flex flex-wrap gap-1">
-              @for (role of userEdited()?.roles ?? []; track role.id) {
-                <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
-              } @empty {
-                <span class="text-sm text-muted">
-                  {{ 'modules.user-management.pages.user-form.roles.none' | translate }}
-                </span>
-              }
-            </div>
-            <span class="text-xs text-muted">
-              {{ 'modules.user-management.pages.user-form.roles.read-only' | translate }}
-            </span>
-          </div>
-        }
-      }
     </form>
   }
 </div>

@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
-import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.UserFixtures.role;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -152,7 +151,7 @@ class UserMapperTest {
         }
 
         @Test
-        void updateEntity_shouldNotTouchRoles_whenCreateRequestHasRoleIds() {
+        void updateEntity_shouldNotTouchRoles_whenCreateRequestIsGiven() {
             Role role = role("kept");
             User user = new User();
             user.getRoles().add(role);
@@ -236,7 +235,7 @@ class UserMapperTest {
         }
 
         @Test
-        void updateEntity_shouldNotTouchRoles_whenUpdateRequestHasRoleIds() {
+        void updateEntity_shouldNotTouchRoles_whenUpdateRequestIsGiven() {
             Role role = role("kept");
             User user = new User();
             user.getRoles().add(role);
@@ -276,7 +275,6 @@ class UserMapperTest {
                 .email("mario@test.com")
                 .username("mario")
                 .password("password")
-                .roleIds(Set.of("role-id"))
                 .enabled(true);
     }
 
@@ -290,7 +288,6 @@ class UserMapperTest {
                 .taxIdNumber("TAX")
                 .email("mario@test.com")
                 .username("mario")
-                .roleIds(Set.of("role-id"))
                 .enabled(true);
     }
 }

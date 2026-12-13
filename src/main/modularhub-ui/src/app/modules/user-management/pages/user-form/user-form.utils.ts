@@ -1,6 +1,5 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { Gender, Language } from 'app/core/api/generated';
-import { UUID } from 'app/core/api/models/uuid';
 import { UserResponse, UserUpdateRequest } from 'app/modules/user-management/api/generated';
 
 export interface UserFormValue {
@@ -12,7 +11,6 @@ export interface UserFormValue {
   taxIdNumber: string;
   email: string;
   username: string;
-  roleIds: UUID[];
   enabled: boolean;
 }
 
@@ -23,7 +21,7 @@ export function passwordsMatch(form: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * Form value for an existing user: missing optional fields become empty and roles become their ids.
+ * Form value for an existing user: missing optional fields become empty.
  */
 export function toUserFormValue(user: UserResponse): UserFormValue {
   return {
@@ -35,7 +33,6 @@ export function toUserFormValue(user: UserResponse): UserFormValue {
     taxIdNumber: user.taxIdNumber,
     email: user.email,
     username: user.username,
-    roleIds: user.roles.map((role) => role.id),
     enabled: user.enabled,
   };
 }
@@ -53,7 +50,6 @@ export function toUserRequest(value: UserFormValue): UserUpdateRequest {
     taxIdNumber: value.taxIdNumber,
     email: value.email,
     username: value.username,
-    roleIds: value.roleIds,
     enabled: value.enabled,
   };
 }
