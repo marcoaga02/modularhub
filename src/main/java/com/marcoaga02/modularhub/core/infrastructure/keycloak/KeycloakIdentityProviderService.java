@@ -58,13 +58,12 @@ public class KeycloakIdentityProviderService implements IdentityProviderService 
         userRepresentation.setEnabled(user.getEnabled());
         userRepresentation.setEmailVerified(Boolean.TRUE.equals(user.getEmailVerified()));
 
-        String userId;
-        try (Response response = realm().users().create(userRepresentation)) {
-            checkResponse(response);
-            userId = CreatedResponseUtil.getCreatedId(response);
-        }
-
-        return userId;
+        return execute(() -> {
+            try (Response response = realm().users().create(userRepresentation)) {
+                checkResponse(response);
+                return CreatedResponseUtil.getCreatedId(response);
+            }
+        });
     }
 
     @Override
@@ -81,9 +80,11 @@ public class KeycloakIdentityProviderService implements IdentityProviderService 
 
     @Override
     public void deleteUser(String userId) {
-        try (Response response = realm().users().delete(userId)) {
-            checkResponse(response);
-        }
+        execute(() -> {
+            try (Response response = realm().users().delete(userId)) {
+                checkResponse(response);
+            }
+        });
     }
 
     @Override

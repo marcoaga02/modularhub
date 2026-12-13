@@ -6,6 +6,7 @@ import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityConflictException;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityInvalidRequestException;
+import com.marcoaga02.modularhub.core.api.exception.identity.IdentityProviderUnavailableException;
 import com.marcoaga02.modularhub.core.api.exception.identity.IdentityResourceNotFoundException;
 import jakarta.ws.rs.NotFoundException;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -14,11 +15,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.keycloak.OAuth2Constants;
+import org.keycloak.admin.client.Keycloak;
+import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,6 +33,7 @@ class KeycloakIdentityProviderServiceIT extends BaseKeycloakIT {
     private static final String UNKNOWN_ID = "unknown-id";
     private static final String USERNAME = "mario.rossi";
     private static final String EMAIL = "mario.rossi@test.com";
+    private static final String UNREACHABLE_URL = "http://localhost:1";
 
     @Autowired
     private KeycloakIdentityProviderService keycloakService;
@@ -169,6 +175,42 @@ class KeycloakIdentityProviderServiceIT extends BaseKeycloakIT {
         @Test
         void resetPassword_shouldThrowIdentityResourceNotFoundException_whenUserDoesNotExist() {
             assertIdentityNotFound(() -> keycloakService.resetPassword(UNKNOWN_ID));
+        }
+    }
+
+    @Nested
+    class UnreachableKeycloak {
+
+        @Test
+        void createUser_shouldThrowIdentityProviderUnavailableException_whenKeycloakIsUnreachable() {
+            assertIdentityProviderUnavailable(service -> service.createUser(createRequest()));
+        }
+
+        @Test
+        void updatePassword_shouldThrowIdentityProviderUnavailableException_whenKeycloakIsUnreachable() {
+            assertIdentityProviderUnavailable(service -> service.updatePassword(UNKNOWN_ID, "pa55w0rd"));
+        }
+
+        @Test
+        void deleteUser_shouldThrowIdentityProviderUnavailableException_whenKeycloakIsUnreachable() {
+            assertIdentityProviderUnavailable(service -> service.deleteUser(UNKNOWN_ID));
+        }
+
+        private static void assertIdentityProviderUnavailable(Consumer<KeycloakIdentityProviderService> call) {
+            try (Keycloak unreachableClient = KeycloakBuilder.builder()
+                    .serverUrl(UNREACHABLE_URL)
+                    .realm("master")
+                    .clientId("admin-cli")
+                    .clientSecret("secret")
+                    .grantType(OAuth2Constants.CLIENT_CREDENTIALS)
+                    .build()) {
+                KeycloakIdentityProviderService service =
+                        new KeycloakIdentityProviderService(unreachableClient, "modularhub", "frontend", UNREACHABLE_URL);
+
+                assertThatThrownBy(() -> call.accept(service))
+                        .isInstanceOfSatisfying(IdentityProviderUnavailableException.class, ex ->
+                                assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.IdentityProvider.ERROR));
+            }
         }
     }
 
