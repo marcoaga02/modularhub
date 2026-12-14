@@ -1,0 +1,122 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { MessageService } from 'primeng/api';
+import { Badge } from 'primeng/badge';
+import { Button } from 'primeng/button';
+import { DialogService } from 'primeng/dynamicdialog';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { Paginator, PaginatorState } from 'primeng/paginator';
+import { ProgressSpinner } from 'primeng/progressspinner';
+import { debounceTime, retry, Subject } from 'rxjs';
+import { HttpHeader } from 'app/core/api/http-header';
+import { AccountService } from 'app/core/api/services/account.service';
+import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { ProjectResponse } from 'app/modules/taskflow/api/generated';
+import { ProjectCriteria } from 'app/modules/taskflow/api/project-criteria';
+import { ProjectService } from 'app/modules/taskflow/api/services/project.service';
+import { ProjectCardComponent } from 'app/modules/taskflow/pages/project-card/project-card.component';
+import { ProjectFormComponent } from 'app/modules/taskflow/pages/project-form/project-form.component';
+import { TaskFlowPermissions } from 'app/modules/taskflow/utils/constants/permissions';
+
+@Component({
+  selector: 'app-project-list',
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    Badge,
+    Button,
+    IconField,
+    InputIcon,
+    InputText,
+    Paginator,
+    ProgressSpinner,
+    ProjectCardComponent,
+  ],
+  templateUrl: './project-list.component.html',
+  host: { class: 'flex h-full flex-col gap-6' },
+})
+export class ProjectListComponent {
+  private readonly dialogService = inject(DialogService);
+  private readonly translateService = inject(TranslateService);
+  private readonly messageService = inject(MessageService);
+  private readonly projectService = inject(ProjectService);
+  private readonly accountService = inject(AccountService);
+
+  protected readonly loading = signal(true);
+  protected readonly projects = signal<ProjectResponse[]>([]);
+  protected readonly totalRecords = signal(0);
+  protected readonly first = signal(0);
+  protected readonly criteria = new ProjectCriteria(0, 12);
+  protected readonly filterSubject = new Subject<void>();
+
+  protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
+  protected readonly canCreate = computed(() =>
+    this.accountService.hasPermission(TaskFlowPermissions.PROJECT_CREATE),
+  );
+
+  constructor() {
+    this.filterSubject
+      .pipe(debounceTime(200), takeUntilDestroyed())
+      .subscribe(() => this.loadFirstPage());
+
+    this.loadPage();
+  }
+
+  protected onAddClick() {
+    this.dialogService
+      .open(ProjectFormComponent, { ...FORM_DIALOG_CONFIG, width: '40rem' })
+      ?.onClose.subscribe((created: ProjectResponse | undefined) => {
+        if (!created) {
+          return;
+        }
+
+        this.messageService.add({
+          severity: 'success',
+          detail: this.translateService.instant(
+            'modules.taskflow.pages.project-list.creation-message',
+          ),
+        });
+        this.loadFirstPage();
+      });
+  }
+
+  protected onClearFiltersClick() {
+    this.criteria.filter.text = '';
+    this.loadFirstPage();
+  }
+
+  protected onPageChange(event: PaginatorState) {
+    this.criteria.offset = event.first ?? 0;
+    this.first.set(this.criteria.offset);
+
+    this.loadPage();
+  }
+
+  private loadPage() {
+    this.loading.set(true);
+
+    this.projectService
+      .getProjects(this.criteria)
+      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
+      .subscribe({
+        next: (response) => {
+          this.projects.set(response.body ?? []);
+          this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
+  }
+
+  private loadFirstPage() {
+    this.criteria.offset = 0;
+    this.first.set(0);
+
+    this.loadPage();
+  }
+}

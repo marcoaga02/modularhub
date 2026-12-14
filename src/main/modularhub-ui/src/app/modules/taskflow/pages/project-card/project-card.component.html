@@ -1,0 +1,15 @@
+<div class="flex min-w-0 items-center gap-3">
+  <span
+    class="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg bg-accent-subtle px-2 text-sm font-semibold text-accent"
+  >
+    {{ project().code }}
+  </span>
+  <h2 class="truncate font-semibold" [title]="project().name">{{ project().name }}</h2>
+</div>
+@if (project().description; as description) {
+  <p class="h-15 overflow-y-auto text-sm text-muted">{{ description }}</p>
+} @else {
+  <p class="h-15 text-sm text-muted italic">
+    {{ 'modules.taskflow.pages.project-card.no-description' | translate }}
+  </p>
+}

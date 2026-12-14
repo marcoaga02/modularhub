@@ -200,13 +200,57 @@
       "name": "Nome",
       "description": "Descrizione",
       "scope": "Ambito"
+    },
+    "project": {
+      "code": "Codice",
+      "description": "Descrizione",
+      "name": "Nome"
     }
   },
   "modules": {
     "taskflow": {
       "description": "TaskFlow",
       "pages": {
+        "project-card": {
+          "no-description": "Nessuna descrizione"
+        },
+        "project-form": {
+          "code-immutable": "Il codice non si potrà cambiare dopo la creazione",
+          "create": "Crea progetto",
+          "creation-title": "Nuovo progetto",
+          "errors": {
+            "code": {
+              "characters": "Solo lettere, cifre e _",
+              "min-length": "Almeno 2 caratteri",
+              "start": "Deve iniziare con una lettera"
+            },
+            "required": "Campo obbligatorio"
+          },
+          "placeholders": {
+            "code": "Es. SP",
+            "description": "Una breve descrizione del progetto",
+            "name": "Es. Sito personale"
+          },
+          "required-fields": "Campi obbligatori",
+          "subtitle": "Nome, codice e descrizione",
+          "task-keys": "I task saranno"
+        },
         "project-list": {
+          "creation-message": "Progetto creato con successo",
+          "empty": {
+            "clear-filters": "Azzera filtri",
+            "filtered": {
+              "message": "Nessun progetto corrisponde alla ricerca.",
+              "title": "Nessun progetto trovato"
+            },
+            "no-projects": {
+              "create": "Crea il primo progetto per organizzare i task del team.",
+              "read-only": "I progetti compariranno qui quando verranno creati.",
+              "title": "Nessun progetto, per ora"
+            }
+          },
+          "filter-placeholder": "Cerca progetto",
+          "new-project": "Nuovo progetto",
           "title": "Progetti"
         }
       }

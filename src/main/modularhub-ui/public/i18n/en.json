@@ -200,13 +200,57 @@
       "name": "Name",
       "description": "Description",
       "scope": "Scope"
+    },
+    "project": {
+      "code": "Code",
+      "description": "Description",
+      "name": "Name"
     }
   },
   "modules": {
     "taskflow": {
       "description": "TaskFlow",
       "pages": {
+        "project-card": {
+          "no-description": "No description"
+        },
+        "project-form": {
+          "code-immutable": "The code cannot be changed after creation",
+          "create": "Create project",
+          "creation-title": "New project",
+          "errors": {
+            "code": {
+              "characters": "Only letters, digits and _",
+              "min-length": "At least 2 characters",
+              "start": "Must start with a letter"
+            },
+            "required": "Required field"
+          },
+          "placeholders": {
+            "code": "E.g. SP",
+            "description": "A short description of the project",
+            "name": "E.g. Personal website"
+          },
+          "required-fields": "Required fields",
+          "subtitle": "Name, code and description",
+          "task-keys": "Tasks will be"
+        },
         "project-list": {
+          "creation-message": "Project created successfully",
+          "empty": {
+            "clear-filters": "Clear filters",
+            "filtered": {
+              "message": "No project matches the search.",
+              "title": "No projects found"
+            },
+            "no-projects": {
+              "create": "Create the first project to organise the team tasks.",
+              "read-only": "Projects will appear here once they are created.",
+              "title": "No projects yet"
+            }
+          },
+          "filter-placeholder": "Search projects",
+          "new-project": "New project",
           "title": "Projects"
         }
       }
