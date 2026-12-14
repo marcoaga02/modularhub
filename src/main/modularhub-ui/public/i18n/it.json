@@ -272,10 +272,6 @@
           }
         },
         "user-form": {
-          "confirmation-cancel-dialog": {
-            "message": "Tutte le modifiche andranno perse. Continuare?",
-            "title": "Conferma annullamento modifiche"
-          },
           "create": "Crea utente",
           "creation-title": "Nuovo utente",
           "edit-title": "Modifica utente",

@@ -272,10 +272,6 @@
           }
         },
         "user-form": {
-          "confirmation-cancel-dialog": {
-            "message": "All changes will be lost. Continue?",
-            "title": "Confirm discard changes"
-          },
           "create": "Create user",
           "creation-title": "New user",
           "edit-title": "Edit user",

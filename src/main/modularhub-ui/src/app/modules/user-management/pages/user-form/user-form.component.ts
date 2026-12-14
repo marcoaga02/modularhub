@@ -130,11 +130,7 @@ export class UserFormComponent {
       return;
     }
 
-    this.confirmDialog.confirm(
-      'modules.user-management.pages.user-form.confirmation-cancel-dialog.title',
-      'modules.user-management.pages.user-form.confirmation-cancel-dialog.message',
-      () => this.ref.close(),
-    );
+    this.confirmDialog.confirmDiscardChanges(() => this.ref.close());
   }
 
   protected errorOf(field: keyof typeof this.userForm.controls): string | null {

@@ -219,7 +219,6 @@ describe('RoleDetailComponent', () => {
       await click(SELECT_ALL);
 
       expect(form().get('permissions')!.value).toEqual(['USER_READ', 'USER_DELETE']);
-      expect(form().dirty).toBe(true);
       expect(fixture.componentInstance.hasChanges()).toBe(true);
     });
   });
@@ -327,6 +326,24 @@ describe('RoleDetailComponent', () => {
 
       expect(saved).not.toHaveBeenCalled();
       expect(button(CREATE)!.loading).toBe(false);
+    });
+  });
+
+  describe('save button', () => {
+    it('should allow to save the role only while something really changed', async () => {
+      expect(button(SAVE)!.disabled).toBe(true);
+
+      await setField('translations.en.name', 'Edited');
+      expect(button(SAVE)!.disabled).toBe(false);
+
+      await setField('translations.en.name', 'Operators');
+      expect(button(SAVE)!.disabled).toBe(true);
+    });
+
+    it('should allow to create a role even when nothing is typed', async () => {
+      await setRole(null);
+
+      expect(button(CREATE)!.disabled).toBe(false);
     });
   });
 

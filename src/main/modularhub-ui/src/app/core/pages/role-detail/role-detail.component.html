@@ -266,7 +266,7 @@
         severity="secondary"
         [outlined]="true"
         [label]="'general.button.label.cancel' | translate"
-        [disabled]="(role() && roleForm.pristine) || saving()"
+        [disabled]="(!!role() && !hasChanges()) || saving()"
         (onClick)="onCancelClick()"
       />
       <p-button
@@ -274,7 +274,7 @@
           (role() ? 'core.pages.role-detail.save' : 'core.pages.role-detail.create') | translate
         "
         [loading]="saving()"
-        [disabled]="roleForm.pristine"
+        [disabled]="!!role() && !hasChanges()"
         (onClick)="onSaveClick()"
       />
     </div>

@@ -62,7 +62,7 @@ describe('UserFormComponent', () => {
     createUser: ReturnType<typeof vi.fn>;
     updateUser: ReturnType<typeof vi.fn>;
   };
-  let confirmDialog: { confirm: ReturnType<typeof vi.fn> };
+  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     ref = new DynamicDialogRef();
@@ -73,7 +73,7 @@ describe('UserFormComponent', () => {
       createUser: vi.fn().mockReturnValue(of(user)),
       updateUser: vi.fn().mockReturnValue(of(user)),
     };
-    confirmDialog = { confirm: vi.fn() };
+    confirmDialog = { confirmDiscardChanges: vi.fn() };
   });
 
   function createComponent(userId?: UUID) {
@@ -220,6 +220,12 @@ describe('UserFormComponent', () => {
       expect(closedWith).toEqual([user]);
     });
 
+    it('should allow to create the user even when nothing is typed', async () => {
+      await setUp();
+
+      expect(button(CREATE)!.disabled).toBe(false);
+    });
+
     it('should allow to save the edited user only while something is changed', async () => {
       await setUp(user.id);
       expect(button(SAVE)!.disabled).toBe(true);
@@ -272,7 +278,7 @@ describe('UserFormComponent', () => {
 
       await click(CANCEL);
 
-      expect(confirmDialog.confirm).not.toHaveBeenCalled();
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
       expect(closedWith).toEqual([undefined]);
     });
 
@@ -281,7 +287,7 @@ describe('UserFormComponent', () => {
 
       await click(CLOSE);
 
-      expect(confirmDialog.confirm).not.toHaveBeenCalled();
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
       expect(closedWith).toEqual([undefined]);
     });
 
@@ -292,7 +298,7 @@ describe('UserFormComponent', () => {
 
       await click(CANCEL);
 
-      expect(confirmDialog.confirm).not.toHaveBeenCalled();
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
       expect(closedWith).toEqual([undefined]);
     });
 
@@ -301,14 +307,9 @@ describe('UserFormComponent', () => {
       await setFields({ firstname: 'Luigi' });
 
       await click(CANCEL);
-      expect(confirmDialog.confirm).toHaveBeenCalledWith(
-        `${FORM}.confirmation-cancel-dialog.title`,
-        `${FORM}.confirmation-cancel-dialog.message`,
-        expect.any(Function),
-      );
       expect(closedWith).toEqual([]);
 
-      confirmDialog.confirm.mock.lastCall![2]();
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
 
       expect(closedWith).toEqual([undefined]);
     });
