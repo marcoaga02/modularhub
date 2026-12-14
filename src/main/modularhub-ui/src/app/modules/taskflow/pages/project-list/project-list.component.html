@@ -63,7 +63,7 @@
     [class.opacity-60]="loading()"
   >
     @for (project of projects(); track project.id) {
-      <app-project-card [project]="project" />
+      <app-project-card [project]="project" (edit)="onEdit($event)" />
     }
   </div>
   @if (totalRecords() > criteria.limit) {

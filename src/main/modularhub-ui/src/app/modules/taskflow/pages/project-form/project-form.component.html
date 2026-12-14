@@ -10,7 +10,12 @@
   </span>
   <div class="flex min-w-0 flex-1 flex-col">
     <h2 class="text-lg font-semibold">
-      {{ 'modules.taskflow.pages.project-form.creation-title' | translate }}
+      {{
+        (isEdit
+          ? 'modules.taskflow.pages.project-form.editing-title'
+          : 'modules.taskflow.pages.project-form.creation-title'
+        ) | translate
+      }}
     </h2>
     <span class="text-sm text-muted">
       {{ 'modules.taskflow.pages.project-form.subtitle' | translate }}
@@ -119,7 +124,11 @@
       (onClick)="onCancelClick()"
     />
     <p-button
-      [label]="'modules.taskflow.pages.project-form.create' | translate"
+      [label]="
+        (isEdit ? 'general.button.label.save' : 'modules.taskflow.pages.project-form.create')
+          | translate
+      "
+      [disabled]="isEdit && !hasChanges()"
       [loading]="saving()"
       (onClick)="onSaveClick()"
     />

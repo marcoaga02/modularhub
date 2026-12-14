@@ -4,8 +4,10 @@ import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MessageService, ToastMessageOptions } from 'primeng/api';
+import { MenuItem } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
+import { Menu } from 'primeng/menu';
 import { Paginator } from 'primeng/paginator';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -19,12 +21,16 @@ import { ProjectResponse } from 'app/modules/taskflow/api/generated';
 import { ProjectCriteria } from 'app/modules/taskflow/api/project-criteria';
 import { ProjectService } from 'app/modules/taskflow/api/services/project.service';
 import { ProjectCardComponent } from 'app/modules/taskflow/pages/project-card/project-card.component';
-import { ProjectFormComponent } from 'app/modules/taskflow/pages/project-form/project-form.component';
+import {
+  ProjectFormComponent,
+  ProjectFormConfig,
+} from 'app/modules/taskflow/pages/project-form/project-form.component';
 import { ProjectListComponent } from 'app/modules/taskflow/pages/project-list/project-list.component';
 import { TaskFlowPermissions } from 'app/modules/taskflow/utils/constants/permissions';
 
 describe('ProjectListComponent', () => {
   const NEW_PROJECT = 'modules.taskflow.pages.project-list.new-project';
+  const EDIT = 'general.button.label.edit';
   const FILTER_DEBOUNCE_MS = 200;
   const PAGE_SIZE = 12;
 
@@ -52,7 +58,12 @@ describe('ProjectListComponent', () => {
   };
   let granted: string[];
   let dialogService: {
-    open: Mock<(component: unknown) => { onClose: Observable<ProjectResponse | undefined> }>;
+    open: Mock<
+      (
+        component: unknown,
+        config: { data: ProjectFormConfig },
+      ) => { onClose: Observable<ProjectResponse | undefined> }
+    >;
   };
   let formDialogClose: Subject<ProjectResponse | undefined>;
   let messages: ToastMessageOptions[];
@@ -115,6 +126,13 @@ describe('ProjectListComponent', () => {
       .queryAll(By.directive(Button))
       .map((debug) => debug.componentInstance as Button)
       .find((b) => b.label === label);
+  }
+
+  function menuItem(label: string): MenuItem | undefined {
+    const menu: Menu | undefined = fixture.debugElement.query(
+      By.directive(Menu),
+    )?.componentInstance;
+    return menu?.model?.find((item) => item.label === label);
   }
 
   function type(text: string) {
@@ -245,6 +263,43 @@ describe('ProjectListComponent', () => {
 
       expect(messages).toEqual([]);
       expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore);
+    });
+  });
+
+  describe('edit', () => {
+    it('should not allow to edit without the update permission', async () => {
+      granted = [TaskFlowPermissions.PROJECT_READ];
+
+      await setUp();
+
+      expect(menuItem(EDIT)).toBeUndefined();
+    });
+
+    it('should open the project form with the project of the card', async () => {
+      await setUp();
+
+      menuItem(EDIT)!.command!({});
+
+      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectFormComponent);
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({ project: modularHub });
+    });
+
+    it('should show a message and reload the current page when a project is updated', async () => {
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
+      await setUp();
+      paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
+      await fixture.whenStable();
+      const loadsBefore = projectService.getProjects.mock.calls.length;
+      menuItem(EDIT)!.command!({});
+
+      formDialogClose.next(modularHub);
+      await fixture.whenStable();
+
+      expect(messages).toEqual([
+        { severity: 'success', detail: 'modules.taskflow.pages.project-list.edit-message' },
+      ]);
+      expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore + 1);
+      expect(lastCriteria().offset).toBe(24);
     });
   });
 });

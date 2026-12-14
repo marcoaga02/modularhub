@@ -21,7 +21,10 @@ import { ProjectResponse } from 'app/modules/taskflow/api/generated';
 import { ProjectCriteria } from 'app/modules/taskflow/api/project-criteria';
 import { ProjectService } from 'app/modules/taskflow/api/services/project.service';
 import { ProjectCardComponent } from 'app/modules/taskflow/pages/project-card/project-card.component';
-import { ProjectFormComponent } from 'app/modules/taskflow/pages/project-form/project-form.component';
+import {
+  ProjectFormComponent,
+  ProjectFormConfig,
+} from 'app/modules/taskflow/pages/project-form/project-form.component';
 import { TaskFlowPermissions } from 'app/modules/taskflow/utils/constants/permissions';
 
 @Component({
@@ -70,21 +73,7 @@ export class ProjectListComponent {
   }
 
   protected onAddClick() {
-    this.dialogService
-      .open(ProjectFormComponent, { ...FORM_DIALOG_CONFIG, width: '40rem' })
-      ?.onClose.subscribe((created: ProjectResponse | undefined) => {
-        if (!created) {
-          return;
-        }
-
-        this.messageService.add({
-          severity: 'success',
-          detail: this.translateService.instant(
-            'modules.taskflow.pages.project-list.creation-message',
-          ),
-        });
-        this.loadFirstPage();
-      });
+    this.openForm({}, 'creation-message', () => this.loadFirstPage());
   }
 
   protected onClearFiltersClick() {
@@ -97,6 +86,32 @@ export class ProjectListComponent {
     this.first.set(this.criteria.offset);
 
     this.loadPage();
+  }
+
+  protected onEdit(project: ProjectResponse) {
+    this.openForm({ project }, 'edit-message', () => this.loadPage());
+  }
+
+  private openForm(data: ProjectFormConfig, messageKey: string, reload: () => void) {
+    this.dialogService
+      .open<ProjectFormComponent, ProjectFormConfig>(ProjectFormComponent, {
+        ...FORM_DIALOG_CONFIG,
+        width: '40rem',
+        data,
+      })
+      ?.onClose.subscribe((saved: ProjectResponse | undefined) => {
+        if (!saved) {
+          return;
+        }
+
+        this.messageService.add({
+          severity: 'success',
+          detail: this.translateService.instant(
+            `modules.taskflow.pages.project-list.${messageKey}`,
+          ),
+        });
+        reload();
+      });
   }
 
   private loadPage() {

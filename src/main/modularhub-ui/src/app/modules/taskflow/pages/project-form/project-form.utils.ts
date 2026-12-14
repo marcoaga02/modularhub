@@ -1,5 +1,5 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
-import { ProjectCreateRequest } from 'app/modules/taskflow/api/generated';
+import { ProjectCreateRequest, ProjectUpdateRequest } from 'app/modules/taskflow/api/generated';
 
 export const PROJECT_CODE_MAX_LENGTH = 10;
 
@@ -54,10 +54,13 @@ export function suggestProjectCode(name: string): string {
   return code.replace(/^\d+/, '').slice(0, maxLength);
 }
 
-export function toProjectCreateRequest(value: ProjectFormValue): ProjectCreateRequest {
+export function toProjectUpdateRequest(value: ProjectFormValue): ProjectUpdateRequest {
   return {
     name: value.name.trim(),
-    code: value.code,
     description: value.description.trim() || undefined,
   };
+}
+
+export function toProjectCreateRequest(value: ProjectFormValue): ProjectCreateRequest {
+  return { ...toProjectUpdateRequest(value), code: value.code };
 }

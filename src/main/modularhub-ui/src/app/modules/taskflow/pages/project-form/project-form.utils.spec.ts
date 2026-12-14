@@ -4,6 +4,7 @@ import {
   suggestProjectCode,
   toProjectCode,
   toProjectCreateRequest,
+  toProjectUpdateRequest,
 } from 'app/modules/taskflow/pages/project-form/project-form.utils';
 
 describe('toProjectCode', () => {
@@ -57,6 +58,21 @@ describe('toProjectCreateRequest', () => {
     expect(toProjectCreateRequest({ name: 'ModularHub', code: 'MH', description: '  ' })).toEqual({
       name: 'ModularHub',
       code: 'MH',
+      description: undefined,
+    });
+  });
+});
+
+describe('toProjectUpdateRequest', () => {
+  it('should leave out the code and trim the name and the description', () => {
+    expect(
+      toProjectUpdateRequest({ name: ' ModularHub ', code: 'MH', description: ' Platform ' }),
+    ).toEqual({ name: 'ModularHub', description: 'Platform' });
+  });
+
+  it('should leave out a blank description, so that it is removed', () => {
+    expect(toProjectUpdateRequest({ name: 'ModularHub', code: 'MH', description: '  ' })).toEqual({
+      name: 'ModularHub',
       description: undefined,
     });
   });

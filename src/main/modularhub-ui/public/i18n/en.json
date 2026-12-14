@@ -219,6 +219,7 @@
           "code-immutable": "The code cannot be changed after creation",
           "create": "Create project",
           "creation-title": "New project",
+          "editing-title": "Edit project",
           "errors": {
             "code": {
               "characters": "Only letters, digits and _",
@@ -238,6 +239,7 @@
         },
         "project-list": {
           "creation-message": "Project created successfully",
+          "edit-message": "Project updated successfully",
           "empty": {
             "filtered": {
               "message": "No project matches the search.",
