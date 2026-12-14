@@ -309,7 +309,7 @@
         ) | translate
       "
       [loading]="saving()"
-      [disabled]="loading() || !hasChanges()"
+      [disabled]="loading() || (isUserEdit && !hasChanges())"
       (onClick)="onSaveClick()"
     />
   </div>

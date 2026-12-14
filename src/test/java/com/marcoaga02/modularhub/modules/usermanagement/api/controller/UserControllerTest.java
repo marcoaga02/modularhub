@@ -155,16 +155,6 @@ class UserControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void createUser_shouldReturnBadRequestWithInvalidFields_whenPasswordIsMissing() throws Exception {
-            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().password(null)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
-                    .andExpect(jsonPath(FIELDS).value("password"));
-
-            verifyNoInteractions(userService);
-        }
-
-        @Test
         void createUser_shouldReturnBadRequestWithInvalidFields_whenEmailIsMalformed() throws Exception {
             perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().email("not-an-email")))
                     .andExpect(status().isBadRequest())
@@ -174,20 +164,31 @@ class UserControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void createUser_shouldReturnBadRequestWithInvalidFields_whenRequiredTextIsBlank() throws Exception {
-            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().firstname(" ").username("")))
+        void createUser_shouldReturnBadRequestWithInvalidFields_whenRequiredTextsAreBlank() throws Exception {
+            UserCreateRequestDTO request = createRequest()
+                    .firstname(" ")
+                    .lastname(" ")
+                    .taxIdNumber(" ")
+                    .email("")
+                    .username("")
+                    .password(" ");
+
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), request))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("firstname", "username")));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder(
+                            "firstname", "lastname", "taxIdNumber", "email", "username", "password")));
 
             verifyNoInteractions(userService);
         }
 
         @Test
-        void createUser_shouldReturnBadRequestWithInvalidFields_whenLanguageIsMissing() throws Exception {
-            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), createRequest().language(null)))
+        void createUser_shouldReturnBadRequestWithInvalidFields_whenRequiredValuesAreMissing() throws Exception {
+            perform(UserManagementPermissions.USER_CREATE,
+                    json(post(USERS), createRequest().gender(null).language(null).enabled(null)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
-                    .andExpect(jsonPath(FIELDS).value("language"));
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("gender", "language", "enabled")));
 
             verifyNoInteractions(userService);
         }
@@ -244,7 +245,35 @@ class UserControllerTest extends BaseControllerTest {
         void updateUser_shouldReturnBadRequestWithInvalidFields_whenRequiredFieldsAreMissing() throws Exception {
             perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), new UserUpdateRequestDTO()))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS));
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder(
+                            "firstname", "lastname", "gender", "language", "taxIdNumber", "email", "username", "enabled")));
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
+        void updateUser_shouldReturnBadRequestWithInvalidFields_whenRequiredTextsAreBlank() throws Exception {
+            UserUpdateRequestDTO request = updateRequest()
+                    .firstname(" ")
+                    .lastname(" ")
+                    .taxIdNumber(" ")
+                    .email("")
+                    .username("");
+
+            perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), request))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder(
+                            "firstname", "lastname", "taxIdNumber", "email", "username")));
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
+        void updateUser_shouldReturnBadRequestWithInvalidFields_whenEmailIsMalformed() throws Exception {
+            perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), updateRequest().email("not-an-email")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("email"));
 
             verifyNoInteractions(userService);
         }

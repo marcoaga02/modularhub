@@ -95,6 +95,13 @@
       "account": {
         "self-deletion": "Impossibile eliminare l'utente corrente"
       },
+      "project": {
+        "already-exists": {
+          "code": "Il codice {{value}} è già stato usato da un progetto esistente o eliminato",
+          "name": "Esiste già un progetto con nome {{value}}"
+        },
+        "not-found": "Progetto non trovato"
+      },
       "role": {
         "already-exists": "Esiste già un ruolo con nome {{name}} ({{language}})",
         "in-use": "Il ruolo è assegnato ad almeno un utente: rimuovilo dagli utenti prima di eliminarlo",
@@ -126,6 +133,7 @@
       "label": {
         "add": "Aggiungi",
         "cancel": "Annulla",
+        "clear-filters": "Azzera filtri",
         "close": "Chiudi",
         "confirm": "Conferma",
         "delete": "Elimina",
@@ -193,9 +201,69 @@
       "name": "Nome",
       "description": "Descrizione",
       "scope": "Ambito"
+    },
+    "project": {
+      "code": "Codice",
+      "description": "Descrizione",
+      "name": "Nome"
     }
   },
   "modules": {
+    "taskflow": {
+      "description": "TaskFlow",
+      "pages": {
+        "project-card": {
+          "no-description": "Nessuna descrizione"
+        },
+        "project-delete": {
+          "code-warning": "L'eliminazione non si può annullare e il codice {{code}} non potrà più essere usato per un nuovo progetto.",
+          "confirmation-label": "Per confermare, scrivi il nome del progetto:",
+          "delete": "Elimina progetto",
+          "title": "Elimina progetto"
+        },
+        "project-form": {
+          "code-immutable": "Il codice non si potrà cambiare dopo la creazione",
+          "create": "Crea progetto",
+          "creation-title": "Nuovo progetto",
+          "editing-title": "Modifica progetto",
+          "errors": {
+            "code": {
+              "characters": "Solo lettere, cifre e _",
+              "min-length": "Almeno 2 caratteri",
+              "start": "Deve iniziare con una lettera"
+            },
+            "required": "Campo obbligatorio"
+          },
+          "placeholders": {
+            "code": "Es. SP",
+            "description": "Una breve descrizione del progetto",
+            "name": "Es. Sito personale"
+          },
+          "required-fields": "Campi obbligatori",
+          "subtitle": "Nome, codice e descrizione",
+          "task-keys": "I task saranno"
+        },
+        "project-list": {
+          "creation-message": "Progetto creato con successo",
+          "delete-message": "Progetto eliminato con successo",
+          "edit-message": "Progetto modificato con successo",
+          "empty": {
+            "filtered": {
+              "message": "Nessun progetto corrisponde alla ricerca.",
+              "title": "Nessun progetto trovato"
+            },
+            "no-projects": {
+              "create": "Crea il primo progetto per organizzare i task del team.",
+              "read-only": "I progetti compariranno qui quando verranno creati.",
+              "title": "Nessun progetto, per ora"
+            }
+          },
+          "filter-placeholder": "Cerca progetto",
+          "new-project": "Nuovo progetto",
+          "title": "Progetti"
+        }
+      }
+    },
     "user-management": {
       "description": "Gestione Utenti",
       "pages": {
@@ -213,10 +281,6 @@
           }
         },
         "user-form": {
-          "confirmation-cancel-dialog": {
-            "message": "Tutte le modifiche andranno perse. Continuare?",
-            "title": "Conferma annullamento modifiche"
-          },
           "create": "Crea utente",
           "creation-title": "Nuovo utente",
           "edit-title": "Modifica utente",
@@ -265,7 +329,6 @@
           "delete-message": "Utente eliminato con successo",
           "edit-message": "L'utente è stato modificato con successo",
           "empty": {
-            "clear-filters": "Azzera filtri",
             "filtered": "Nessun utente corrisponde alla ricerca.",
             "no-users": "Inizia creando il primo utente.",
             "title": "Nessun utente trovato"
@@ -298,6 +361,10 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Gestione ruoli e permessi",
+    "PROJECT_READ": "Consultazione progetti",
+    "PROJECT_CREATE": "Creazione progetti",
+    "PROJECT_UPDATE": "Modifica progetti",
+    "PROJECT_DELETE": "Eliminazione progetti",
     "USER_READ": "Consultazione utenti",
     "USER_CREATE": "Creazione utenti",
     "USER_UPDATE": "Modifica utenti",
@@ -306,10 +373,15 @@
     "USER_PASSWORD_RESET": "Reimpostazione password",
     "providers": {
       "CORE": "Piattaforma",
+      "TASKFLOW": "TaskFlow",
       "USER_MANAGEMENT": "Gestione utenti"
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Crea ruoli e sceglie i loro permessi",
+      "PROJECT_READ": "Consulta l'elenco dei progetti",
+      "PROJECT_CREATE": "Crea nuovi progetti (include la consultazione)",
+      "PROJECT_UPDATE": "Modifica nome e descrizione dei progetti (include la consultazione)",
+      "PROJECT_DELETE": "Elimina i progetti (include la consultazione)",
       "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
       "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
       "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",
@@ -319,6 +391,7 @@
     },
     "provider-descriptions": {
       "CORE": "Ruoli e permessi della piattaforma",
+      "TASKFLOW": "Progetti e loro gestione",
       "USER_MANAGEMENT": "Utenti della piattaforma e loro ruoli"
     }
   }

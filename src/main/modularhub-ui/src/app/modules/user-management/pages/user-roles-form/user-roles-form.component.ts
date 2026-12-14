@@ -13,7 +13,6 @@ import { RoleSummary } from 'app/core/api/generated';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
-import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
@@ -34,7 +33,6 @@ export class UserRolesFormComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly config = inject<DynamicDialogConfig<UserRolesFormConfig>>(DynamicDialogConfig);
   private readonly ref = inject(DynamicDialogRef);
-  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly userService = inject(UserService);
   private readonly currentLang = injectCurrentLang();
 
@@ -75,12 +73,7 @@ export class UserRolesFormComponent {
   }
 
   protected onCancelClick() {
-    if (!this.changes()) {
-      this.ref.close();
-      return;
-    }
-
-    this.confirmDialog.confirmDiscardChanges(() => this.ref.close());
+    this.ref.close();
   }
 
   protected onSaveClick() {

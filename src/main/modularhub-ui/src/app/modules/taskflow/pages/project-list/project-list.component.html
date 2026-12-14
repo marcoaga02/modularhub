@@ -1,0 +1,78 @@
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div class="flex items-center gap-3">
+    <h1 class="text-2xl font-semibold">
+      {{ 'modules.taskflow.pages.project-list.title' | translate }}
+    </h1>
+    <p-badge [value]="totalRecords()" class="bg-accent-subtle text-accent" />
+  </div>
+  <div class="flex flex-wrap items-center gap-3">
+    @if (!isEmpty() || criteria.filter.text) {
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          [(ngModel)]="criteria.filter.text"
+          (ngModelChange)="filterSubject.next()"
+          [placeholder]="'modules.taskflow.pages.project-list.filter-placeholder' | translate"
+          [attr.aria-label]="'modules.taskflow.pages.project-list.filter-placeholder' | translate"
+        />
+      </p-iconfield>
+    }
+    @if (canCreate()) {
+      <p-button
+        [label]="'modules.taskflow.pages.project-list.new-project' | translate"
+        (onClick)="onAddClick()"
+      />
+    }
+  </div>
+</div>
+
+@if (isEmpty()) {
+  <app-empty-state
+    icon="pi pi-objects-column"
+    [heading]="
+      criteria.filter.text
+        ? 'modules.taskflow.pages.project-list.empty.filtered.title'
+        : 'modules.taskflow.pages.project-list.empty.no-projects.title'
+    "
+    [message]="
+      criteria.filter.text
+        ? 'modules.taskflow.pages.project-list.empty.filtered.message'
+        : canCreate()
+          ? 'modules.taskflow.pages.project-list.empty.no-projects.create'
+          : 'modules.taskflow.pages.project-list.empty.no-projects.read-only'
+    "
+    [filtered]="!!criteria.filter.text"
+    (clearFilters)="onClearFiltersClick()"
+  >
+    @if (canCreate()) {
+      <p-button
+        icon="pi pi-plus"
+        [label]="'modules.taskflow.pages.project-list.new-project' | translate"
+        (onClick)="onAddClick()"
+      />
+    }
+  </app-empty-state>
+} @else if (loading() && !projects().length) {
+  <div class="flex justify-center py-12">
+    <p-progress-spinner />
+  </div>
+} @else {
+  <div
+    class="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4 transition-opacity"
+    [class.opacity-60]="loading()"
+  >
+    @for (project of projects(); track project.id) {
+      <app-project-card [project]="project" (edit)="onEdit($event)" (remove)="onRemove($event)" />
+    }
+  </div>
+  @if (totalRecords() > criteria.limit) {
+    <p-paginator
+      [first]="first()"
+      [rows]="criteria.limit"
+      [totalRecords]="totalRecords()"
+      (onPageChange)="onPageChange($event)"
+      class="bg-transparent"
+    />
+  }
+}

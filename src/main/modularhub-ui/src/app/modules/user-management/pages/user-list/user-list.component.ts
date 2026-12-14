@@ -16,10 +16,12 @@ import { debounceTime, retry, Subject } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
@@ -53,6 +55,7 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
     TemplateItemDirective,
     RoleNamePipe,
     UserDetailComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './user-list.component.html',
   host: { class: 'flex h-full flex-col gap-6' },
@@ -199,11 +202,22 @@ export class UserListComponent {
     this.loadPage();
   }
 
+  private loadPageAfterRemoval() {
+    this.criteria.offset = offsetAfterRemoval(
+      this.criteria.offset,
+      this.criteria.limit,
+      this.users().length,
+    );
+    this.first.set(this.criteria.offset);
+
+    this.loadPage();
+  }
+
   private deleteUser(user: UserResponse) {
     this.userService.deleteUser(user.id).subscribe({
       next: () => {
         this.showSuccess('modules.user-management.pages.user-list.delete-message');
-        this.loadPage();
+        this.loadPageAfterRemoval();
       },
       error: () => this.loadPage(),
     });

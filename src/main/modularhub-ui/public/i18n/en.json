@@ -95,6 +95,13 @@
       "account": {
         "self-deletion": "Cannot delete the current user"
       },
+      "project": {
+        "already-exists": {
+          "code": "The code {{value}} has already been used by an existing or deleted project",
+          "name": "A project named {{value}} already exists"
+        },
+        "not-found": "Project not found"
+      },
       "role": {
         "already-exists": "A role named {{name}} already exists ({{language}})",
         "in-use": "The role is assigned to at least one user: remove it from the users before deleting it",
@@ -126,6 +133,7 @@
       "label": {
         "add": "Add",
         "cancel": "Cancel",
+        "clear-filters": "Clear filters",
         "close": "Close",
         "confirm": "Confirm",
         "delete": "Delete",
@@ -193,9 +201,69 @@
       "name": "Name",
       "description": "Description",
       "scope": "Scope"
+    },
+    "project": {
+      "code": "Code",
+      "description": "Description",
+      "name": "Name"
     }
   },
   "modules": {
+    "taskflow": {
+      "description": "TaskFlow",
+      "pages": {
+        "project-card": {
+          "no-description": "No description"
+        },
+        "project-delete": {
+          "code-warning": "Deletion cannot be undone and the code {{code}} can no longer be used for a new project.",
+          "confirmation-label": "To confirm, type the project name:",
+          "delete": "Delete project",
+          "title": "Delete project"
+        },
+        "project-form": {
+          "code-immutable": "The code cannot be changed after creation",
+          "create": "Create project",
+          "creation-title": "New project",
+          "editing-title": "Edit project",
+          "errors": {
+            "code": {
+              "characters": "Only letters, digits and _",
+              "min-length": "At least 2 characters",
+              "start": "Must start with a letter"
+            },
+            "required": "Required field"
+          },
+          "placeholders": {
+            "code": "E.g. SP",
+            "description": "A short description of the project",
+            "name": "E.g. Personal website"
+          },
+          "required-fields": "Required fields",
+          "subtitle": "Name, code and description",
+          "task-keys": "Tasks will be"
+        },
+        "project-list": {
+          "creation-message": "Project created successfully",
+          "delete-message": "Project deleted successfully",
+          "edit-message": "Project updated successfully",
+          "empty": {
+            "filtered": {
+              "message": "No project matches the search.",
+              "title": "No projects found"
+            },
+            "no-projects": {
+              "create": "Create the first project to organise the team tasks.",
+              "read-only": "Projects will appear here once they are created.",
+              "title": "No projects yet"
+            }
+          },
+          "filter-placeholder": "Search projects",
+          "new-project": "New project",
+          "title": "Projects"
+        }
+      }
+    },
     "user-management": {
       "description": "User Management",
       "pages": {
@@ -213,10 +281,6 @@
           }
         },
         "user-form": {
-          "confirmation-cancel-dialog": {
-            "message": "All changes will be lost. Continue?",
-            "title": "Confirm discard changes"
-          },
           "create": "Create user",
           "creation-title": "New user",
           "edit-title": "Edit user",
@@ -265,7 +329,6 @@
           "delete-message": "User deleted successfully",
           "edit-message": "User has been updated successfully",
           "empty": {
-            "clear-filters": "Clear filters",
             "filtered": "No user matches your search.",
             "no-users": "Get started by creating the first user.",
             "title": "No users found"
@@ -298,6 +361,10 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Role and permission management",
+    "PROJECT_READ": "Project viewing",
+    "PROJECT_CREATE": "Project creation",
+    "PROJECT_UPDATE": "Project editing",
+    "PROJECT_DELETE": "Project deletion",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
     "USER_UPDATE": "Edit users",
@@ -306,10 +373,15 @@
     "USER_PASSWORD_RESET": "Reset passwords",
     "providers": {
       "CORE": "Platform",
+      "TASKFLOW": "TaskFlow",
       "USER_MANAGEMENT": "User management"
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Create roles and choose their permissions",
+      "PROJECT_READ": "Views the list of projects",
+      "PROJECT_CREATE": "Creates new projects (includes viewing)",
+      "PROJECT_UPDATE": "Edits the name and description of projects (includes viewing)",
+      "PROJECT_DELETE": "Deletes projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",
       "USER_UPDATE": "Edit the data of existing users (includes viewing)",
@@ -319,6 +391,7 @@
     },
     "provider-descriptions": {
       "CORE": "Platform roles and permissions",
+      "TASKFLOW": "Projects and their management",
       "USER_MANAGEMENT": "Platform users and their roles"
     }
   }

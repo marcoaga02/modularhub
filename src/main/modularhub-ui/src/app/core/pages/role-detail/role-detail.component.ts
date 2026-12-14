@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { map } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
@@ -74,7 +75,11 @@ export class RoleDetailComponent {
     translations: this.createTranslationsGroup(),
     permissions: [[] as string[]],
   });
-  private initialValue = this.currentValue();
+  private readonly initialValue = signal(this.currentValue());
+  private readonly formValue = toSignal(
+    this.roleForm.valueChanges.pipe(map(() => this.currentValue())),
+    { initialValue: this.initialValue() },
+  );
   private readonly selectedNamespace = toSignal(this.roleForm.controls.namespace.valueChanges, {
     initialValue: this.roleForm.controls.namespace.value,
   });
@@ -103,16 +108,14 @@ export class RoleDetailComponent {
     summarizeSelection(this.visibleGroups(), this.selectedPermissions()),
   );
 
-  constructor() {
-    effect(() => this.fillForm(this.role()));
-  }
-
   /**
    * Whether the form differs from the role it was filled with. The order of the permissions does
    * not count.
    */
-  hasChanges(): boolean {
-    return this.currentValue() !== this.initialValue;
+  readonly hasChanges = computed(() => this.formValue() !== this.initialValue());
+
+  constructor() {
+    effect(() => this.fillForm(this.role()));
   }
 
   protected isScopeMissing(): boolean {
@@ -123,7 +126,6 @@ export class RoleDetailComponent {
   protected onScopeChange() {
     const control = this.roleForm.controls.permissions;
     control.setValue([]);
-    control.markAsDirty();
   }
 
   protected isTextMissing(language: string, field: 'name' | 'description'): boolean {
@@ -134,7 +136,6 @@ export class RoleDetailComponent {
   protected onToggleGroupClick(group: PermissionGroup) {
     const control = this.roleForm.controls.permissions;
     control.setValue(toggleGroup(control.value, group));
-    control.markAsDirty();
   }
 
   protected onCancelClick() {
@@ -193,7 +194,7 @@ export class RoleDetailComponent {
         this.roleForm.controls.namespace.disable();
       }
     }
-    this.initialValue = this.currentValue();
+    this.initialValue.set(this.currentValue());
   }
 
   private currentValue(): string {

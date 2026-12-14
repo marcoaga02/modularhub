@@ -13,4 +13,8 @@ export const PLUGIN_REGISTRY: Record<string, Route['loadComponent']> = {
     import('app/modules/user-management/pages/user-list/user-list.component').then(
       (m) => m.UserListComponent,
     ),
+  taskflow: () =>
+    import('app/modules/taskflow/pages/project-list/project-list.component').then(
+      (m) => m.ProjectListComponent,
+    ),
 };

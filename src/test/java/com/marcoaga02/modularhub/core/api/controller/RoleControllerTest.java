@@ -188,6 +188,24 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreMissing() throws Exception {
+            perform(json(post(ROLES), createRequest().translations(null)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("translations"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreEmpty() throws Exception {
+            perform(json(post(ROLES), createRequest(new RoleTranslationDTO[0])))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("translations"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
         void createRole_shouldReturnBadRequestWithInvalidFields_whenALanguageIsNull() throws Exception {
             perform(json(post(ROLES), createRequest(translation(null, ROLE_NAME))))
                     .andExpect(status().isBadRequest())
@@ -295,6 +313,35 @@ class RoleControllerTest extends BaseControllerTest {
             perform(put(ROLE, ROLE_ID).contentType(MediaType.APPLICATION_JSON).content("{\"permissions\": []}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("translations"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void updateRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreEmpty() throws Exception {
+            perform(json(put(ROLE, ROLE_ID), updateRequest().translations(new ArrayList<>())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("translations"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void updateRole_shouldReturnBadRequestWithInvalidFields_whenPermissionsAreMissing() throws Exception {
+            perform(json(put(ROLE, ROLE_ID), updateRequest().permissions(null)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("permissions"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void updateRole_shouldReturnBadRequestWithInvalidFields_whenATranslatedNameIsBlank() throws Exception {
+            RoleUpdateRequestDTO request = updateRequest().translations(new ArrayList<>(List.of(translation(LanguageDTO.EN, " "))));
+
+            perform(json(put(ROLE, ROLE_ID), request))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("translations[0].name"));
 
             verifyNoInteractions(roleService);
         }

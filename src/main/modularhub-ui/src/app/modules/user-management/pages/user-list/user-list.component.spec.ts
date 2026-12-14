@@ -14,6 +14,7 @@ import { Account, Gender, Language } from 'app/core/api/generated';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -34,7 +35,6 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
 describe('UserListComponent', () => {
   const LIST = 'modules.user-management.pages.user-list';
   const NEW_USER = `${LIST}.new-user`;
-  const CLEAR_FILTERS = `${LIST}.empty.clear-filters`;
   const FILTER_DEBOUNCE_MS = 200;
   const PAGE_SIZE = 20;
 
@@ -251,7 +251,9 @@ describe('UserListComponent', () => {
       fixture.detectChanges();
       userService.getUsers.mockReturnValue(page([mario, luigi]));
 
-      button(CLEAR_FILTERS)!.onClick.emit(new MouseEvent('click'));
+      fixture.debugElement
+        .query(By.directive(EmptyStateComponent))
+        .componentInstance.clearFilters.emit();
       fixture.detectChanges();
 
       expect(lastCriteria().filter.text).toBe('');
@@ -490,6 +492,22 @@ describe('UserListComponent', () => {
 
       expect(messages).toEqual([]);
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
+    });
+
+    it('should go back to the previous page when the last user of a page is deleted', async () => {
+      userService.getUsers.mockReturnValue(page([mario, luigi], 41));
+      await setUp();
+      userService.getUsers.mockReturnValue(page([luigi], 41));
+      await goToPage(40);
+      await select(luigi);
+      detail()!.remove.emit(luigi);
+      userService.getUsers.mockReturnValue(page([mario, luigi], 40));
+
+      confirmDialog.confirm.mock.lastCall![2]();
+      await fixture.whenStable();
+
+      expect(lastCriteria().offset).toBe(20);
+      expect(table().first).toBe(20);
     });
   });
 });

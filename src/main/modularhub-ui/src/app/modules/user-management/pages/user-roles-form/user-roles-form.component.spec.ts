@@ -8,7 +8,6 @@ import { of, throwError } from 'rxjs';
 import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserRolesFormComponent } from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
@@ -47,7 +46,6 @@ describe('UserRolesFormComponent', () => {
     getAssignableRoles: ReturnType<typeof vi.fn>;
     updateUserRoles: ReturnType<typeof vi.fn>;
   };
-  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     ref = new DynamicDialogRef();
@@ -57,14 +55,12 @@ describe('UserRolesFormComponent', () => {
       getAssignableRoles: vi.fn().mockReturnValue(of([operator, auditor])),
       updateUserRoles: vi.fn().mockReturnValue(of(user)),
     };
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
   });
 
   function createComponent() {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: DynamicDialogConfig, useValue: { data: { user } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: UserService, useValue: userService },
@@ -157,23 +153,13 @@ describe('UserRolesFormComponent', () => {
   });
 
   describe('cancel', () => {
-    it('should close without asking when nothing changed', async () => {
-      await setUp();
-
-      await click(CANCEL);
-
-      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
-      expect(closedWith).toEqual([undefined]);
-    });
-
-    it('should close only after confirmation when the roles changed', async () => {
+    it('should close without saving even when the roles changed', async () => {
       await setUp();
       await selectRoles([]);
 
       await click(CANCEL);
 
-      expect(closedWith).toEqual([]);
-      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
+      expect(userService.updateUserRoles).not.toHaveBeenCalled();
       expect(closedWith).toEqual([undefined]);
     });
   });
