@@ -72,6 +72,35 @@
           "RoleSummary": "RoleSummary",
           "RoleTranslation": "RoleTranslation"
         }
+      },
+      "taskflow": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../openapi/taskflow.yaml",
+        "output": "src/app/modules/taskflow/api/generated",
+        "globalProperty": {
+          "supportingFiles": "",
+          "models": "",
+          "apis": ""
+        },
+        "additionalProperties": {
+          "ngVersion": "21.2.0",
+          "fileNaming": "kebab-case",
+          "providedIn": "root",
+          "stringEnums": true,
+          "supportsES6": true,
+          "serviceSuffix": "ApiService",
+          "serviceFileSuffix": ".api.service"
+        },
+        "typeMappings": {
+          "UUID": "UUID"
+        },
+        "importMappings": {
+          "UUID": "app/core/api/models/uuid",
+          "ApiError": "app/core/api/generated"
+        },
+        "schemaMappings": {
+          "Error": "ApiError"
+        }
       }
     }
   }

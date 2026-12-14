@@ -204,7 +204,12 @@
   },
   "modules": {
     "taskflow": {
-      "description": "TaskFlow"
+      "description": "TaskFlow",
+      "pages": {
+        "project-list": {
+          "title": "Progetti"
+        }
+      }
     },
     "user-management": {
       "description": "Gestione Utenti",
