@@ -16,6 +16,7 @@ import { debounceTime, retry, Subject } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
@@ -53,6 +54,7 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
     TemplateItemDirective,
     RoleNamePipe,
     UserDetailComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './user-list.component.html',
   host: { class: 'flex h-full flex-col gap-6' },

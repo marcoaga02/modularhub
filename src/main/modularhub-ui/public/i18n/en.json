@@ -133,6 +133,7 @@
       "label": {
         "add": "Add",
         "cancel": "Cancel",
+        "clear-filters": "Clear filters",
         "close": "Close",
         "confirm": "Confirm",
         "delete": "Delete",
@@ -238,7 +239,6 @@
         "project-list": {
           "creation-message": "Project created successfully",
           "empty": {
-            "clear-filters": "Clear filters",
             "filtered": {
               "message": "No project matches the search.",
               "title": "No projects found"
@@ -320,7 +320,6 @@
           "delete-message": "User deleted successfully",
           "edit-message": "User has been updated successfully",
           "empty": {
-            "clear-filters": "Clear filters",
             "filtered": "No user matches your search.",
             "no-users": "Get started by creating the first user.",
             "title": "No users found"

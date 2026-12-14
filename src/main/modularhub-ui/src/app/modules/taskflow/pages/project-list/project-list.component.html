@@ -28,47 +28,31 @@
 </div>
 
 @if (isEmpty()) {
-  <div class="flex flex-col items-center gap-3 rounded-xl border bg-content px-6 py-12 text-center">
-    <i class="pi pi-objects-column text-3xl text-muted"></i>
-    @if (criteria.filter.text) {
-      <div class="flex flex-col gap-1">
-        <h2 class="font-semibold">
-          {{ 'modules.taskflow.pages.project-list.empty.filtered.title' | translate }}
-        </h2>
-        <p class="text-sm text-muted">
-          {{ 'modules.taskflow.pages.project-list.empty.filtered.message' | translate }}
-        </p>
-      </div>
+  <app-empty-state
+    icon="pi pi-objects-column"
+    [heading]="
+      criteria.filter.text
+        ? 'modules.taskflow.pages.project-list.empty.filtered.title'
+        : 'modules.taskflow.pages.project-list.empty.no-projects.title'
+    "
+    [message]="
+      criteria.filter.text
+        ? 'modules.taskflow.pages.project-list.empty.filtered.message'
+        : canCreate()
+          ? 'modules.taskflow.pages.project-list.empty.no-projects.create'
+          : 'modules.taskflow.pages.project-list.empty.no-projects.read-only'
+    "
+    [filtered]="!!criteria.filter.text"
+    (clearFilters)="onClearFiltersClick()"
+  >
+    @if (canCreate()) {
       <p-button
-        icon="pi pi-filter-slash"
-        severity="secondary"
-        [outlined]="true"
-        [label]="'modules.taskflow.pages.project-list.empty.clear-filters' | translate"
-        (onClick)="onClearFiltersClick()"
+        icon="pi pi-plus"
+        [label]="'modules.taskflow.pages.project-list.new-project' | translate"
+        (onClick)="onAddClick()"
       />
-    } @else {
-      <div class="flex flex-col gap-1">
-        <h2 class="font-semibold">
-          {{ 'modules.taskflow.pages.project-list.empty.no-projects.title' | translate }}
-        </h2>
-        <p class="text-sm text-muted">
-          {{
-            (canCreate()
-              ? 'modules.taskflow.pages.project-list.empty.no-projects.create'
-              : 'modules.taskflow.pages.project-list.empty.no-projects.read-only'
-            ) | translate
-          }}
-        </p>
-      </div>
-      @if (canCreate()) {
-        <p-button
-          icon="pi pi-plus"
-          [label]="'modules.taskflow.pages.project-list.new-project' | translate"
-          (onClick)="onAddClick()"
-        />
-      }
     }
-  </div>
+  </app-empty-state>
 } @else if (loading() && !projects().length) {
   <div class="flex justify-center py-12">
     <p-progress-spinner />

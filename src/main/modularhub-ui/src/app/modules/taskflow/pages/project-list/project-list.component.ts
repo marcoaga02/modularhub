@@ -14,6 +14,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { debounceTime, retry, Subject } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { AccountService } from 'app/core/api/services/account.service';
+import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ProjectResponse } from 'app/modules/taskflow/api/generated';
@@ -36,6 +37,7 @@ import { TaskFlowPermissions } from 'app/modules/taskflow/utils/constants/permis
     Paginator,
     ProgressSpinner,
     ProjectCardComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './project-list.component.html',
   host: { class: 'flex h-full flex-col gap-6' },

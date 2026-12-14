@@ -133,6 +133,7 @@
       "label": {
         "add": "Aggiungi",
         "cancel": "Annulla",
+        "clear-filters": "Azzera filtri",
         "close": "Chiudi",
         "confirm": "Conferma",
         "delete": "Elimina",
@@ -238,7 +239,6 @@
         "project-list": {
           "creation-message": "Progetto creato con successo",
           "empty": {
-            "clear-filters": "Azzera filtri",
             "filtered": {
               "message": "Nessun progetto corrisponde alla ricerca.",
               "title": "Nessun progetto trovato"
@@ -320,7 +320,6 @@
           "delete-message": "Utente eliminato con successo",
           "edit-message": "L'utente è stato modificato con successo",
           "empty": {
-            "clear-filters": "Azzera filtri",
             "filtered": "Nessun utente corrisponde alla ricerca.",
             "no-users": "Inizia creando il primo utente.",
             "title": "Nessun utente trovato"

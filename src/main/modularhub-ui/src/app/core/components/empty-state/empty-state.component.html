@@ -1,0 +1,16 @@
+<i class="text-3xl text-muted" [class]="icon()"></i>
+<div class="flex flex-col gap-1">
+  <h2 class="font-semibold">{{ heading() | translate }}</h2>
+  <p class="text-sm text-muted">{{ message() | translate }}</p>
+</div>
+@if (filtered()) {
+  <p-button
+    icon="pi pi-filter-slash"
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.clear-filters' | translate"
+    (onClick)="clearFilters.emit()"
+  />
+} @else {
+  <ng-content />
+}

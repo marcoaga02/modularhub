@@ -13,6 +13,7 @@ import { Mock } from 'vitest';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ProjectResponse } from 'app/modules/taskflow/api/generated';
 import { ProjectCriteria } from 'app/modules/taskflow/api/project-criteria';
@@ -24,7 +25,6 @@ import { TaskFlowPermissions } from 'app/modules/taskflow/utils/constants/permis
 
 describe('ProjectListComponent', () => {
   const NEW_PROJECT = 'modules.taskflow.pages.project-list.new-project';
-  const CLEAR_FILTERS = 'modules.taskflow.pages.project-list.empty.clear-filters';
   const FILTER_DEBOUNCE_MS = 200;
   const PAGE_SIZE = 12;
 
@@ -190,7 +190,9 @@ describe('ProjectListComponent', () => {
       fixture.detectChanges();
       projectService.getProjects.mockReturnValue(page([modularHub, homelab]));
 
-      button(CLEAR_FILTERS)!.onClick.emit(new MouseEvent('click'));
+      fixture.debugElement
+        .query(By.directive(EmptyStateComponent))
+        .componentInstance.clearFilters.emit();
       fixture.detectChanges();
 
       expect(lastCriteria().filter.text).toBe('');
