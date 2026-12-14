@@ -154,7 +154,7 @@ class ProjectControllerTest extends BaseControllerTest {
 
         @Test
         void createProject_shouldReturnBadRequestWithInvalidFields_whenTextsAreTooLong() throws Exception {
-            performWithPermissions(json(post(PROJECTS), createRequest().name("N".repeat(101)).description("D".repeat(1001))),
+            performWithPermissions(json(post(PROJECTS), createRequest().name("N".repeat(101)).description("D".repeat(501))),
                     TaskFlowPermissions.PROJECT_CREATE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder("name", "description")));
@@ -164,7 +164,7 @@ class ProjectControllerTest extends BaseControllerTest {
 
         @Test
         void createProject_shouldAcceptTextsAtTheMaximumLength() throws Exception {
-            ProjectCreateRequestDTO request = createRequest().name("N".repeat(100)).description("D".repeat(1000));
+            ProjectCreateRequestDTO request = createRequest().name("N".repeat(100)).description("D".repeat(500));
             when(projectService.createProject(request)).thenReturn(project());
 
             performWithPermissions(json(post(PROJECTS), request), TaskFlowPermissions.PROJECT_CREATE)
@@ -212,7 +212,7 @@ class ProjectControllerTest extends BaseControllerTest {
 
         @Test
         void updateProject_shouldReturnBadRequestWithInvalidFields_whenTextsAreTooLong() throws Exception {
-            performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest().name("N".repeat(101)).description("D".repeat(1001))),
+            performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest().name("N".repeat(101)).description("D".repeat(501))),
                     TaskFlowPermissions.PROJECT_UPDATE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder("name", "description")));
@@ -222,7 +222,7 @@ class ProjectControllerTest extends BaseControllerTest {
 
         @Test
         void updateProject_shouldAcceptTextsAtTheMaximumLength() throws Exception {
-            ProjectUpdateRequestDTO request = updateRequest().name("N".repeat(100)).description("D".repeat(1000));
+            ProjectUpdateRequestDTO request = updateRequest().name("N".repeat(100)).description("D".repeat(500));
             when(projectService.updateProject(PROJECT_ID, request)).thenReturn(project());
 
             performWithPermissions(json(put(PROJECT, PROJECT_ID), request), TaskFlowPermissions.PROJECT_UPDATE)

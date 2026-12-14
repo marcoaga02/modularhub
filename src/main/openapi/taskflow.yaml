@@ -157,7 +157,7 @@ components:
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         description:
           type: string
-          maxLength: 1000
+          maxLength: 500
         code:
           type: string
           pattern: '^[A-Z][A-Z0-9_]{1,9}$'
@@ -174,7 +174,7 @@ components:
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         description:
           type: string
-          maxLength: 1000
+          maxLength: 500
     ProjectResponse:
       type: object
       required:
