@@ -1,0 +1,55 @@
+package com.marcoaga02.modularhub.modules.taskflow.api.controller;
+
+import com.marcoaga02.modularhub.core.util.PageResponseEntity;
+import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectCriteriaDTO;
+import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectResponseDTO;
+import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskflow.api.openapi.ProjectApi;
+import com.marcoaga02.modularhub.modules.taskflow.domain.service.ProjectService;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+public class ProjectController implements ProjectApi {
+
+    private final ProjectService projectService;
+
+    public ProjectController(ProjectService projectService) {
+        this.projectService = projectService;
+    }
+
+    @Override
+    @PreAuthorize("@projectPermissions.canReadProjects()")
+    public ResponseEntity<List<ProjectResponseDTO>> getAllProjects(String text, Pageable pageable) {
+        return PageResponseEntity.fromPage(projectService.getAllProjects(new ProjectCriteriaDTO(text), pageable));
+    }
+
+    @Override
+    @PreAuthorize("@projectPermissions.canCreateProjects()")
+    public ResponseEntity<ProjectResponseDTO> createProject(ProjectCreateRequestDTO project) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(projectService.createProject(project));
+    }
+
+    @Override
+    @PreAuthorize("@projectPermissions.canUpdateProjects()")
+    public ResponseEntity<ProjectResponseDTO> updateProject(String uuid, ProjectUpdateRequestDTO project) {
+        return ResponseEntity.ok(projectService.updateProject(uuid, project));
+    }
+
+    @Override
+    @PreAuthorize("@projectPermissions.canDeleteProjects()")
+    public ResponseEntity<Void> deleteProjectByUuid(String uuid) {
+        projectService.deleteProject(uuid);
+
+        return ResponseEntity.noContent().build();
+    }
+
+}

@@ -11,6 +11,7 @@ import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
+import com.marcoaga02.modularhub.modules.taskflow.util.constant.TaskFlowPermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -107,12 +108,13 @@ class RoleApiIT extends BaseApiIT {
             mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[*].code", contains(SecurityConstants.ADMIN_ROLE_CODE,
-                            CorePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE, null, null)))
+                            CorePermissions.NAMESPACE, TaskFlowPermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
+                            null, null)))
                     .andExpect(jsonPath(ENGLISH_NAMES, contains(SecurityConstants.ADMIN_ROLE_TEXTS.get(Language.EN).name(),
-                            "Role manager", "User manager", "zeta", "Alpha")))
-                    .andExpect(jsonPath("$[*].system", contains(true, true, true, false, false)))
+                            "Role manager", "TaskFlow manager", "User manager", "zeta", "Alpha")))
+                    .andExpect(jsonPath("$[*].system", contains(true, true, true, true, false, false)))
                     .andExpect(jsonPath("$[*].namespace", contains(CorePermissions.NAMESPACE, CorePermissions.NAMESPACE,
-                            UserManagementPermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
+                            TaskFlowPermissions.NAMESPACE, UserManagementPermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
                             UserManagementPermissions.NAMESPACE)));
         }
 
@@ -124,7 +126,7 @@ class RoleApiIT extends BaseApiIT {
 
             mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].userCount", contains(0, 0, 0, 1)));
+                    .andExpect(jsonPath("$[*].userCount", contains(0, 0, 0, 0, 1)));
         }
 
         @Test
@@ -132,9 +134,14 @@ class RoleApiIT extends BaseApiIT {
             mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].permissions", hasItems(CorePermissions.ROLE_MANAGEMENT,
-                            UserManagementPermissions.USER_READ)))
+                            TaskFlowPermissions.PROJECT_READ, UserManagementPermissions.USER_READ)))
                     .andExpect(jsonPath("$[1].permissions", contains(CorePermissions.ROLE_MANAGEMENT)))
                     .andExpect(jsonPath("$[2].permissions", contains(
+                            TaskFlowPermissions.PROJECT_READ,
+                            TaskFlowPermissions.PROJECT_CREATE,
+                            TaskFlowPermissions.PROJECT_UPDATE,
+                            TaskFlowPermissions.PROJECT_DELETE)))
+                    .andExpect(jsonPath("$[3].permissions", contains(
                             UserManagementPermissions.USER_READ,
                             UserManagementPermissions.USER_CREATE,
                             UserManagementPermissions.USER_UPDATE,

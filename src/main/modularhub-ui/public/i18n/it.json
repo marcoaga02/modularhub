@@ -95,6 +95,13 @@
       "account": {
         "self-deletion": "Impossibile eliminare l'utente corrente"
       },
+      "project": {
+        "already-exists": {
+          "code": "Il codice {{value}} è già stato usato da un progetto esistente o eliminato",
+          "name": "Esiste già un progetto con nome {{value}}"
+        },
+        "not-found": "Progetto non trovato"
+      },
       "role": {
         "already-exists": "Esiste già un ruolo con nome {{name}} ({{language}})",
         "in-use": "Il ruolo è assegnato ad almeno un utente: rimuovilo dagli utenti prima di eliminarlo",
@@ -196,6 +203,9 @@
     }
   },
   "modules": {
+    "taskflow": {
+      "description": "TaskFlow"
+    },
     "user-management": {
       "description": "Gestione Utenti",
       "pages": {
@@ -298,6 +308,10 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Gestione ruoli e permessi",
+    "PROJECT_READ": "Consultazione progetti",
+    "PROJECT_CREATE": "Creazione progetti",
+    "PROJECT_UPDATE": "Modifica progetti",
+    "PROJECT_DELETE": "Eliminazione progetti",
     "USER_READ": "Consultazione utenti",
     "USER_CREATE": "Creazione utenti",
     "USER_UPDATE": "Modifica utenti",
@@ -306,10 +320,15 @@
     "USER_PASSWORD_RESET": "Reimpostazione password",
     "providers": {
       "CORE": "Piattaforma",
+      "TASKFLOW": "TaskFlow",
       "USER_MANAGEMENT": "Gestione utenti"
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Crea ruoli e sceglie i loro permessi",
+      "PROJECT_READ": "Consulta l'elenco dei progetti",
+      "PROJECT_CREATE": "Crea nuovi progetti (include la consultazione)",
+      "PROJECT_UPDATE": "Modifica nome e descrizione dei progetti (include la consultazione)",
+      "PROJECT_DELETE": "Elimina i progetti (include la consultazione)",
       "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
       "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
       "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",
@@ -319,6 +338,7 @@
     },
     "provider-descriptions": {
       "CORE": "Ruoli e permessi della piattaforma",
+      "TASKFLOW": "Progetti e loro gestione",
       "USER_MANAGEMENT": "Utenti della piattaforma e loro ruoli"
     }
   }

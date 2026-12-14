@@ -95,6 +95,13 @@
       "account": {
         "self-deletion": "Cannot delete the current user"
       },
+      "project": {
+        "already-exists": {
+          "code": "The code {{value}} has already been used by an existing or deleted project",
+          "name": "A project named {{value}} already exists"
+        },
+        "not-found": "Project not found"
+      },
       "role": {
         "already-exists": "A role named {{name}} already exists ({{language}})",
         "in-use": "The role is assigned to at least one user: remove it from the users before deleting it",
@@ -196,6 +203,9 @@
     }
   },
   "modules": {
+    "taskflow": {
+      "description": "TaskFlow"
+    },
     "user-management": {
       "description": "User Management",
       "pages": {
@@ -298,6 +308,10 @@
   },
   "permissions": {
     "ROLE_MANAGEMENT": "Role and permission management",
+    "PROJECT_READ": "Project viewing",
+    "PROJECT_CREATE": "Project creation",
+    "PROJECT_UPDATE": "Project editing",
+    "PROJECT_DELETE": "Project deletion",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
     "USER_UPDATE": "Edit users",
@@ -306,10 +320,15 @@
     "USER_PASSWORD_RESET": "Reset passwords",
     "providers": {
       "CORE": "Platform",
+      "TASKFLOW": "TaskFlow",
       "USER_MANAGEMENT": "User management"
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Create roles and choose their permissions",
+      "PROJECT_READ": "Views the list of projects",
+      "PROJECT_CREATE": "Creates new projects (includes viewing)",
+      "PROJECT_UPDATE": "Edits the name and description of projects (includes viewing)",
+      "PROJECT_DELETE": "Deletes projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",
       "USER_UPDATE": "Edit the data of existing users (includes viewing)",
@@ -319,6 +338,7 @@
     },
     "provider-descriptions": {
       "CORE": "Platform roles and permissions",
+      "TASKFLOW": "Projects and their management",
       "USER_MANAGEMENT": "Platform users and their roles"
     }
   }

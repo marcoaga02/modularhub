@@ -328,6 +328,21 @@
                             </schemaMappings>
                         </configuration>
                     </execution>
+                    <execution>
+                        <id>openapi-taskflow</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>${openapi.dir}/taskflow.yaml</inputSpec>
+                            <output>${project.build.directory}/generated-sources/openapi/taskflow</output>
+                            <apiPackage>com.marcoaga02.modularhub.modules.taskflow.api.openapi</apiPackage>
+                            <modelPackage>com.marcoaga02.modularhub.modules.taskflow.api.dto</modelPackage>
+                            <schemaMappings>
+                                <schemaMapping>Error=com.marcoaga02.modularhub.core.api.dto.ErrorDTO</schemaMapping>
+                            </schemaMappings>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
             <plugin>
