@@ -18,16 +18,25 @@ export class ProjectCardComponent {
 
   readonly project = input.required<ProjectResponse>();
   readonly edit = output<ProjectResponse>();
+  readonly remove = output<ProjectResponse>();
 
-  protected readonly menuItems = computed<MenuItem[]>(() =>
-    this.accountService.hasPermission(TaskFlowPermissions.PROJECT_UPDATE)
-      ? [
-          {
-            label: 'general.button.label.edit',
-            icon: 'pi pi-pencil',
-            command: () => this.edit.emit(this.project()),
-          },
-        ]
-      : [],
-  );
+  protected readonly menuItems = computed<MenuItem[]>(() => {
+    const items: MenuItem[] = [];
+    if (this.accountService.hasPermission(TaskFlowPermissions.PROJECT_UPDATE)) {
+      items.push({
+        label: 'general.button.label.edit',
+        icon: 'pi pi-pencil',
+        command: () => this.edit.emit(this.project()),
+      });
+    }
+    if (this.accountService.hasPermission(TaskFlowPermissions.PROJECT_DELETE)) {
+      items.push({
+        label: 'general.button.label.delete',
+        icon: 'pi pi-trash',
+        danger: true,
+        command: () => this.remove.emit(this.project()),
+      });
+    }
+    return items;
+  });
 }

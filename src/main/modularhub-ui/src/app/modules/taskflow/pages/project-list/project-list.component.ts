@@ -17,10 +17,15 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { ProjectResponse } from 'app/modules/taskflow/api/generated';
 import { ProjectCriteria } from 'app/modules/taskflow/api/project-criteria';
 import { ProjectService } from 'app/modules/taskflow/api/services/project.service';
 import { ProjectCardComponent } from 'app/modules/taskflow/pages/project-card/project-card.component';
+import {
+  ProjectDeleteComponent,
+  ProjectDeleteConfig,
+} from 'app/modules/taskflow/pages/project-delete/project-delete.component';
 import {
   ProjectFormComponent,
   ProjectFormConfig,
@@ -92,6 +97,21 @@ export class ProjectListComponent {
     this.openForm({ project }, 'edit-message', () => this.loadPage());
   }
 
+  protected onRemove(project: ProjectResponse) {
+    this.dialogService
+      .open<ProjectDeleteComponent, ProjectDeleteConfig>(ProjectDeleteComponent, {
+        ...FORM_DIALOG_CONFIG,
+        width: '32rem',
+        data: { project },
+      })
+      ?.onClose.subscribe((deleted: ProjectResponse | undefined) => {
+        if (deleted) {
+          this.showSuccess('delete-message');
+          this.loadPageAfterRemoval();
+        }
+      });
+  }
+
   private openForm(data: ProjectFormConfig, messageKey: string, reload: () => void) {
     this.dialogService
       .open<ProjectFormComponent, ProjectFormConfig>(ProjectFormComponent, {
@@ -100,18 +120,18 @@ export class ProjectListComponent {
         data,
       })
       ?.onClose.subscribe((saved: ProjectResponse | undefined) => {
-        if (!saved) {
-          return;
+        if (saved) {
+          this.showSuccess(messageKey);
+          reload();
         }
-
-        this.messageService.add({
-          severity: 'success',
-          detail: this.translateService.instant(
-            `modules.taskflow.pages.project-list.${messageKey}`,
-          ),
-        });
-        reload();
       });
+  }
+
+  private showSuccess(messageKey: string) {
+    this.messageService.add({
+      severity: 'success',
+      detail: this.translateService.instant(`modules.taskflow.pages.project-list.${messageKey}`),
+    });
   }
 
   private loadPage() {
@@ -133,6 +153,17 @@ export class ProjectListComponent {
   private loadFirstPage() {
     this.criteria.offset = 0;
     this.first.set(0);
+
+    this.loadPage();
+  }
+
+  private loadPageAfterRemoval() {
+    this.criteria.offset = offsetAfterRemoval(
+      this.criteria.offset,
+      this.criteria.limit,
+      this.projects().length,
+    );
+    this.first.set(this.criteria.offset);
 
     this.loadPage();
   }

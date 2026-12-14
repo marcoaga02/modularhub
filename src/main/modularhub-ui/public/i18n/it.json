@@ -215,6 +215,12 @@
         "project-card": {
           "no-description": "Nessuna descrizione"
         },
+        "project-delete": {
+          "code-warning": "L'eliminazione non si può annullare e il codice {{code}} non potrà più essere usato per un nuovo progetto.",
+          "confirmation-label": "Per confermare, scrivi il nome del progetto:",
+          "delete": "Elimina progetto",
+          "title": "Elimina progetto"
+        },
         "project-form": {
           "code-immutable": "Il codice non si potrà cambiare dopo la creazione",
           "create": "Crea progetto",
@@ -239,6 +245,7 @@
         },
         "project-list": {
           "creation-message": "Progetto creato con successo",
+          "delete-message": "Progetto eliminato con successo",
           "edit-message": "Progetto modificato con successo",
           "empty": {
             "filtered": {

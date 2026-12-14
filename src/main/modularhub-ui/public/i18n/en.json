@@ -215,6 +215,12 @@
         "project-card": {
           "no-description": "No description"
         },
+        "project-delete": {
+          "code-warning": "Deletion cannot be undone and the code {{code}} can no longer be used for a new project.",
+          "confirmation-label": "To confirm, type the project name:",
+          "delete": "Delete project",
+          "title": "Delete project"
+        },
         "project-form": {
           "code-immutable": "The code cannot be changed after creation",
           "create": "Create project",
@@ -239,6 +245,7 @@
         },
         "project-list": {
           "creation-message": "Project created successfully",
+          "delete-message": "Project deleted successfully",
           "edit-message": "Project updated successfully",
           "empty": {
             "filtered": {

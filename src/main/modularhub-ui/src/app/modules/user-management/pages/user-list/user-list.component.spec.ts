@@ -493,5 +493,21 @@ describe('UserListComponent', () => {
       expect(messages).toEqual([]);
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
     });
+
+    it('should go back to the previous page when the last user of a page is deleted', async () => {
+      userService.getUsers.mockReturnValue(page([mario, luigi], 41));
+      await setUp();
+      userService.getUsers.mockReturnValue(page([luigi], 41));
+      await goToPage(40);
+      await select(luigi);
+      detail()!.remove.emit(luigi);
+      userService.getUsers.mockReturnValue(page([mario, luigi], 40));
+
+      confirmDialog.confirm.mock.lastCall![2]();
+      await fixture.whenStable();
+
+      expect(lastCriteria().offset).toBe(20);
+      expect(table().first).toBe(20);
+    });
   });
 });

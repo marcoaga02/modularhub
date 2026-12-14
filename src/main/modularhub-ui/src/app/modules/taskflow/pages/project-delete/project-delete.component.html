@@ -1,0 +1,52 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  <i class="pi pi-trash text-xl text-danger"></i>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <h2 class="text-lg font-semibold">
+      {{ 'modules.taskflow.pages.project-delete.title' | translate }}
+    </h2>
+    <span class="truncate text-sm text-muted" [title]="project.name">{{ project.name }}</span>
+  </div>
+  <p-button
+    icon="pi pi-times"
+    severity="secondary"
+    [text]="true"
+    [rounded]="true"
+    [ariaLabel]="'general.button.label.close' | translate"
+    (onClick)="onCancelClick()"
+  />
+</header>
+
+<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
+  <p-message severity="warn" icon="pi pi-exclamation-triangle">
+    {{ 'modules.taskflow.pages.project-delete.code-warning' | translate: { code: project.code } }}
+  </p-message>
+  <div class="flex flex-col gap-1.5">
+    <label for="confirmation-name" class="text-sm">
+      {{ 'modules.taskflow.pages.project-delete.confirmation-label' | translate }}
+      <strong class="wrap-anywhere">{{ project.name }}</strong>
+    </label>
+    <input
+      id="confirmation-name"
+      pInputText
+      autocomplete="off"
+      [ngModel]="typedName()"
+      (ngModelChange)="typedName.set($event)"
+    />
+  </div>
+</div>
+
+<footer class="flex shrink-0 justify-end gap-3 border-t bg-content-hover px-6 py-3">
+  <p-button
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.cancel' | translate"
+    (onClick)="onCancelClick()"
+  />
+  <p-button
+    severity="danger"
+    [label]="'modules.taskflow.pages.project-delete.delete' | translate"
+    [disabled]="!confirmed()"
+    [loading]="deleting()"
+    (onClick)="onDeleteClick()"
+  />
+</footer>

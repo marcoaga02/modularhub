@@ -22,6 +22,10 @@ import { ProjectCriteria } from 'app/modules/taskflow/api/project-criteria';
 import { ProjectService } from 'app/modules/taskflow/api/services/project.service';
 import { ProjectCardComponent } from 'app/modules/taskflow/pages/project-card/project-card.component';
 import {
+  ProjectDeleteComponent,
+  ProjectDeleteConfig,
+} from 'app/modules/taskflow/pages/project-delete/project-delete.component';
+import {
   ProjectFormComponent,
   ProjectFormConfig,
 } from 'app/modules/taskflow/pages/project-form/project-form.component';
@@ -31,6 +35,7 @@ import { TaskFlowPermissions } from 'app/modules/taskflow/utils/constants/permis
 describe('ProjectListComponent', () => {
   const NEW_PROJECT = 'modules.taskflow.pages.project-list.new-project';
   const EDIT = 'general.button.label.edit';
+  const DELETE = 'general.button.label.delete';
   const FILTER_DEBOUNCE_MS = 200;
   const PAGE_SIZE = 12;
 
@@ -61,7 +66,7 @@ describe('ProjectListComponent', () => {
     open: Mock<
       (
         component: unknown,
-        config: { data: ProjectFormConfig },
+        config: { data: ProjectFormConfig | ProjectDeleteConfig },
       ) => { onClose: Observable<ProjectResponse | undefined> }
     >;
   };
@@ -300,6 +305,71 @@ describe('ProjectListComponent', () => {
       ]);
       expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().offset).toBe(24);
+    });
+  });
+
+  describe('delete', () => {
+    it('should not allow to delete without the delete permission', async () => {
+      granted = [TaskFlowPermissions.PROJECT_READ, TaskFlowPermissions.PROJECT_UPDATE];
+
+      await setUp();
+
+      expect(menuItem(DELETE)).toBeUndefined();
+    });
+
+    it('should open the delete dialog with the project of the card', async () => {
+      await setUp();
+
+      menuItem(DELETE)!.command!({});
+
+      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectDeleteComponent);
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({ project: modularHub });
+    });
+
+    it('should show a message and reload the current page when a project is deleted', async () => {
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
+      await setUp();
+      paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
+      await fixture.whenStable();
+      const loadsBefore = projectService.getProjects.mock.calls.length;
+      menuItem(DELETE)!.command!({});
+
+      formDialogClose.next(modularHub);
+      await fixture.whenStable();
+
+      expect(messages).toEqual([
+        { severity: 'success', detail: 'modules.taskflow.pages.project-list.delete-message' },
+      ]);
+      expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore + 1);
+      expect(lastCriteria().offset).toBe(24);
+    });
+
+    it('should do nothing when the delete dialog is closed without deleting', async () => {
+      await setUp();
+      const loadsBefore = projectService.getProjects.mock.calls.length;
+      menuItem(DELETE)!.command!({});
+
+      formDialogClose.next(undefined);
+      await fixture.whenStable();
+
+      expect(messages).toEqual([]);
+      expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore);
+    });
+
+    it('should go back to the previous page when the last project of a page is deleted', async () => {
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab], 25));
+      await setUp();
+      projectService.getProjects.mockReturnValue(page([modularHub], 25));
+      paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
+      await fixture.whenStable();
+      menuItem(DELETE)!.command!({});
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab], 24));
+
+      formDialogClose.next(modularHub);
+      await fixture.whenStable();
+
+      expect(lastCriteria().offset).toBe(12);
+      expect(paginator().first).toBe(12);
     });
   });
 });

@@ -21,6 +21,7 @@ import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
@@ -201,11 +202,22 @@ export class UserListComponent {
     this.loadPage();
   }
 
+  private loadPageAfterRemoval() {
+    this.criteria.offset = offsetAfterRemoval(
+      this.criteria.offset,
+      this.criteria.limit,
+      this.users().length,
+    );
+    this.first.set(this.criteria.offset);
+
+    this.loadPage();
+  }
+
   private deleteUser(user: UserResponse) {
     this.userService.deleteUser(user.id).subscribe({
       next: () => {
         this.showSuccess('modules.user-management.pages.user-list.delete-message');
-        this.loadPage();
+        this.loadPageAfterRemoval();
       },
       error: () => this.loadPage(),
     });

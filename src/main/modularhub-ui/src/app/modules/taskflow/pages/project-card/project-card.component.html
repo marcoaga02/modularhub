@@ -14,7 +14,7 @@
       />
       <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
         <ng-template #item let-item>
-          <span class="flex items-center gap-2 px-3 py-2">
+          <span class="flex items-center gap-2 px-3 py-2" [class.text-danger]="item.danger">
             <i [class]="item.icon"></i>
             {{ item.label | translate }}
           </span>
