@@ -238,6 +238,9 @@
                         <targetTests>
                             <param>com.marcoaga02.modularhub.*</param>
                         </targetTests>
+                        <excludedTestClasses>
+                            <param>com.marcoaga02.modularhub.**IT*</param>
+                        </excludedTestClasses>
                         <mutators>
                             <mutator>DEFAULTS</mutator>
                         </mutators>
