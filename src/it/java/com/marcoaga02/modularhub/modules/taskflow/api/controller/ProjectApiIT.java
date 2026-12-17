@@ -13,7 +13,9 @@ import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectCreateRequestDT
 import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskflow.api.exception.TaskFlowExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskflow.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskflow.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskflow.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskflow.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskflow.util.constant.TaskFlowPermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.AfterEach;
@@ -49,6 +51,9 @@ class ProjectApiIT extends BaseApiIT {
     private ProjectRepository projectRepository;
 
     @Autowired
+    private WorkflowStateRepository workflowStateRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -69,6 +74,7 @@ class ProjectApiIT extends BaseApiIT {
 
     @AfterEach
     void cleanUp() {
+        workflowStateRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
     }
@@ -174,6 +180,26 @@ class ProjectApiIT extends BaseApiIT {
                     .extracting(Project::getName, Project::getCreatedBy)
                     .containsExactly("Beta", MANAGER_IDENTITY_ID);
             assertThat(saved.getCreatedOn()).isNotNull();
+        }
+
+        @Test
+        void createProject_shouldCopyTheDefaultWorkflowInTheLanguageOfTheCreator() throws Exception {
+            User creator = userRepository.save(user("creator", Language.IT));
+
+            mockMvc.perform(post(PROJECTS)
+                            .with(jwtOf(creator.getIdentityId(), TaskFlowPermissions.PROJECT_CREATE))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(createRequest("Beta", "BETA"))))
+                    .andExpect(status().isCreated());
+
+            Project saved = projectRepository.findAll().stream()
+                    .filter(project -> project.getCode().equals("BETA"))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(workflowStateRepository.findAll())
+                    .filteredOn(state -> state.getProject().getId().equals(saved.getId()))
+                    .extracting(WorkflowState::getName)
+                    .containsExactlyInAnyOrder("Da fare", "In corso", "Completato");
         }
 
         @Test

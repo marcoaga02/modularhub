@@ -27,11 +27,14 @@ public class ProjectService {
 
     private final AccountService accountService;
 
+    private final WorkflowService workflowService;
+
     public ProjectService(ProjectRepository projectRepository, ProjectMapper projectMapper,
-                          AccountService accountService) {
+                          AccountService accountService, WorkflowService workflowService) {
         this.projectRepository = projectRepository;
         this.projectMapper = projectMapper;
         this.accountService = accountService;
+        this.workflowService = workflowService;
     }
 
     @Transactional(readOnly = true)
@@ -54,8 +57,10 @@ public class ProjectService {
 
         Project project = new Project();
         projectMapper.updateEntity(dto, project);
+        Project saved = projectRepository.saveAndFlush(project);
+        workflowService.copyDefaultWorkflow(saved, accountService.getCurrentLanguage());
 
-        return projectMapper.toDto(projectRepository.saveAndFlush(project));
+        return projectMapper.toDto(saved);
     }
 
     @Transactional

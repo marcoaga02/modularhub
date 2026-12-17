@@ -238,4 +238,31 @@ class UserAccountServiceTest {
             verify(userRepository).findByIdentityId(IDENTITY_ID);
         }
     }
+
+    @Nested
+    class ResolveLanguage {
+
+        @Test
+        void resolveLanguage_shouldReturnThePreferredLanguage_whenUserIsFound() {
+            when(userRepository.findByIdentityId(IDENTITY_ID)).thenReturn(Optional.of(user("mario", Language.IT)));
+
+            assertThat(userAccountService.resolveLanguage(IDENTITY_ID)).isEqualTo(Language.IT);
+
+            verify(userRepository).findByIdentityId(IDENTITY_ID);
+        }
+
+        @Test
+        void resolveLanguage_shouldReturnTheDefaultLanguage_whenUserHasNoPreferredLanguage() {
+            when(userRepository.findByIdentityId(IDENTITY_ID)).thenReturn(Optional.of(user("mario", null)));
+
+            assertThat(userAccountService.resolveLanguage(IDENTITY_ID)).isEqualTo(Language.DEFAULT);
+        }
+
+        @Test
+        void resolveLanguage_shouldReturnTheDefaultLanguage_whenUserIsNotFound() {
+            when(userRepository.findByIdentityId(IDENTITY_ID)).thenReturn(Optional.empty());
+
+            assertThat(userAccountService.resolveLanguage(IDENTITY_ID)).isEqualTo(Language.DEFAULT);
+        }
+    }
 }

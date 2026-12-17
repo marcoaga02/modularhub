@@ -1,5 +1,6 @@
 package com.marcoaga02.modularhub.modules.taskflow.domain.service;
 
+import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.service.AccountService;
 import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskflow.api.dto.ProjectCriteriaDTO;
@@ -38,6 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -56,6 +58,9 @@ class ProjectServiceTest {
 
     @Mock
     private AccountService accountService;
+
+    @Mock
+    private WorkflowService workflowService;
 
     @InjectMocks
     private ProjectService projectService;
@@ -97,12 +102,13 @@ class ProjectServiceTest {
     class CreateProject {
 
         @Test
-        void createProject_shouldSaveTheMappedProjectWithTheStrippedName_whenNameAndCodeAreFree() {
+        void createProject_shouldSaveTheMappedProjectWithTheStrippedNameAndCopyTheDefaultWorkflow_whenNameAndCodeAreFree() {
             ProjectCreateRequestDTO dto = createRequest("  " + NAME + " ");
             ProjectResponseDTO responseDto = new ProjectResponseDTO().id("created");
             Project saved = project(CODE);
             when(projectRepository.saveAndFlush(any(Project.class))).thenReturn(saved);
             when(projectMapper.toDto(saved)).thenReturn(responseDto);
+            when(accountService.getCurrentLanguage()).thenReturn(Language.IT);
 
             ProjectResponseDTO result = projectService.createProject(dto);
 
@@ -113,6 +119,7 @@ class ProjectServiceTest {
             ArgumentCaptor<Project> captor = ArgumentCaptor.forClass(Project.class);
             verify(projectMapper).updateEntity(eq(dto), captor.capture());
             verify(projectRepository).saveAndFlush(captor.getValue());
+            verify(workflowService).copyDefaultWorkflow(saved, Language.IT);
         }
 
         @Test
@@ -123,6 +130,7 @@ class ProjectServiceTest {
                     TaskFlowExceptionCodes.Model.Project.ALREADY_EXISTS_NAME, NAME);
 
             verify(projectRepository, never()).saveAndFlush(any());
+            verifyNoInteractions(workflowService);
         }
 
         @Test
@@ -133,6 +141,7 @@ class ProjectServiceTest {
                     TaskFlowExceptionCodes.Model.Project.ALREADY_EXISTS_CODE, CODE);
 
             verify(projectRepository, never()).saveAndFlush(any());
+            verifyNoInteractions(workflowService);
         }
     }
 

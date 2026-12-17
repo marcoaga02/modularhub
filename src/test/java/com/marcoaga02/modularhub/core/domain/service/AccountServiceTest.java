@@ -7,6 +7,7 @@ import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.InternalStateException;
 import com.marcoaga02.modularhub.core.api.mapper.AccountMapper;
+import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
@@ -221,6 +222,27 @@ class AccountServiceTest {
         @Test
         void getCurrentIdentityId_shouldThrowInternalStateException_whenNoJwtAuthentication() {
             assertNoJwtAuthentication(() -> accountService.getCurrentIdentityId());
+        }
+    }
+
+    @Nested
+    class GetCurrentLanguage {
+
+        @Test
+        void getCurrentLanguage_shouldResolveTheLanguageOfTheTokenSubject_whenJwtIsPresent() {
+            authenticate(IDENTITY_ID);
+            when(userAccountService.resolveLanguage(IDENTITY_ID)).thenReturn(Language.IT);
+
+            assertThat(accountService.getCurrentLanguage()).isEqualTo(Language.IT);
+
+            verify(userAccountService).resolveLanguage(IDENTITY_ID);
+        }
+
+        @Test
+        void getCurrentLanguage_shouldThrowInternalStateException_whenNoJwtAuthentication() {
+            assertNoJwtAuthentication(() -> accountService.getCurrentLanguage());
+
+            verifyNoInteractions(userAccountService);
         }
     }
 

@@ -5,6 +5,7 @@ import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.AccountPreferencesUpdateDTO;
 import com.marcoaga02.modularhub.core.api.exception.InternalStateException;
 import com.marcoaga02.modularhub.core.api.mapper.AccountMapper;
+import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -79,5 +80,9 @@ public class AccountService {
 
     public String getCurrentIdentityId() {
         return getJwtAuthentication().getToken().getSubject();
+    }
+
+    public Language getCurrentLanguage() {
+        return userAccountService.resolveLanguage(getCurrentIdentityId());
     }
 }

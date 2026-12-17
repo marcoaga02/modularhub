@@ -70,6 +70,13 @@ public class UserAccountService {
                 .orElse("");
     }
 
+    public Language resolveLanguage(String identityId) {
+        return userRepository.findByIdentityId(identityId)
+                .map(User::getPreferences)
+                .map(AccountPreferences::getLanguage)
+                .orElse(Language.DEFAULT);
+    }
+
     private void grantAdminToInitialAdministrator(User user) {
         if (!StringUtils.hasText(initialAdminUsername)
                 || !initialAdminUsername.equals(user.getUsername())
