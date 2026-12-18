@@ -9,7 +9,7 @@ security:
 tags:
   - name: Project
 paths:
-  /projects:
+  /taskdule/projects:
     get:
       tags:
         - Project
@@ -78,7 +78,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /projects/{uuid}:
+  /taskdule/projects/{uuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     put:

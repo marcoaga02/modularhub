@@ -45,7 +45,7 @@ describe('ProjectService', () => {
 
     const result = firstValueFrom(service.getProjects(criteria));
 
-    const request = httpTesting.expectOne((r) => r.url === `${apiUrl}/projects`);
+    const request = httpTesting.expectOne((r) => r.url === `${apiUrl}/taskdule/projects`);
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('text')).toBe('modular');
     expect(request.request.params.get('page')).toBe('2');
@@ -63,7 +63,7 @@ describe('ProjectService', () => {
 
     const result = firstValueFrom(service.createProject(createRequest));
 
-    const request = httpTesting.expectOne(`${apiUrl}/projects`);
+    const request = httpTesting.expectOne(`${apiUrl}/taskdule/projects`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(createRequest);
     request.flush(project);
@@ -76,7 +76,7 @@ describe('ProjectService', () => {
 
     const result = firstValueFrom(service.updateProject(projectId, updateRequest));
 
-    const request = httpTesting.expectOne(`${apiUrl}/projects/${projectId}`);
+    const request = httpTesting.expectOne(`${apiUrl}/taskdule/projects/${projectId}`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual(updateRequest);
     request.flush(project);
@@ -87,7 +87,7 @@ describe('ProjectService', () => {
   it('should delete a project', async () => {
     const result = firstValueFrom(service.deleteProject(projectId));
 
-    const request = httpTesting.expectOne(`${apiUrl}/projects/${projectId}`);
+    const request = httpTesting.expectOne(`${apiUrl}/taskdule/projects/${projectId}`);
     expect(request.request.method).toBe('DELETE');
     request.flush(null);
 

@@ -54,8 +54,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProjectControllerTest extends BaseControllerTest {
 
     private static final String PROJECT_ID = "project-id";
-    private static final String PROJECTS = "/projects";
-    private static final String PROJECT = "/projects/{uuid}";
+    private static final String PROJECTS = "/taskdule/projects";
+    private static final String PROJECT = "/taskdule/projects/{uuid}";
     private static final String FIELDS = "$.params." + GlobalExceptionHandler.FIELDS_PARAM;
 
     @Autowired

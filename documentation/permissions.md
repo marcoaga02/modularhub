@@ -27,12 +27,12 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### Taskdule (`TASKDULE`)
 
-| Permission       | Allows                                   | Endpoints                 |
-|------------------|------------------------------------------|---------------------------|
-| `PROJECT_READ`   | Viewing the project list                 | `GET /projects`           |
-| `PROJECT_CREATE` | Creating projects                        | `POST /projects`          |
-| `PROJECT_UPDATE` | Editing the name and description         | `PUT /projects/{uuid}`    |
-| `PROJECT_DELETE` | Deleting projects                        | `DELETE /projects/{uuid}` |
+| Permission       | Allows                           | Endpoints                          |
+|------------------|----------------------------------|------------------------------------|
+| `PROJECT_READ`   | Viewing the project list         | `GET /taskdule/projects`           |
+| `PROJECT_CREATE` | Creating projects                | `POST /taskdule/projects`          |
+| `PROJECT_UPDATE` | Editing the name and description | `PUT /taskdule/projects/{uuid}`    |
+| `PROJECT_DELETE` | Deleting projects                | `DELETE /taskdule/projects/{uuid}` |
 
 The project code cannot be changed after creation, and the code of a deleted project stays taken. Taskdule has no
 sample roles yet.

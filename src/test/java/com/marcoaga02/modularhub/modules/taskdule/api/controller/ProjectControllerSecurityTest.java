@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(ProjectPermissions.class)
 class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
 
-    private static final String PROJECT_URL = "/projects/project-uuid";
+    private static final String PROJECT_URL = "/taskdule/projects/project-uuid";
 
     private static final String CREATE_BODY = """
             {
@@ -52,7 +52,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
     class GetAllProjects {
 
         private MockHttpServletRequestBuilder request() {
-            return get("/projects");
+            return get("/taskdule/projects");
         }
 
         @ParameterizedTest
@@ -87,7 +87,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
     class CreateProject {
 
         private MockHttpServletRequestBuilder request() {
-            return post("/projects")
+            return post("/taskdule/projects")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(CREATE_BODY);
         }
