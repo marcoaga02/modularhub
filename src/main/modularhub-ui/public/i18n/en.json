@@ -209,8 +209,8 @@
     }
   },
   "modules": {
-    "taskflow": {
-      "description": "TaskFlow",
+    "taskdule": {
+      "description": "Taskdule",
       "pages": {
         "project-card": {
           "no-description": "No description"
@@ -373,7 +373,7 @@
     "USER_PASSWORD_RESET": "Reset passwords",
     "providers": {
       "CORE": "Platform",
-      "TASKFLOW": "TaskFlow",
+      "TASKDULE": "Taskdule",
       "USER_MANAGEMENT": "User management"
     },
     "descriptions": {
@@ -391,7 +391,7 @@
     },
     "provider-descriptions": {
       "CORE": "Platform roles and permissions",
-      "TASKFLOW": "Projects and their management",
+      "TASKDULE": "Projects and their management",
       "USER_MANAGEMENT": "Platform users and their roles"
     }
   }

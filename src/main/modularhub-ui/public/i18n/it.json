@@ -209,8 +209,8 @@
     }
   },
   "modules": {
-    "taskflow": {
-      "description": "TaskFlow",
+    "taskdule": {
+      "description": "Taskdule",
       "pages": {
         "project-card": {
           "no-description": "Nessuna descrizione"
@@ -373,7 +373,7 @@
     "USER_PASSWORD_RESET": "Reimpostazione password",
     "providers": {
       "CORE": "Piattaforma",
-      "TASKFLOW": "TaskFlow",
+      "TASKDULE": "Taskdule",
       "USER_MANAGEMENT": "Gestione utenti"
     },
     "descriptions": {
@@ -391,7 +391,7 @@
     },
     "provider-descriptions": {
       "CORE": "Ruoli e permessi della piattaforma",
-      "TASKFLOW": "Progetti e loro gestione",
+      "TASKDULE": "Progetti e loro gestione",
       "USER_MANAGEMENT": "Utenti della piattaforma e loro ruoli"
     }
   }

@@ -25,7 +25,7 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 |-------------------|-----------------------------------------------------------|-------------------------------------------|
 | `ROLE_MANAGEMENT` | Viewing, creating and editing roles; reading the catalog  | `/roles`, `/roles/{uuid}`, `/permissions` |
 
-### TaskFlow (`TASKFLOW`)
+### Taskdule (`TASKDULE`)
 
 | Permission       | Allows                                   | Endpoints                 |
 |------------------|------------------------------------------|---------------------------|
@@ -34,7 +34,7 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 | `PROJECT_UPDATE` | Editing the name and description         | `PUT /projects/{uuid}`    |
 | `PROJECT_DELETE` | Deleting projects                        | `DELETE /projects/{uuid}` |
 
-The project code cannot be changed after creation, and the code of a deleted project stays taken. TaskFlow has no
+The project code cannot be changed after creation, and the code of a deleted project stays taken. Taskdule has no
 sample roles yet.
 
 ### User Management (`USER_MANAGEMENT`)

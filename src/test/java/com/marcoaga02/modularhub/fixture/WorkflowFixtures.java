@@ -1,8 +1,8 @@
 package com.marcoaga02.modularhub.fixture;
 
 import com.marcoaga02.modularhub.core.domain.model.Language;
-import com.marcoaga02.modularhub.modules.taskflow.domain.model.DefaultWorkflowState;
-import com.marcoaga02.modularhub.modules.taskflow.domain.model.DefaultWorkflowStateTranslation;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.DefaultWorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.DefaultWorkflowStateTranslation;
 
 import java.util.HashSet;
 import java.util.Set;

@@ -73,10 +73,10 @@
           "RoleTranslation": "RoleTranslation"
         }
       },
-      "taskflow": {
+      "taskdule": {
         "generatorName": "typescript-angular",
-        "inputSpec": "../openapi/taskflow.yaml",
-        "output": "src/app/modules/taskflow/api/generated",
+        "inputSpec": "../openapi/taskdule.yaml",
+        "output": "src/app/modules/taskdule/api/generated",
         "globalProperty": {
           "supportingFiles": "",
           "models": "",
