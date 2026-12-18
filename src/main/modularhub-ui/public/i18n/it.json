@@ -265,7 +265,7 @@
       }
     },
     "user-management": {
-      "description": "Gestione Utenti",
+      "description": "Gestione utenti",
       "pages": {
         "user-detail": {
           "access": "Accesso",

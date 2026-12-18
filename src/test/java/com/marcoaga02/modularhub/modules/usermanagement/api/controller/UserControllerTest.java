@@ -62,9 +62,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserControllerTest extends BaseControllerTest {
 
     private static final String USER_ID = "user-id";
-    private static final String USERS = "/users";
-    private static final String USER = "/users/{uuid}";
-    private static final String USER_ROLES = "/users/{uuid}/roles";
+    private static final String USERS = "/user-management/users";
+    private static final String USER = "/user-management/users/{uuid}";
+    private static final String USER_ROLES = "/user-management/users/{uuid}/roles";
     private static final String FIELDS = "$.params." + GlobalExceptionHandler.FIELDS_PARAM;
 
     @Autowired

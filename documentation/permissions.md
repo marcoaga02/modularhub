@@ -39,17 +39,17 @@ sample roles yet.
 
 ### User Management (`USER_MANAGEMENT`)
 
-| Permission             | Allows                                 | Endpoints                                                |
-|------------------------|----------------------------------------|----------------------------------------------------------|
-| `USER_READ`            | Viewing the user list and details      | `GET /users`, `GET /users/{uuid}`                        |
-| `USER_CREATE`          | Creating users                         | `POST /users`                                            |
-| `USER_UPDATE`          | Editing existing users                 | `PUT /users/{uuid}`                                      |
-| `USER_DELETE`          | Deleting users                         | `DELETE /users/{uuid}`                                   |
-| `USER_ROLE_ASSIGNMENT` | Assigning and removing user roles      | `GET /users/assignable-roles`, `PUT /users/{uuid}/roles` |
-| `USER_PASSWORD_RESET`  | Sending users the password reset email | `POST /users/{uuid}/reset-password`                      |
+| Permission             | Allows                                 | Endpoints                                                                                |
+|------------------------|----------------------------------------|------------------------------------------------------------------------------------------|
+| `USER_READ`            | Viewing the user list and details      | `GET /user-management/users`, `GET /user-management/users/{uuid}`                        |
+| `USER_CREATE`          | Creating users                         | `POST /user-management/users`                                                            |
+| `USER_UPDATE`          | Editing existing users                 | `PUT /user-management/users/{uuid}`                                                      |
+| `USER_DELETE`          | Deleting users                         | `DELETE /user-management/users/{uuid}`                                                   |
+| `USER_ROLE_ASSIGNMENT` | Assigning and removing user roles      | `GET /user-management/users/assignable-roles`, `PUT /user-management/users/{uuid}/roles` |
+| `USER_PASSWORD_RESET`  | Sending users the password reset email | `POST /user-management/users/{uuid}/reset-password`                                      |
 
-Roles are changed only through `PUT /users/{uuid}/roles`, so `USER_ROLE_ASSIGNMENT` is enough on its own: the user
-create and update requests carry no roles, and a new user starts without any.
+Roles are changed only through `PUT /user-management/users/{uuid}/roles`, so `USER_ROLE_ASSIGNMENT` is enough on its own:
+the user create and update requests carry no roles, and a new user starts without any.
 
 ## Sample roles
 
