@@ -41,14 +41,7 @@ public class UserManagementPlugin implements ModulePlugin {
 
     @Override
     public List<String> getPermissions() {
-        return List.of(
-                UserManagementPermissions.USER_READ,
-                UserManagementPermissions.USER_CREATE,
-                UserManagementPermissions.USER_UPDATE,
-                UserManagementPermissions.USER_DELETE,
-                UserManagementPermissions.USER_ROLE_ASSIGNMENT,
-                UserManagementPermissions.USER_PASSWORD_RESET
-        );
+        return UserManagementPermissions.ALL;
     }
 
     @Override

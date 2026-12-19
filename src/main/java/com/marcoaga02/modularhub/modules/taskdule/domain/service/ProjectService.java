@@ -74,7 +74,7 @@ public class ProjectService {
 
         projectMapper.updateEntity(dto, project);
 
-        return projectMapper.toDto(projectRepository.saveAndFlush(project));
+        return projectMapper.toDto(project);
     }
 
     @Transactional
@@ -83,7 +83,6 @@ public class ProjectService {
 
         project.setDeletedBy(accountService.getCurrentIdentityId());
         project.setDeletedOn(OffsetDateTime.now());
-        projectRepository.saveAndFlush(project);
     }
 
     private Project findProjectOrElseThrow(String uuid) {

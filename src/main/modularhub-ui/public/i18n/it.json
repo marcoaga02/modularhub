@@ -121,6 +121,21 @@
         },
         "last-admin": "Deve restare almeno un amministratore attivo",
         "not-found": "Utente non trovato"
+      },
+      "workflow-state": {
+        "already-exists": "Esiste già uno stato con nome {{value}} nel workflow",
+        "initial": {
+          "not-deletable": "Lo stato iniziale non può essere eliminato: scegli prima un altro stato iniziale",
+          "required": "Il workflow deve avere uno stato iniziale: scegli un altro stato come iniziale"
+        },
+        "initial-and-final": "Lo stato iniziale non può essere finale",
+        "invalid-order": "L'ordine indicato non corrisponde agli stati del workflow",
+        "last-final": "Il workflow deve avere almeno uno stato finale",
+        "not-found": "Stato del workflow non trovato"
+      },
+      "workflow-transition": {
+        "self-loop": "Uno stato non può avere una transizione verso se stesso",
+        "unknown-state": "Una transizione fa riferimento a uno stato che non esiste nel workflow"
       }
     },
     "validation": {
@@ -365,6 +380,7 @@
     "PROJECT_CREATE": "Creazione progetti",
     "PROJECT_UPDATE": "Modifica progetti",
     "PROJECT_DELETE": "Eliminazione progetti",
+    "WORKFLOW_MANAGE": "Gestione workflow",
     "USER_READ": "Consultazione utenti",
     "USER_CREATE": "Creazione utenti",
     "USER_UPDATE": "Modifica utenti",
@@ -382,6 +398,7 @@
       "PROJECT_CREATE": "Crea nuovi progetti (include la consultazione)",
       "PROJECT_UPDATE": "Modifica nome e descrizione dei progetti (include la consultazione)",
       "PROJECT_DELETE": "Elimina i progetti (include la consultazione)",
+      "WORKFLOW_MANAGE": "Configura stati e transizioni del workflow dei progetti (include la consultazione)",
       "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
       "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
       "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",

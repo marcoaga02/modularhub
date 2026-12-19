@@ -1,5 +1,7 @@
 package com.marcoaga02.modularhub.modules.usermanagement.util.constant;
 
+import java.util.List;
+
 public final class UserManagementPermissions {
 
     private UserManagementPermissions() {
@@ -19,4 +21,13 @@ public final class UserManagementPermissions {
     public static final String USER_ROLE_ASSIGNMENT = "USER_ROLE_ASSIGNMENT";
 
     public static final String USER_PASSWORD_RESET = "USER_PASSWORD_RESET";
+
+    public static final List<String> ALL = List.of(
+            USER_READ,
+            USER_CREATE,
+            USER_UPDATE,
+            USER_DELETE,
+            USER_ROLE_ASSIGNMENT,
+            USER_PASSWORD_RESET
+    );
 }

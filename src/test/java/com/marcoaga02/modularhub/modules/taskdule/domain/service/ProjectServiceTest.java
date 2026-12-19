@@ -149,11 +149,10 @@ class ProjectServiceTest {
     class UpdateProject {
 
         @Test
-        void updateProject_shouldSaveTheMappedProjectWithTheStrippedName_whenNameIsFree() {
+        void updateProject_shouldUpdateTheProjectWithTheStrippedName_whenNameIsFree() {
             mockExistingProject();
             ProjectUpdateRequestDTO dto = new ProjectUpdateRequestDTO().name(" " + NAME + "\t");
             ProjectResponseDTO responseDto = new ProjectResponseDTO().id("updated");
-            when(projectRepository.saveAndFlush(existingProject)).thenReturn(existingProject);
             when(projectMapper.toDto(existingProject)).thenReturn(responseDto);
 
             ProjectResponseDTO result = projectService.updateProject(existingProject.getUuid(), dto);
@@ -162,11 +161,10 @@ class ProjectServiceTest {
             assertThat(dto.getName()).isEqualTo(NAME);
             verify(projectRepository).existsByNameIgnoreCaseAndDeletedOnIsNullAndUuidNot(NAME, existingProject.getUuid());
             verify(projectMapper).updateEntity(dto, existingProject);
-            verify(projectRepository).saveAndFlush(existingProject);
         }
 
         @Test
-        void updateProject_shouldThrowConflictAndSaveNothing_whenAnotherActiveProjectHasTheSameName() {
+        void updateProject_shouldThrowConflictAndNotUpdateTheProject_whenAnotherActiveProjectHasTheSameName() {
             mockExistingProject();
             when(projectRepository.existsByNameIgnoreCaseAndDeletedOnIsNullAndUuidNot(NAME, existingProject.getUuid()))
                     .thenReturn(true);
@@ -175,14 +173,12 @@ class ProjectServiceTest {
                             new ProjectUpdateRequestDTO().name(NAME)),
                     TaskduleExceptionCodes.Model.Project.ALREADY_EXISTS_NAME, NAME);
 
-            verify(projectRepository, never()).saveAndFlush(any());
+            verify(projectMapper, never()).updateEntity(any(ProjectUpdateRequestDTO.class), any());
         }
 
         @Test
         void updateProject_shouldThrowNotFound_whenProjectDoesNotExist() {
             assertNotFound(() -> projectService.updateProject(UNKNOWN_UUID, new ProjectUpdateRequestDTO().name(NAME)));
-
-            verify(projectRepository, never()).saveAndFlush(any());
         }
     }
 
@@ -199,14 +195,11 @@ class ProjectServiceTest {
 
             assertThat(existingProject.getDeletedBy()).isEqualTo(CURRENT_IDENTITY_ID);
             assertThat(existingProject.getDeletedOn()).isBetween(before, OffsetDateTime.now());
-            verify(projectRepository).saveAndFlush(existingProject);
         }
 
         @Test
         void deleteProject_shouldThrowNotFound_whenProjectDoesNotExist() {
             assertNotFound(() -> projectService.deleteProject(UNKNOWN_UUID));
-
-            verify(projectRepository, never()).saveAndFlush(any());
         }
     }
 

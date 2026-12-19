@@ -39,18 +39,13 @@ public class TaskdulePlugin implements ModulePlugin {
 
     @Override
     public List<String> getPermissions() {
-        return List.of(
-                TaskdulePermissions.PROJECT_READ,
-                TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE
-        );
+        return TaskdulePermissions.ALL;
     }
 
     @Override
     public Map<Language, RoleText> getSystemRoleTexts() {
         return Map.of(
-                Language.IT, new RoleText("Gestore Taskdule", "Gestisce i progetti di Taskdule"),
-                Language.EN, new RoleText("Taskdule manager", "Manages the Taskdule projects"));
+                Language.IT, new RoleText("Gestore progetti", "Gestisce i progetti e i loro workflow"),
+                Language.EN, new RoleText("Project manager", "Manages the projects and their workflows"));
     }
 }

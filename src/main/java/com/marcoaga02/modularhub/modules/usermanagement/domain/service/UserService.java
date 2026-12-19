@@ -155,7 +155,7 @@ public class UserService {
         userMapper.updateEntity(dto, user);
         requireAnotherActiveAdminIfDemoted(user, wasActiveAdmin);
 
-        userRepository.saveAndFlush(user);
+        userRepository.flush();
 
         IdentityUserUpdateRequestDTO userRequestDTO = new IdentityUserUpdateRequestDTO(
                 dto.getUsername(),
@@ -180,7 +180,7 @@ public class UserService {
         user.setRoles(findRolesOrElseThrow(dto.getRoleIds()));
         requireAnotherActiveAdminIfDemoted(user, wasActiveAdmin);
 
-        return userMapper.toDto(userRepository.saveAndFlush(user));
+        return userMapper.toDto(user);
     }
 
     @Transactional
@@ -195,7 +195,7 @@ public class UserService {
         user.getRoles().clear();
         user.setDeletedBy(accountService.getCurrentIdentityId());
         user.setDeletedOn(OffsetDateTime.now());
-        userRepository.saveAndFlush(user);
+        userRepository.flush();
 
         identityService.deleteUser(user.getIdentityId());
     }

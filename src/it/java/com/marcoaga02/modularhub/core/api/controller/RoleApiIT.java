@@ -111,7 +111,7 @@ class RoleApiIT extends BaseApiIT {
                             CorePermissions.NAMESPACE, TaskdulePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
                             null, null)))
                     .andExpect(jsonPath(ENGLISH_NAMES, contains(SecurityConstants.ADMIN_ROLE_TEXTS.get(Language.EN).name(),
-                            "Role manager", "Taskdule manager", "User manager", "zeta", "Alpha")))
+                            "Role manager", "Project manager", "User manager", "zeta", "Alpha")))
                     .andExpect(jsonPath("$[*].system", contains(true, true, true, true, false, false)))
                     .andExpect(jsonPath("$[*].namespace", contains(CorePermissions.NAMESPACE, CorePermissions.NAMESPACE,
                             TaskdulePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
@@ -140,7 +140,8 @@ class RoleApiIT extends BaseApiIT {
                             TaskdulePermissions.PROJECT_READ,
                             TaskdulePermissions.PROJECT_CREATE,
                             TaskdulePermissions.PROJECT_UPDATE,
-                            TaskdulePermissions.PROJECT_DELETE)))
+                            TaskdulePermissions.PROJECT_DELETE,
+                            TaskdulePermissions.WORKFLOW_MANAGE)))
                     .andExpect(jsonPath("$[3].permissions", contains(
                             UserManagementPermissions.USER_READ,
                             UserManagementPermissions.USER_CREATE,

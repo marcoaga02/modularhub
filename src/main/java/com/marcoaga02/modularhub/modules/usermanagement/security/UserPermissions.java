@@ -8,14 +8,7 @@ import org.springframework.stereotype.Component;
 public class UserPermissions {
 
     public boolean canReadUsers() {
-        return SecurityUtils.hasAnyPermission(
-                UserManagementPermissions.USER_READ,
-                UserManagementPermissions.USER_CREATE,
-                UserManagementPermissions.USER_UPDATE,
-                UserManagementPermissions.USER_DELETE,
-                UserManagementPermissions.USER_ROLE_ASSIGNMENT,
-                UserManagementPermissions.USER_PASSWORD_RESET
-        );
+        return SecurityUtils.hasAnyPermission(UserManagementPermissions.ALL);
     }
 
     public boolean canCreateUsers() {

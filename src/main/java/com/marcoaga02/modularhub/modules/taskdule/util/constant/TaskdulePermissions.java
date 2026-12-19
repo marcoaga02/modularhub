@@ -1,5 +1,7 @@
 package com.marcoaga02.modularhub.modules.taskdule.util.constant;
 
+import java.util.List;
+
 public final class TaskdulePermissions {
 
     private TaskdulePermissions() {
@@ -15,4 +17,14 @@ public final class TaskdulePermissions {
     public static final String PROJECT_UPDATE = "PROJECT_UPDATE";
 
     public static final String PROJECT_DELETE = "PROJECT_DELETE";
+
+    public static final String WORKFLOW_MANAGE = "WORKFLOW_MANAGE";
+
+    public static final List<String> ALL = List.of(
+            PROJECT_READ,
+            PROJECT_CREATE,
+            PROJECT_UPDATE,
+            PROJECT_DELETE,
+            WORKFLOW_MANAGE
+    );
 }

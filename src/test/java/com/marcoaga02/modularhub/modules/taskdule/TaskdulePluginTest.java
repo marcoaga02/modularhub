@@ -41,7 +41,8 @@ class TaskdulePluginTest {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
                 TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE);
+                TaskdulePermissions.PROJECT_DELETE,
+                TaskdulePermissions.WORKFLOW_MANAGE);
     }
 
     @Test
