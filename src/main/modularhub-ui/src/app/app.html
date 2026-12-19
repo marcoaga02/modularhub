@@ -5,9 +5,7 @@
         <i class="pi pi-times-circle mt-0.5"></i>
         <div class="flex flex-col gap-2">
           <span class="font-bold">{{ msg.summary | translate }}</span>
-          <span class="text-sm">{{
-            msg.detail | translate: (msg.data?.fields ? { fields: msg.data.fields } : {})
-          }}</span>
+          <span class="text-sm">{{ msg.detail | translate: msg.data }}</span>
         </div>
       </div>
     } @else {
