@@ -92,7 +92,8 @@
           "serviceFileSuffix": ".api.service"
         },
         "typeMappings": {
-          "UUID": "UUID"
+          "UUID": "UUID",
+          "set": "Array"
         },
         "importMappings": {
           "UUID": "app/core/api/models/uuid",

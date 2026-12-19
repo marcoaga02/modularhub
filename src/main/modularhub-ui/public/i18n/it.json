@@ -228,7 +228,8 @@
       "description": "Taskdule",
       "pages": {
         "project-card": {
-          "no-description": "Nessuna descrizione"
+          "no-description": "Nessuna descrizione",
+          "workflow": "Workflow"
         },
         "project-delete": {
           "code-warning": "L'eliminazione non si può annullare e il codice {{code}} non potrà più essere usato per un nuovo progetto.",
@@ -276,6 +277,73 @@
           "filter-placeholder": "Cerca progetto",
           "new-project": "Nuovo progetto",
           "title": "Progetti"
+        },
+        "project-workflow": {
+          "back": "Torna ai progetti",
+          "delete-state": {
+            "message": "Verranno eliminate anche le transizioni da e verso questo stato. Continuare?",
+            "title": "Elimina stato"
+          },
+          "read-only": "Sola lettura",
+          "state": {
+            "dead-end": "Senza uscita",
+            "duplicate-name": "Esiste già uno stato con questo nome",
+            "final": "Finale",
+            "initial": "Iniziale",
+            "unreachable": "Irraggiungibile"
+          },
+          "subtitle": "Gli stati che attraversa un task e le transizioni consentite tra di essi.",
+          "title": "Workflow",
+          "transitions": {
+            "directions": {
+              "incoming": "In entrata",
+              "outgoing": "In uscita"
+            },
+            "title": "Transizioni"
+          }
+        },
+        "workflow-state-editor": {
+          "delete-reasons": {
+            "initial": "Lo stato iniziale non si può eliminare",
+            "last-final": "L'unico stato finale non si può eliminare"
+          },
+          "hints": {
+            "final": "Un task in uno stato finale è completato",
+            "final-not-initial": "Uno stato finale non può essere iniziale",
+            "initial": "I nuovi task partono dallo stato iniziale",
+            "initial-locked": "I nuovi task partono da questo stato. Per cambiarlo, rendine iniziale un altro",
+            "initial-not-final": "Lo stato iniziale non può essere finale",
+            "last-final": "Il workflow deve avere almeno uno stato finale"
+          },
+          "name": "Nome dello stato",
+          "rename": {
+            "cancel": "Annulla la modifica del nome",
+            "confirm": "Conferma il nuovo nome",
+            "start": "Modifica il nome"
+          },
+          "switches": {
+            "final": "Stato finale",
+            "initial": "Stato iniziale"
+          }
+        },
+        "workflow-state-view": {
+          "descriptions": {
+            "final": "Un task in uno stato finale è completato",
+            "initial": "I nuovi task partono dallo stato iniziale"
+          },
+          "empty": {
+            "incoming": "Nessuna transizione in entrata",
+            "outgoing": "Nessuna transizione in uscita"
+          }
+        },
+        "workflow-state-warnings": {
+          "dead-end": "Non è finale e non ha transizioni in uscita: i task restano bloccati qui",
+          "unreachable": "Non è iniziale e nessuno stato porta qui: nessun task può arrivarci"
+        },
+        "workflow-states": {
+          "drag": "Trascina per riordinare",
+          "new-state": "Nuovo stato",
+          "title": "Stati"
         }
       }
     },

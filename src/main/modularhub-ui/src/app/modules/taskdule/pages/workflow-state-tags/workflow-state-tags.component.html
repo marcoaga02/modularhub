@@ -1,0 +1,12 @@
+@if (state().initialState) {
+  <p-tag
+    severity="info"
+    [value]="'modules.taskdule.pages.project-workflow.state.initial' | translate"
+  />
+}
+@if (state().finalState) {
+  <p-tag
+    severity="success"
+    [value]="'modules.taskdule.pages.project-workflow.state.final' | translate"
+  />
+}

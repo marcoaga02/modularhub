@@ -228,7 +228,8 @@
       "description": "Taskdule",
       "pages": {
         "project-card": {
-          "no-description": "No description"
+          "no-description": "No description",
+          "workflow": "Workflow"
         },
         "project-delete": {
           "code-warning": "Deletion cannot be undone and the code {{code}} can no longer be used for a new project.",
@@ -276,6 +277,73 @@
           "filter-placeholder": "Search projects",
           "new-project": "New project",
           "title": "Projects"
+        },
+        "project-workflow": {
+          "back": "Back to projects",
+          "delete-state": {
+            "message": "The transitions from and to this state will be deleted too. Continue?",
+            "title": "Delete state"
+          },
+          "read-only": "Read only",
+          "state": {
+            "dead-end": "Dead end",
+            "duplicate-name": "A state with this name already exists",
+            "final": "Final",
+            "initial": "Initial",
+            "unreachable": "Unreachable"
+          },
+          "subtitle": "The states a task goes through and the transitions allowed between them.",
+          "title": "Workflow",
+          "transitions": {
+            "directions": {
+              "incoming": "Incoming",
+              "outgoing": "Outgoing"
+            },
+            "title": "Transitions"
+          }
+        },
+        "workflow-state-editor": {
+          "delete-reasons": {
+            "initial": "The initial state cannot be deleted",
+            "last-final": "The only final state cannot be deleted"
+          },
+          "hints": {
+            "final": "A task in a final state is completed",
+            "final-not-initial": "A final state cannot be initial",
+            "initial": "New tasks start from the initial state",
+            "initial-locked": "New tasks start here. To change it, make another state initial",
+            "initial-not-final": "The initial state cannot be final",
+            "last-final": "The workflow must have at least one final state"
+          },
+          "name": "State name",
+          "rename": {
+            "cancel": "Discard the name change",
+            "confirm": "Confirm the new name",
+            "start": "Edit the name"
+          },
+          "switches": {
+            "final": "Final state",
+            "initial": "Initial state"
+          }
+        },
+        "workflow-state-view": {
+          "descriptions": {
+            "final": "A task in a final state is completed",
+            "initial": "New tasks start from the initial state"
+          },
+          "empty": {
+            "incoming": "No incoming transitions",
+            "outgoing": "No outgoing transitions"
+          }
+        },
+        "workflow-state-warnings": {
+          "dead-end": "Not final and without outgoing transitions: tasks get stuck here",
+          "unreachable": "Not initial and no state leads here: no task can reach it"
+        },
+        "workflow-states": {
+          "drag": "Drag to reorder",
+          "new-state": "New state",
+          "title": "States"
         }
       }
     },
