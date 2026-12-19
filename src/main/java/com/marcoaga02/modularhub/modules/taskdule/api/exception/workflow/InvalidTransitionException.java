@@ -16,11 +16,6 @@ public class InvalidTransitionException extends BadRequestException {
                 TaskduleExceptionCodes.Model.WorkflowTransition.SELF_LOOP);
     }
 
-    public static InvalidTransitionException duplicate() {
-        return new InvalidTransitionException("Duplicated transition",
-                TaskduleExceptionCodes.Model.WorkflowTransition.DUPLICATE);
-    }
-
     public static InvalidTransitionException unknownState() {
         return new InvalidTransitionException("Transition between states outside the workflow",
                 TaskduleExceptionCodes.Model.WorkflowTransition.UNKNOWN_STATE);

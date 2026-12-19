@@ -38,7 +38,6 @@ public final class TaskduleExceptionCodes {
         public static final class WorkflowTransition {
 
             public static final String SELF_LOOP = "exception.model.workflow-transition.self-loop";
-            public static final String DUPLICATE = "exception.model.workflow-transition.duplicate";
             public static final String UNKNOWN_STATE = "exception.model.workflow-transition.unknown-state";
 
             private WorkflowTransition() {

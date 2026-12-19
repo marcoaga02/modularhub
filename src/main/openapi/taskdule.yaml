@@ -406,7 +406,8 @@ components:
       properties:
         transitions:
           type: array
-          description: All the transitions of the workflow, between different states and without duplicates
+          uniqueItems: true
+          description: All the transitions of the workflow, between different states
           items:
             $ref: '#/components/schemas/WorkflowTransition'
     WorkflowStateResponse:

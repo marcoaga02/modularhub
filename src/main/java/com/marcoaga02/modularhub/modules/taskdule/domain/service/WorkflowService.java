@@ -189,10 +189,8 @@ public class WorkflowService {
         }
     }
 
-    private static void checkTransitions(List<WorkflowTransitionDTO> transitions,
+    private static void checkTransitions(Set<WorkflowTransitionDTO> transitions,
                                          Map<String, WorkflowState> statesByUuid) {
-        Set<WorkflowTransitionDTO> checked = new HashSet<>();
-
         for (WorkflowTransitionDTO transition : transitions) {
             if (!statesByUuid.containsKey(transition.getFrom()) || !statesByUuid.containsKey(transition.getTo())) {
                 throw InvalidTransitionException.unknownState();
@@ -200,10 +198,6 @@ public class WorkflowService {
 
             if (transition.getFrom().equals(transition.getTo())) {
                 throw InvalidTransitionException.selfLoop();
-            }
-
-            if (!checked.add(transition)) {
-                throw InvalidTransitionException.duplicate();
             }
         }
     }

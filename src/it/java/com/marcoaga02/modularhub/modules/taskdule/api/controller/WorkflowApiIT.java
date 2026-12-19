@@ -31,6 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
@@ -274,7 +275,7 @@ class WorkflowApiIT extends BaseApiIT {
 
         @Test
         void updateWorkflowTransitions_shouldReplaceTheStoredTransitions() throws Exception {
-            WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO().transitions(List.of(
+            WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO().transitions(Set.of(
                     new WorkflowTransitionDTO().from(todo.getUuid()).to(done.getUuid())));
 
             mockMvc.perform(json(put(TRANSITIONS, alpha.getUuid()), request))
@@ -290,17 +291,16 @@ class WorkflowApiIT extends BaseApiIT {
         }
 
         @Test
-        void updateWorkflowTransitions_shouldReturnBadRequestAndKeepTheTransitions_whenATransitionIsRepeated()
-                throws Exception {
-            WorkflowTransitionDTO transition = new WorkflowTransitionDTO().from(todo.getUuid()).to(done.getUuid());
+        void updateWorkflowTransitions_shouldStoreARepeatedTransitionOnce() throws Exception {
+            String transition = "{\"from\":\"%s\",\"to\":\"%s\"}".formatted(todo.getUuid(), done.getUuid());
 
-            mockMvc.perform(json(put(TRANSITIONS, alpha.getUuid()),
-                            new WorkflowTransitionsRequestDTO().transitions(List.of(transition, transition))))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowTransition.DUPLICATE));
+            mockMvc.perform(put(TRANSITIONS, alpha.getUuid()).with(asManager())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"transitions\":[%s,%s]}".formatted(transition, transition)))
+                    .andExpect(status().isNoContent());
 
             assertThat(storedStates().getFirst().getTargets()).extracting(WorkflowState::getName)
-                    .containsExactly("In Progress");
+                    .containsExactly("Done");
         }
     }
 

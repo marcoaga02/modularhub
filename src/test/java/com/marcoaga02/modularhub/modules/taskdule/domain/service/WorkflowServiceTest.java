@@ -39,6 +39,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
@@ -470,14 +471,6 @@ class WorkflowServiceTest {
                     TaskduleExceptionCodes.Model.WorkflowTransition.SELF_LOOP);
         }
 
-        @Test
-        void updateTransitions_shouldThrowInvalidTransitionException_whenATransitionIsRepeated() {
-            givenWorkflow(todo, progress, done);
-
-            assertInvalidTransitions(transitions(transition(todo, done), transition(todo, done)),
-                    TaskduleExceptionCodes.Model.WorkflowTransition.DUPLICATE);
-        }
-
         private void assertInvalidTransitions(WorkflowTransitionsRequestDTO request, String errorCode) {
             assertError(() -> workflowService.updateTransitions(PROJECT_UUID, request),
                     InvalidTransitionException.class, errorCode);
@@ -538,7 +531,7 @@ class WorkflowServiceTest {
     }
 
     private static WorkflowTransitionsRequestDTO transitions(WorkflowTransitionDTO... transitions) {
-        return new WorkflowTransitionsRequestDTO().transitions(List.of(transitions));
+        return new WorkflowTransitionsRequestDTO().transitions(Set.of(transitions));
     }
 
     private static WorkflowState copyNamed(Collection<WorkflowState> copies, String name) {

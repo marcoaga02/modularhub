@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.any;
@@ -295,7 +296,7 @@ class WorkflowControllerTest extends BaseControllerTest {
 
         @Test
         void updateWorkflowTransitions_shouldReturnNoContent() throws Exception {
-            WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO().transitions(List.of(transition()));
+            WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO().transitions(Set.of(transition()));
 
             performWithPermissions(json(put(TRANSITIONS, PROJECT_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
                     .andExpect(status().isNoContent())
@@ -308,11 +309,11 @@ class WorkflowControllerTest extends BaseControllerTest {
         void updateWorkflowTransitions_shouldReturnBadRequestWithInvalidFields_whenATransitionHasNoTarget()
                 throws Exception {
             WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO()
-                    .transitions(List.of(new WorkflowTransitionDTO().from(STATE_ID)));
+                    .transitions(Set.of(new WorkflowTransitionDTO().from(STATE_ID)));
 
             performWithPermissions(json(put(TRANSITIONS, PROJECT_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath(FIELDS).value("transitions[0].to"));
+                    .andExpect(jsonPath(FIELDS).value("transitions[].to"));
 
             verifyNoInteractions(workflowService);
         }
@@ -322,7 +323,7 @@ class WorkflowControllerTest extends BaseControllerTest {
             doThrow(InvalidTransitionException.selfLoop()).when(workflowService).updateTransitions(eq(PROJECT_ID), any());
 
             performWithPermissions(json(put(TRANSITIONS, PROJECT_ID),
-                            new WorkflowTransitionsRequestDTO().transitions(List.of(transition()))),
+                            new WorkflowTransitionsRequestDTO().transitions(Set.of(transition()))),
                     TaskdulePermissions.WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowTransition.SELF_LOOP));
