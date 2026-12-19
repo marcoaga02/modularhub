@@ -31,7 +31,7 @@ class ProjectPermissionsTest {
                 TaskdulePermissions.PROJECT_CREATE,
                 TaskdulePermissions.PROJECT_UPDATE,
                 TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.WORKFLOW_MANAGE
+                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE
         })
         void canReadProjects_shouldReturnTrue_whenAuthenticationHasAnyTaskdulePermission(String permission) {
             authenticateWith(permission);

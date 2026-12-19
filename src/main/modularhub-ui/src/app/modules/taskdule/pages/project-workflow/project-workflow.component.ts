@@ -57,7 +57,7 @@ export class ProjectWorkflowComponent {
   private readonly writes = new Subject<Observable<unknown>>();
 
   protected readonly canManage = computed(() =>
-    this.accountService.hasPermission(TaskdulePermissions.WORKFLOW_MANAGE),
+    this.accountService.hasPermission(TaskdulePermissions.PROJECT_WORKFLOW_MANAGE),
   );
   protected readonly shown = computed(() => shownState(this.workflow().states, this.selectedId()));
 

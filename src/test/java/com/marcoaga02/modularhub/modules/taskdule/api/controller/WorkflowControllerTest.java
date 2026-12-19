@@ -107,7 +107,7 @@ class WorkflowControllerTest extends BaseControllerTest {
             WorkflowStateRequestDTO request = stateRequest();
             when(workflowService.createState(PROJECT_ID, request)).thenReturn(state());
 
-            performWithPermissions(json(post(STATES, PROJECT_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(post(STATES, PROJECT_ID), request), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isCreated())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.id").value(STATE_ID))
@@ -122,7 +122,7 @@ class WorkflowControllerTest extends BaseControllerTest {
         void createWorkflowState_shouldReturnBadRequestWithInvalidFields_whenNameIsBlankAndFlagsAreMissing()
                 throws Exception {
             performWithPermissions(json(post(STATES, PROJECT_ID), new WorkflowStateRequestDTO().name(" ")),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder("name", "initialState", "finalState")));
@@ -133,7 +133,7 @@ class WorkflowControllerTest extends BaseControllerTest {
         @Test
         void createWorkflowState_shouldReturnBadRequestWithInvalidFields_whenNameIsTooLong() throws Exception {
             performWithPermissions(json(post(STATES, PROJECT_ID), stateRequest().name("N".repeat(51))),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("name"));
 
@@ -145,7 +145,7 @@ class WorkflowControllerTest extends BaseControllerTest {
             WorkflowStateRequestDTO request = stateRequest().name("N".repeat(50));
             when(workflowService.createState(PROJECT_ID, request)).thenReturn(state());
 
-            performWithPermissions(json(post(STATES, PROJECT_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(post(STATES, PROJECT_ID), request), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isCreated());
 
             verify(workflowService).createState(PROJECT_ID, request);
@@ -156,7 +156,8 @@ class WorkflowControllerTest extends BaseControllerTest {
             when(workflowService.createState(eq(PROJECT_ID), any()))
                     .thenThrow(new WorkflowStateAlreadyExistsException("Review"));
 
-            performWithPermissions(json(post(STATES, PROJECT_ID), stateRequest()), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(post(STATES, PROJECT_ID), stateRequest()),
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.ALREADY_EXISTS))
                     .andExpect(jsonPath("$.params.value").value("Review"));
@@ -166,7 +167,8 @@ class WorkflowControllerTest extends BaseControllerTest {
         void createWorkflowState_shouldReturnBadRequest_whenTheStateIsBothInitialAndFinal() throws Exception {
             when(workflowService.createState(eq(PROJECT_ID), any())).thenThrow(new InitialFinalStateException());
 
-            performWithPermissions(json(post(STATES, PROJECT_ID), stateRequest()), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(post(STATES, PROJECT_ID), stateRequest()),
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode")
                             .value(TaskduleExceptionCodes.Model.WorkflowState.INITIAL_AND_FINAL));
@@ -181,7 +183,8 @@ class WorkflowControllerTest extends BaseControllerTest {
             WorkflowStateRequestDTO request = stateRequest();
             when(workflowService.updateState(PROJECT_ID, STATE_ID, request)).thenReturn(state());
 
-            performWithPermissions(json(put(STATE, PROJECT_ID, STATE_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(put(STATE, PROJECT_ID, STATE_ID), request),
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(STATE_ID));
 
@@ -191,7 +194,7 @@ class WorkflowControllerTest extends BaseControllerTest {
         @Test
         void updateWorkflowState_shouldReturnBadRequestWithInvalidFields_whenNameIsBlank() throws Exception {
             performWithPermissions(json(put(STATE, PROJECT_ID, STATE_ID), stateRequest().name(" ")),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("name"));
 
@@ -204,7 +207,7 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .thenThrow(new WorkflowStateNotFoundException(STATE_ID));
 
             performWithPermissions(json(put(STATE, PROJECT_ID, STATE_ID), stateRequest()),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.NOT_FOUND));
         }
@@ -215,7 +218,7 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .thenThrow(InitialStateException.required());
 
             performWithPermissions(json(put(STATE, PROJECT_ID, STATE_ID), stateRequest()),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode")
                             .value(TaskduleExceptionCodes.Model.WorkflowState.INITIAL_REQUIRED));
@@ -226,7 +229,7 @@ class WorkflowControllerTest extends BaseControllerTest {
             when(workflowService.updateState(eq(PROJECT_ID), eq(STATE_ID), any())).thenThrow(new FinalStateException());
 
             performWithPermissions(json(put(STATE, PROJECT_ID, STATE_ID), stateRequest()),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.LAST_FINAL));
         }
@@ -237,7 +240,7 @@ class WorkflowControllerTest extends BaseControllerTest {
 
         @Test
         void deleteWorkflowState_shouldReturnNoContent() throws Exception {
-            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isNoContent())
                     .andExpect(content().string(""));
 
@@ -248,7 +251,7 @@ class WorkflowControllerTest extends BaseControllerTest {
         void deleteWorkflowState_shouldReturnConflict_whenTheStateIsInitial() throws Exception {
             doThrow(InitialStateException.notDeletable()).when(workflowService).deleteState(PROJECT_ID, STATE_ID);
 
-            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode")
                             .value(TaskduleExceptionCodes.Model.WorkflowState.INITIAL_NOT_DELETABLE));
@@ -263,7 +266,7 @@ class WorkflowControllerTest extends BaseControllerTest {
             WorkflowStateOrderRequestDTO request = new WorkflowStateOrderRequestDTO()
                     .stateIds(List.of(OTHER_STATE_ID, STATE_ID));
 
-            performWithPermissions(json(put(ORDER, PROJECT_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(put(ORDER, PROJECT_ID), request), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isNoContent())
                     .andExpect(content().string(""));
 
@@ -273,7 +276,7 @@ class WorkflowControllerTest extends BaseControllerTest {
         @Test
         void reorderWorkflowStates_shouldReturnBadRequestWithInvalidFields_whenStateIdsAreMissing() throws Exception {
             performWithPermissions(json(put(ORDER, PROJECT_ID), new WorkflowStateOrderRequestDTO().stateIds(null)),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("stateIds"));
 
@@ -285,7 +288,7 @@ class WorkflowControllerTest extends BaseControllerTest {
             doThrow(new InvalidStateOrderException()).when(workflowService).reorderStates(eq(PROJECT_ID), any());
 
             performWithPermissions(json(put(ORDER, PROJECT_ID), new WorkflowStateOrderRequestDTO().stateIds(List.of())),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.INVALID_ORDER));
         }
@@ -298,7 +301,8 @@ class WorkflowControllerTest extends BaseControllerTest {
         void updateWorkflowTransitions_shouldReturnNoContent() throws Exception {
             WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO().transitions(Set.of(transition()));
 
-            performWithPermissions(json(put(TRANSITIONS, PROJECT_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(put(TRANSITIONS, PROJECT_ID), request),
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isNoContent())
                     .andExpect(content().string(""));
 
@@ -311,7 +315,8 @@ class WorkflowControllerTest extends BaseControllerTest {
             WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO()
                     .transitions(Set.of(new WorkflowTransitionDTO().from(STATE_ID)));
 
-            performWithPermissions(json(put(TRANSITIONS, PROJECT_ID), request), TaskdulePermissions.WORKFLOW_MANAGE)
+            performWithPermissions(json(put(TRANSITIONS, PROJECT_ID), request),
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("transitions[].to"));
 
@@ -324,7 +329,7 @@ class WorkflowControllerTest extends BaseControllerTest {
 
             performWithPermissions(json(put(TRANSITIONS, PROJECT_ID),
                             new WorkflowTransitionsRequestDTO().transitions(Set.of(transition()))),
-                    TaskdulePermissions.WORKFLOW_MANAGE)
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowTransition.SELF_LOOP));
         }

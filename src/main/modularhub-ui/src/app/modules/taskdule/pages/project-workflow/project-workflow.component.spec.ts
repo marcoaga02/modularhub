@@ -53,7 +53,7 @@ describe('ProjectWorkflowComponent', () => {
   };
 
   beforeEach(() => {
-    granted = [TaskdulePermissions.WORKFLOW_MANAGE];
+    granted = [TaskdulePermissions.PROJECT_WORKFLOW_MANAGE];
     confirmAccepted = true;
     confirmDialog = {
       confirm: vi.fn((_header: string, _message: string, accept: () => void) => {

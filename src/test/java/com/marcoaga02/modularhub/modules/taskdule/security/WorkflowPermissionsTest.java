@@ -31,7 +31,7 @@ class WorkflowPermissionsTest {
                 TaskdulePermissions.PROJECT_CREATE,
                 TaskdulePermissions.PROJECT_UPDATE,
                 TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.WORKFLOW_MANAGE
+                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE
         })
         void canReadWorkflow_shouldReturnTrue_whenAuthenticationHasAnyTaskdulePermission(String permission) {
             authenticateWith(permission);
@@ -52,7 +52,7 @@ class WorkflowPermissionsTest {
 
         @Test
         void canManageWorkflow_shouldReturnTrue_whenAuthenticationHasManagePermission() {
-            authenticateWith(TaskdulePermissions.WORKFLOW_MANAGE);
+            authenticateWith(TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
 
             assertThat(workflowPermissions.canManageWorkflow()).isTrue();
         }

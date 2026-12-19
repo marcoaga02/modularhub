@@ -61,7 +61,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
                 TaskdulePermissions.PROJECT_CREATE,
                 TaskdulePermissions.PROJECT_UPDATE,
                 TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.WORKFLOW_MANAGE
+                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE
         })
         void getAllProjects_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             when(projectService.getAllProjects(any(), any())).thenReturn(Page.empty());
@@ -104,7 +104,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
                     TaskdulePermissions.PROJECT_READ,
                     TaskdulePermissions.PROJECT_UPDATE,
                     TaskdulePermissions.PROJECT_DELETE,
-                    TaskdulePermissions.WORKFLOW_MANAGE);
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
 
             verifyNoInteractions(projectService);
         }
@@ -137,7 +137,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
                     TaskdulePermissions.PROJECT_READ,
                     TaskdulePermissions.PROJECT_CREATE,
                     TaskdulePermissions.PROJECT_DELETE,
-                    TaskdulePermissions.WORKFLOW_MANAGE);
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
 
             verifyNoInteractions(projectService);
         }
@@ -168,7 +168,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
                     TaskdulePermissions.PROJECT_READ,
                     TaskdulePermissions.PROJECT_CREATE,
                     TaskdulePermissions.PROJECT_UPDATE,
-                    TaskdulePermissions.WORKFLOW_MANAGE);
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
 
             verifyNoInteractions(projectService);
         }

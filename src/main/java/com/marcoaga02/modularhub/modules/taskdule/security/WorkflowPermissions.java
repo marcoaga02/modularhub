@@ -12,7 +12,7 @@ public class WorkflowPermissions {
     }
 
     public boolean canManageWorkflow() {
-        return SecurityUtils.hasPermission(TaskdulePermissions.WORKFLOW_MANAGE);
+        return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
     }
 
 }

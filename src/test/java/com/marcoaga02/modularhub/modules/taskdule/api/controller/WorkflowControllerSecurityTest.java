@@ -52,7 +52,7 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
                 TaskdulePermissions.PROJECT_CREATE,
                 TaskdulePermissions.PROJECT_UPDATE,
                 TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.WORKFLOW_MANAGE
+                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE
         })
         void getWorkflow_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             performWithPermissions(request(), permission).andExpect(status().isOk());
@@ -82,7 +82,8 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void createWorkflowState_shouldReturnCreated_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.WORKFLOW_MANAGE).andExpect(status().isCreated());
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isCreated());
         }
 
         @Test
@@ -107,7 +108,7 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void updateWorkflowState_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.WORKFLOW_MANAGE).andExpect(status().isOk());
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE).andExpect(status().isOk());
         }
 
         @Test
@@ -132,7 +133,8 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void deleteWorkflowState_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.WORKFLOW_MANAGE).andExpect(status().isNoContent());
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isNoContent());
         }
 
         @Test
@@ -161,7 +163,8 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void reorderWorkflowStates_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.WORKFLOW_MANAGE).andExpect(status().isNoContent());
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isNoContent());
         }
 
         @Test
@@ -190,7 +193,8 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void updateWorkflowTransitions_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.WORKFLOW_MANAGE).andExpect(status().isNoContent());
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isNoContent());
         }
 
         @Test

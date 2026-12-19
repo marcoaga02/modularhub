@@ -29,7 +29,7 @@ class PermissionApiIT extends BaseApiIT {
                         TaskdulePermissions.PROJECT_CREATE,
                         TaskdulePermissions.PROJECT_UPDATE,
                         TaskdulePermissions.PROJECT_DELETE,
-                        TaskdulePermissions.WORKFLOW_MANAGE)))
+                        TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)))
                 .andExpect(jsonPath("$[2].permissions", contains(
                         UserManagementPermissions.USER_READ,
                         UserManagementPermissions.USER_CREATE,

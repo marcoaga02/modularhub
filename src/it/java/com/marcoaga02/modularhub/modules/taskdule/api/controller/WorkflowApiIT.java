@@ -309,7 +309,7 @@ class WorkflowApiIT extends BaseApiIT {
     }
 
     private RequestPostProcessor asManager() {
-        return jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.WORKFLOW_MANAGE);
+        return jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {
