@@ -28,10 +28,10 @@ export function stateTransitions(
   };
 }
 
-export function shownState(
-  states: WorkflowStateResponse[],
+export function shownState<S extends Pick<WorkflowStateResponse, 'id' | 'initialState'>>(
+  states: S[],
   selectedId: UUID | null,
-): WorkflowStateResponse | undefined {
+): S | undefined {
   return (
     states.find((state) => state.id === selectedId) ?? states.find((state) => state.initialState)
   );

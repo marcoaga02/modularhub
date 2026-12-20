@@ -16,7 +16,6 @@ import { RoleService } from 'app/core/api/services/role.service';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import {
   deleteBlockedReason,
-  languagesCurrentFirst,
   summarizeSelection,
   toggleGroup,
   toRoleFormValue,
@@ -27,7 +26,7 @@ import { LANGUAGES } from 'app/core/utils/constants/languages';
 import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { formSnapshot } from 'app/core/utils/functions/form.utils';
-import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
+import { injectCurrentLang, languagesCurrentFirst } from 'app/core/utils/functions/language.utils';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { getNameInitials } from 'app/core/utils/functions/text.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';

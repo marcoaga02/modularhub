@@ -78,77 +78,16 @@
 <div class="flex shrink-0 flex-col gap-4 border-b px-6 py-4">
   <app-workflow-state-warnings [state]="state()" [transitions]="transitions()" />
 
-  <div class="grid gap-4 sm:grid-cols-2">
-    <div class="flex items-start gap-3">
-      <p-toggleswitch
-        inputId="initial-state"
-        class="shrink-0"
-        [ngModel]="state().initialState"
-        [disabled]="initialRule().disabled"
-        (ngModelChange)="onInitialChange()"
-      />
-      <div>
-        <label for="initial-state" class="font-medium">
-          {{ 'modules.taskdule.pages.workflow-state-editor.switches.initial' | translate }}
-        </label>
-        <p class="text-sm text-muted">
-          {{
-            'modules.taskdule.pages.workflow-state-editor.hints.' + initialRule().hint | translate
-          }}
-        </p>
-      </div>
-    </div>
-
-    <div class="flex items-start gap-3">
-      <p-toggleswitch
-        inputId="final-state"
-        class="shrink-0"
-        [ngModel]="state().finalState"
-        [disabled]="finalRule().disabled"
-        (ngModelChange)="onFinalChange($event)"
-      />
-      <div>
-        <label for="final-state" class="font-medium">
-          {{ 'modules.taskdule.pages.workflow-state-editor.switches.final' | translate }}
-        </label>
-        <p class="text-sm text-muted">
-          {{ 'modules.taskdule.pages.workflow-state-editor.hints.' + finalRule().hint | translate }}
-        </p>
-      </div>
-    </div>
-  </div>
+  <app-workflow-state-switches
+    [state]="state()"
+    [states]="states()"
+    (flagsChange)="emitUpdate($event)"
+  />
 </div>
 
-<div class="flex shrink-0 flex-wrap items-center justify-between gap-3 px-6 pt-4">
-  <h3 class="font-semibold">
-    {{ 'modules.taskdule.pages.project-workflow.transitions.title' | translate }}
-  </h3>
-  <p-selectbutton
-    size="small"
-    [options]="directions"
-    [allowEmpty]="false"
-    [ngModel]="direction()"
-    (ngModelChange)="direction.set($event)"
-  >
-    <ng-template #item let-option>
-      {{ 'modules.taskdule.pages.project-workflow.transitions.directions.' + option | translate }}
-    </ng-template>
-  </p-selectbutton>
-</div>
-
-<div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 py-4">
-  @for (option of options(); track option.state.id) {
-    <div class="flex items-center gap-2">
-      <p-checkbox
-        [inputId]="'transition-' + option.state.id"
-        [binary]="true"
-        [ngModel]="option.checked"
-        (ngModelChange)="onOptionChange(option)"
-      />
-      <label [for]="'transition-' + option.state.id" class="text-sm">
-        {{ option.state.name }}
-      </label>
-      <app-workflow-state-tags [state]="option.state" />
-    </div>
-  }
-</div>
+<app-workflow-state-transitions
+  [state]="state()"
+  [states]="states()"
+  [transitions]="transitions()"
+  (transitionsChange)="transitionsChange.emit($event)"
+/>

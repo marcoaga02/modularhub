@@ -235,6 +235,17 @@
     "taskdule": {
       "description": "Taskdule",
       "pages": {
+        "default-workflow": {
+          "notice": "Le modifiche valgono solo per i progetti creati da ora in poi: quelli esistenti mantengono il loro workflow.",
+          "title": "Workflow di default"
+        },
+        "default-workflow-state-create": {
+          "names": "Nome dello stato"
+        },
+        "default-workflow-state-editor": {
+          "edit-names": "Modifica",
+          "names": "Nome dello stato"
+        },
         "project-card": {
           "no-description": "Nessuna descrizione",
           "workflow": "Workflow"
@@ -269,6 +280,7 @@
         },
         "project-list": {
           "creation-message": "Progetto creato con successo",
+          "default-workflow": "Workflow di default",
           "delete-message": "Progetto eliminato con successo",
           "edit-message": "Progetto modificato con successo",
           "empty": {
@@ -313,14 +325,14 @@
         },
         "workflow-state-create": {
           "create": "Crea stato",
-          "hints": {
-            "initial": "I nuovi task partiranno da questo stato invece che da quello iniziale attuale"
-          },
           "name": "Nome dello stato",
           "new-state": "Nuovo stato",
           "required-fields": "Campi obbligatori",
           "title": "Crea stato",
           "transitions-hint": "Le transizioni si configurano dopo aver creato lo stato."
+        },
+        "workflow-state-create-switches": {
+          "initial-hint": "I nuovi task partiranno da questo stato invece che da quello iniziale attuale"
         },
         "workflow-state-editor": {
           "delete-reasons": {
@@ -328,6 +340,15 @@
             "last-final": "L'unico stato finale non si può eliminare"
           },
           "edit-state": "Modifica stato",
+          "name": "Nome dello stato",
+          "rename": {
+            "cancel": "Annulla la modifica del nome",
+            "confirm": "Conferma il nuovo nome",
+            "start": "Modifica il nome"
+          }
+        },
+        "workflow-state-switches": {
+          "final": "Stato finale",
           "hints": {
             "final": "Un task in uno stato finale è completato",
             "final-not-initial": "Uno stato finale non può essere iniziale",
@@ -336,16 +357,7 @@
             "initial-not-final": "Lo stato iniziale non può essere finale",
             "last-final": "Il workflow deve avere almeno uno stato finale"
           },
-          "name": "Nome dello stato",
-          "rename": {
-            "cancel": "Annulla la modifica del nome",
-            "confirm": "Conferma il nuovo nome",
-            "start": "Modifica il nome"
-          },
-          "switches": {
-            "final": "Stato finale",
-            "initial": "Stato iniziale"
-          }
+          "initial": "Stato iniziale"
         },
         "workflow-state-view": {
           "descriptions": {

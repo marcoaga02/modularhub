@@ -18,6 +18,14 @@
         />
       </p-iconfield>
     }
+    @if (canManageDefaultWorkflow()) {
+      <p-button
+        severity="secondary"
+        [outlined]="true"
+        [label]="'modules.taskdule.pages.project-list.default-workflow' | translate"
+        [routerLink]="defaultWorkflowUrl"
+      />
+    }
     @if (canCreate()) {
       <p-button
         [label]="'modules.taskdule.pages.project-list.new-project' | translate"

@@ -2,7 +2,6 @@ import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated'
 import { UUID } from 'app/core/api/models/uuid';
 import {
   deleteBlockedReason,
-  languagesCurrentFirst,
   RoleFormValue,
   summarizeSelection,
   toggleGroup,
@@ -141,37 +140,6 @@ describe('role detail utils', () => {
 
     it('should block the deletion of a role assigned to users', () => {
       expect(deleteBlockedReason({ userCount: 1 })).toBe('in-use');
-    });
-  });
-
-  describe('languagesCurrentFirst', () => {
-    it('should put the current language first', () => {
-      expect(languagesCurrentFirst([Language.En, Language.It], 'it')).toEqual([
-        Language.It,
-        Language.En,
-      ]);
-    });
-
-    it('should keep the order when the current language is already first', () => {
-      expect(languagesCurrentFirst([Language.En, Language.It], 'en')).toEqual([
-        Language.En,
-        Language.It,
-      ]);
-    });
-
-    it('should keep the order for an unknown language', () => {
-      expect(languagesCurrentFirst([Language.En, Language.It], 'fr')).toEqual([
-        Language.En,
-        Language.It,
-      ]);
-    });
-
-    it('should not modify the given languages', () => {
-      const languages = [Language.En, Language.It];
-
-      languagesCurrentFirst(languages, 'it');
-
-      expect(languages).toEqual([Language.En, Language.It]);
     });
   });
 

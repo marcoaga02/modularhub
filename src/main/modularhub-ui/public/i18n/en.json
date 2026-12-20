@@ -235,6 +235,17 @@
     "taskdule": {
       "description": "Taskdule",
       "pages": {
+        "default-workflow": {
+          "notice": "Changes apply only to projects created from now on: existing projects keep their workflow.",
+          "title": "Default workflow"
+        },
+        "default-workflow-state-create": {
+          "names": "State name"
+        },
+        "default-workflow-state-editor": {
+          "edit-names": "Edit",
+          "names": "State name"
+        },
         "project-card": {
           "no-description": "No description",
           "workflow": "Workflow"
@@ -269,6 +280,7 @@
         },
         "project-list": {
           "creation-message": "Project created successfully",
+          "default-workflow": "Default workflow",
           "delete-message": "Project deleted successfully",
           "edit-message": "Project updated successfully",
           "empty": {
@@ -313,14 +325,14 @@
         },
         "workflow-state-create": {
           "create": "Create state",
-          "hints": {
-            "initial": "New tasks will start from this state instead of the current initial one"
-          },
           "name": "State name",
           "new-state": "New state",
           "required-fields": "Required fields",
           "title": "Create state",
           "transitions-hint": "You can set the transitions once the state is created."
+        },
+        "workflow-state-create-switches": {
+          "initial-hint": "New tasks will start from this state instead of the current initial one"
         },
         "workflow-state-editor": {
           "delete-reasons": {
@@ -328,6 +340,15 @@
             "last-final": "The only final state cannot be deleted"
           },
           "edit-state": "Edit state",
+          "name": "State name",
+          "rename": {
+            "cancel": "Discard the name change",
+            "confirm": "Confirm the new name",
+            "start": "Edit the name"
+          }
+        },
+        "workflow-state-switches": {
+          "final": "Final state",
           "hints": {
             "final": "A task in a final state is completed",
             "final-not-initial": "A final state cannot be initial",
@@ -336,16 +357,7 @@
             "initial-not-final": "The initial state cannot be final",
             "last-final": "The workflow must have at least one final state"
           },
-          "name": "State name",
-          "rename": {
-            "cancel": "Discard the name change",
-            "confirm": "Confirm the new name",
-            "start": "Edit the name"
-          },
-          "switches": {
-            "final": "Final state",
-            "initial": "Initial state"
-          }
+          "initial": "Initial state"
         },
         "workflow-state-view": {
           "descriptions": {

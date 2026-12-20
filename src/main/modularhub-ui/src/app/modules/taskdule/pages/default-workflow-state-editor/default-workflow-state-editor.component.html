@@ -1,0 +1,83 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  <div class="flex min-w-0 flex-1 flex-col">
+    <span class="text-sm text-muted">
+      {{ 'modules.taskdule.pages.workflow-state-editor.edit-state' | translate }}
+    </span>
+    <h2 class="truncate text-xl font-semibold">{{ localizedState().name }}</h2>
+  </div>
+  <div class="flex shrink-0 items-center gap-2">
+    <app-workflow-state-tags [state]="localizedState()" />
+  </div>
+  <span
+    class="shrink-0"
+    [pTooltip]="
+      'modules.taskdule.pages.workflow-state-editor.delete-reasons.' + deleteReason() | translate
+    "
+    [tooltipDisabled]="!deleteReason()"
+    tooltipPosition="left"
+  >
+    <p-button
+      icon="pi pi-trash"
+      severity="danger"
+      [outlined]="true"
+      [label]="'general.button.label.delete' | translate"
+      [disabled]="!!deleteReason()"
+      (onClick)="onDeleteClick()"
+    />
+  </span>
+</header>
+
+<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+  <div class="flex flex-col gap-3 border-b px-6 py-4">
+    <div class="flex items-center justify-between gap-3">
+      <h3 class="font-semibold">
+        {{ 'modules.taskdule.pages.default-workflow-state-editor.names' | translate }}
+      </h3>
+      @if (!editing()) {
+        <p-button
+          icon="pi pi-pencil"
+          [text]="true"
+          size="small"
+          [label]="'modules.taskdule.pages.default-workflow-state-editor.edit-names' | translate"
+          (onClick)="editing.set(true)"
+        />
+      }
+    </div>
+    <app-default-workflow-state-names
+      [(names)]="names"
+      [errors]="errors()"
+      [readonly]="!editing()"
+    />
+    @if (editing()) {
+      <div class="flex justify-end gap-3">
+        <p-button
+          severity="secondary"
+          [outlined]="true"
+          [label]="'general.button.label.cancel' | translate"
+          (onClick)="onNamesCancel()"
+        />
+        <p-button
+          [label]="'general.button.label.save' | translate"
+          [disabled]="!canSaveNames()"
+          (onClick)="onNamesSave()"
+        />
+      </div>
+    }
+  </div>
+
+  <div class="flex flex-col gap-4 border-b px-6 py-4">
+    <app-workflow-state-warnings [state]="localizedState()" [transitions]="transitions()" />
+    <app-workflow-state-switches
+      [state]="localizedState()"
+      [states]="localizedStates()"
+      (flagsChange)="emitUpdate($event)"
+    />
+  </div>
+
+  <app-workflow-state-transitions
+    [state]="localizedState()"
+    [states]="localizedStates()"
+    [transitions]="transitions()"
+    (transitionsChange)="transitionsChange.emit($event)"
+  />
+</div>

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { Badge } from 'primeng/badge';
@@ -30,12 +31,14 @@ import {
   ProjectFormComponent,
   ProjectFormConfig,
 } from 'app/modules/taskdule/pages/project-form/project-form.component';
+import { DEFAULT_WORKFLOW_URL } from 'app/modules/taskdule/taskdule.routes';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 @Component({
   selector: 'app-project-list',
   imports: [
     FormsModule,
+    RouterLink,
     TranslatePipe,
     Badge,
     Button,
@@ -62,11 +65,15 @@ export class ProjectListComponent {
   protected readonly totalRecords = signal(0);
   protected readonly first = signal(0);
   protected readonly criteria = new ProjectCriteria(0, 12);
+  protected readonly defaultWorkflowUrl = DEFAULT_WORKFLOW_URL;
   protected readonly filterSubject = new Subject<void>();
 
   protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
   protected readonly canCreate = computed(() =>
     this.accountService.hasPermission(TaskdulePermissions.PROJECT_CREATE),
+  );
+  protected readonly canManageDefaultWorkflow = computed(() =>
+    this.accountService.hasPermission(TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE),
   );
 
   constructor() {

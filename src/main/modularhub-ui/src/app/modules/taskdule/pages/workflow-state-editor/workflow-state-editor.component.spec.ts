@@ -3,16 +3,15 @@ import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
-import { Checkbox } from 'primeng/checkbox';
 import { InputText } from 'primeng/inputtext';
-import { SelectButton } from 'primeng/selectbutton';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { UUID } from 'app/core/api/models/uuid';
 import { WorkflowStateResponse, WorkflowTransition } from 'app/modules/taskdule/api/generated';
 import {
   WorkflowStateEditorComponent,
   WorkflowStateUpdate,
 } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.component';
+import { WorkflowStateSwitchesComponent } from 'app/modules/taskdule/pages/workflow-state-switches/workflow-state-switches.component';
+import { WorkflowStateTransitionsComponent } from 'app/modules/taskdule/pages/workflow-state-transitions/workflow-state-transitions.component';
 
 describe('WorkflowStateEditorComponent', () => {
   const EDIT = 'pi pi-pencil';
@@ -77,16 +76,14 @@ describe('WorkflowStateEditorComponent', () => {
     button(icon).onClick.emit(new MouseEvent('click'));
   }
 
-  function switches(): NgModel[] {
-    return fixture.debugElement
-      .queryAll(By.directive(ToggleSwitch))
-      .map((debug) => debug.injector.get(NgModel));
+  function switchesPanel(): WorkflowStateSwitchesComponent {
+    return fixture.debugElement.query(By.directive(WorkflowStateSwitchesComponent))
+      .componentInstance;
   }
 
-  function checkboxes(): NgModel[] {
-    return fixture.debugElement
-      .queryAll(By.directive(Checkbox))
-      .map((debug) => debug.injector.get(NgModel));
+  function transitionsPanel(): WorkflowStateTransitionsComponent {
+    return fixture.debugElement.query(By.directive(WorkflowStateTransitionsComponent))
+      .componentInstance;
   }
 
   describe('rename', () => {
@@ -195,36 +192,14 @@ describe('WorkflowStateEditorComponent', () => {
   });
 
   describe('flags', () => {
-    it('should make the state initial', async () => {
+    it('should update the state with the changed flag', async () => {
       await setUp(doing);
 
-      switches()[0].viewToModelUpdate(true);
-
-      expect(updates).toEqual([
-        { id: doing.id, request: { name: 'Doing', initialState: true, finalState: false } },
-      ]);
-    });
-
-    it('should make the state final', async () => {
-      await setUp(doing);
-
-      switches()[1].viewToModelUpdate(true);
+      switchesPanel().flagsChange.emit({ finalState: true });
 
       expect(updates).toEqual([
         { id: doing.id, request: { name: 'Doing', initialState: false, finalState: true } },
       ]);
-    });
-
-    it('should not allow to change the flags of the initial state', async () => {
-      await setUp(todo);
-
-      expect(switches().map((model) => model.isDisabled)).toEqual([true, true]);
-    });
-
-    it('should not allow to change the flags of the only final state', async () => {
-      await setUp(done);
-
-      expect(switches().map((model) => model.isDisabled)).toEqual([true, true]);
     });
   });
 
@@ -245,24 +220,12 @@ describe('WorkflowStateEditorComponent', () => {
   });
 
   describe('transitions', () => {
-    beforeEach(() => setUp(doing));
+    it('should pass on the changed transitions', async () => {
+      await setUp(doing);
 
-    it('should add a target to the state', () => {
-      checkboxes()[1].viewToModelUpdate(true);
+      transitionsPanel().transitionsChange.emit([todoToDoing, doingToDone]);
 
       expect(changes).toEqual([[todoToDoing, doingToDone]]);
-    });
-
-    it('should remove a source from the state', async () => {
-      fixture.debugElement
-        .query(By.directive(SelectButton))
-        .injector.get(NgModel)
-        .viewToModelUpdate('incoming');
-      await fixture.whenStable();
-
-      checkboxes()[0].viewToModelUpdate(false);
-
-      expect(changes).toEqual([[]]);
     });
   });
 });

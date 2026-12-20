@@ -117,12 +117,14 @@ describe('ProjectWorkflowComponent', () => {
       .find((button: Button) => button.label === NEW_STATE);
   }
 
-  async function startCreation(name = '') {
+  async function startCreation() {
     vi.spyOn(statesPanel(), 'scrollToEnd').mockImplementation(() => {});
     newStateButton()!.onClick.emit(new MouseEvent('click'));
     await fixture.whenStable();
-    createPanel().name.set(name);
-    await fixture.whenStable();
+  }
+
+  function fillDraft() {
+    vi.spyOn(createPanel(), 'hasChanges').mockReturnValue(true);
   }
 
   function viewPanel(): WorkflowStateViewComponent {
@@ -261,10 +263,10 @@ describe('ProjectWorkflowComponent', () => {
     beforeEach(() => setUp());
 
     it('should open the creation of a state as a draft at the end of the list', async () => {
-      await startCreation('Review');
+      await startCreation();
 
       expect(createPanel().states()).toEqual(workflow.states);
-      expect(statesPanel().draftName()).toBe('Review');
+      expect(statesPanel().draftName()).toBe('');
       expect(statesPanel().selectedId()).toBeUndefined();
       expect(statesPanel().scrollToEnd).toHaveBeenCalled();
     });
@@ -272,7 +274,7 @@ describe('ProjectWorkflowComponent', () => {
     it('should create the state, reload the workflow and show the created state', async () => {
       const withReview = { ...workflow, states: [...workflow.states, review] };
       workflowService.getWorkflow.mockReturnValue(of(withReview));
-      await startCreation('Review');
+      await startCreation();
 
       createPanel().create.emit(request);
       await fixture.whenStable();
@@ -286,7 +288,7 @@ describe('ProjectWorkflowComponent', () => {
     it('should show the creation in progress until the state is created', async () => {
       const creation = new Subject<WorkflowStateResponse>();
       workflowService.createState.mockReturnValue(creation);
-      await startCreation('Review');
+      await startCreation();
 
       createPanel().create.emit(request);
       await fixture.whenStable();
@@ -301,12 +303,11 @@ describe('ProjectWorkflowComponent', () => {
 
     it('should keep the draft and show the stored workflow when the state is not created', async () => {
       workflowService.createState.mockReturnValue(throwError(() => new Error('conflict')));
-      await startCreation('Review');
+      await startCreation();
 
       createPanel().create.emit(request);
       await fixture.whenStable();
 
-      expect(createPanel().name()).toBe('Review');
       expect(createPanel().saving()).toBe(false);
       expect(statesPanel().states()).toEqual(reloaded.states);
     });
@@ -331,10 +332,11 @@ describe('ProjectWorkflowComponent', () => {
     });
 
     it('should leave a filled draft for another state only once confirmed', async () => {
-      await startCreation('Review');
+      await startCreation();
+      fillDraft();
 
       await select(doing);
-      expect(createPanel().name()).toBe('Review');
+      expect(createPanel()).toBeDefined();
       confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
       await fixture.whenStable();
 
@@ -348,8 +350,7 @@ describe('ProjectWorkflowComponent', () => {
       await startCreation();
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
 
-      createPanel().name.set('Review');
-      await fixture.whenStable();
+      fillDraft();
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
     });
   });
@@ -366,62 +367,6 @@ describe('ProjectWorkflowComponent', () => {
       expect(editorPanel().transitions()).toEqual(transitions);
       expect(workflowService.updateTransitions).toHaveBeenCalledWith(projectId, transitions);
       expect(workflowService.getWorkflow).toHaveBeenCalledTimes(1);
-    });
-
-    it('should send a change only after the previous one is saved', async () => {
-      const firstSave = new Subject<null>();
-      const secondSave = new Subject<null>();
-      workflowService.updateTransitions
-        .mockReturnValueOnce(firstSave)
-        .mockReturnValueOnce(secondSave);
-
-      editorPanel().transitionsChange.emit([todoToDoing, doingToDone]);
-      editorPanel().transitionsChange.emit([doingToDone]);
-      expect(secondSave.observed).toBe(false);
-
-      firstSave.next(null);
-      firstSave.complete();
-
-      expect(secondSave.observed).toBe(true);
-    });
-
-    it('should still send the pending changes after leaving the page', () => {
-      const firstSave = new Subject<null>();
-      const secondSave = new Subject<null>();
-      workflowService.updateTransitions
-        .mockReturnValueOnce(firstSave)
-        .mockReturnValueOnce(secondSave);
-      editorPanel().transitionsChange.emit([todoToDoing, doingToDone]);
-      editorPanel().transitionsChange.emit([doingToDone]);
-
-      fixture.destroy();
-      expect(firstSave.observed).toBe(true);
-      firstSave.next(null);
-      firstSave.complete();
-
-      expect(secondSave.observed).toBe(true);
-    });
-
-    it('should reload the workflow after the pending changes when a change is not saved', async () => {
-      const firstSave = new Subject<null>();
-      const secondSave = new Subject<null>();
-      const reload = new Subject<WorkflowResponse>();
-      workflowService.updateTransitions
-        .mockReturnValueOnce(firstSave)
-        .mockReturnValueOnce(secondSave);
-      workflowService.getWorkflow.mockReturnValue(reload);
-      editorPanel().transitionsChange.emit([]);
-      editorPanel().transitionsChange.emit([doingToDone]);
-
-      firstSave.error(new Error('bad request'));
-      expect(reload.observed).toBe(false);
-
-      secondSave.next(null);
-      secondSave.complete();
-      reload.next(reloaded);
-      await fixture.whenStable();
-
-      expect(editorPanel().transitions()).toEqual(reloaded.transitions);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { UUID } from 'app/core/api/models/uuid';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
+import { DefaultWorkflowComponent } from 'app/modules/taskdule/pages/default-workflow/default-workflow.component';
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
 import { ProjectWorkflowComponent } from 'app/modules/taskdule/pages/project-workflow/project-workflow.component';
 import { projectWorkflowUrl, TASKDULE_ROUTES } from 'app/modules/taskdule/taskdule.routes';
@@ -17,8 +18,13 @@ describe('taskdule routes', () => {
     expect(await route('projects/:uuid/workflow').loadComponent!()).toBe(ProjectWorkflowComponent);
   });
 
+  it('should lazy load the default workflow', async () => {
+    expect(await route('default-workflow').loadComponent!()).toBe(DefaultWorkflowComponent);
+  });
+
   it('should protect every page from unsaved changes', () => {
     expect(TASKDULE_ROUTES.map((r) => r.canDeactivate)).toEqual([
+      [unsavedChangesGuard],
       [unsavedChangesGuard],
       [unsavedChangesGuard],
     ]);

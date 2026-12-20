@@ -1,13 +1,10 @@
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AutoFocus } from 'primeng/autofocus';
 import { Button } from 'primeng/button';
-import { Checkbox } from 'primeng/checkbox';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
-import { SelectButton } from 'primeng/selectbutton';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Tooltip } from 'primeng/tooltip';
 import { UUID } from 'app/core/api/models/uuid';
 import {
@@ -15,22 +12,15 @@ import {
   WorkflowStateResponse,
   WorkflowTransition,
 } from 'app/modules/taskdule/api/generated';
-import {
-  isDuplicateName,
-  toggleTransition,
-  TRANSITION_DIRECTIONS,
-  TransitionDirection,
-  transitionOptions,
-  TransitionOption,
-} from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
+import { isDuplicateName } from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
 import {
   deleteBlockedReason,
-  finalSwitchRule,
-  initialSwitchRule,
   renamedTo,
   stateRequest,
 } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.utils';
+import { WorkflowStateSwitchesComponent } from 'app/modules/taskdule/pages/workflow-state-switches/workflow-state-switches.component';
 import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-state-tags/workflow-state-tags.component';
+import { WorkflowStateTransitionsComponent } from 'app/modules/taskdule/pages/workflow-state-transitions/workflow-state-transitions.component';
 import { WorkflowStateWarningsComponent } from 'app/modules/taskdule/pages/workflow-state-warnings/workflow-state-warnings.component';
 
 export interface WorkflowStateUpdate {
@@ -45,13 +35,12 @@ export interface WorkflowStateUpdate {
     TranslatePipe,
     AutoFocus,
     Button,
-    Checkbox,
     InputText,
     Message,
-    SelectButton,
-    ToggleSwitch,
     Tooltip,
+    WorkflowStateSwitchesComponent,
     WorkflowStateTagsComponent,
+    WorkflowStateTransitionsComponent,
     WorkflowStateWarningsComponent,
   ],
   templateUrl: './workflow-state-editor.component.html',
@@ -65,9 +54,6 @@ export class WorkflowStateEditorComponent {
   readonly remove = output<WorkflowStateResponse>();
   readonly transitionsChange = output<WorkflowTransition[]>();
 
-  protected readonly directions = TRANSITION_DIRECTIONS;
-  protected readonly direction = signal<TransitionDirection>('outgoing');
-
   private readonly stateName = computed(() => this.state().name);
   protected readonly editing = linkedSignal({ source: this.stateName, computation: () => false });
   protected readonly name = linkedSignal(() => this.stateName());
@@ -77,13 +63,8 @@ export class WorkflowStateEditorComponent {
   protected readonly newName = computed(() =>
     this.duplicateName() ? undefined : renamedTo(this.stateName(), this.name()),
   );
-  protected readonly initialRule = computed(() => initialSwitchRule(this.state()));
-  protected readonly finalRule = computed(() => finalSwitchRule(this.state(), this.states()));
   protected readonly deleteReason = computed(() =>
     deleteBlockedReason(this.state(), this.states()),
-  );
-  protected readonly options = computed(() =>
-    transitionOptions(this.states(), this.transitions(), this.state().id, this.direction()),
   );
 
   protected onRenameConfirm() {
@@ -102,19 +83,7 @@ export class WorkflowStateEditorComponent {
     this.remove.emit(this.state());
   }
 
-  protected onInitialChange() {
-    this.emitUpdate({ initialState: true });
-  }
-
-  protected onFinalChange(finalState: boolean) {
-    this.emitUpdate({ finalState });
-  }
-
-  protected onOptionChange(option: TransitionOption) {
-    this.transitionsChange.emit(toggleTransition(this.transitions(), option.transition));
-  }
-
-  private emitUpdate(changes: Partial<WorkflowStateRequest>) {
+  protected emitUpdate(changes: Partial<WorkflowStateRequest>) {
     this.update.emit({ id: this.state().id, request: stateRequest(this.state(), changes) });
   }
 }

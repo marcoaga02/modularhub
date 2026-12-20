@@ -4,6 +4,8 @@ import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 
 export const PROJECT_LIST_URL = '/taskdule';
 
+export const DEFAULT_WORKFLOW_URL = `${PROJECT_LIST_URL}/default-workflow`;
+
 export function projectWorkflowUrl(projectId: UUID): string[] {
   return [PROJECT_LIST_URL, 'projects', projectId, 'workflow'];
 }
@@ -22,6 +24,14 @@ export const TASKDULE_ROUTES: Routes = [
     loadComponent: () =>
       import('app/modules/taskdule/pages/project-workflow/project-workflow.component').then(
         (m) => m.ProjectWorkflowComponent,
+      ),
+    canDeactivate: [unsavedChangesGuard],
+  },
+  {
+    path: 'default-workflow',
+    loadComponent: () =>
+      import('app/modules/taskdule/pages/default-workflow/default-workflow.component').then(
+        (m) => m.DefaultWorkflowComponent,
       ),
     canDeactivate: [unsavedChangesGuard],
   },

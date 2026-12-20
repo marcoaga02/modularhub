@@ -1,4 +1,4 @@
-import { Language, PermissionGroup, RoleResponse, RoleUpdateRequest } from 'app/core/api/generated';
+import { PermissionGroup, RoleResponse, RoleUpdateRequest } from 'app/core/api/generated';
 import { LANGUAGES } from 'app/core/utils/constants/languages';
 import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
 
@@ -68,11 +68,6 @@ export function toggleGroup(permissions: string[], group: PermissionGroup): stri
 /** Why the role cannot be deleted, or nothing when it can. */
 export function deleteBlockedReason(role: Pick<RoleResponse, 'userCount'>): string | undefined {
   return role.userCount > 0 ? 'in-use' : undefined;
-}
-
-/** Moves the current language to the front and keeps the order of the others. */
-export function languagesCurrentFirst(languages: readonly Language[], current: string): Language[] {
-  return [...languages].sort((a, b) => Number(b === current) - Number(a === current));
 }
 
 /** Form value with one entry per supported language; missing translations become empty fields. */

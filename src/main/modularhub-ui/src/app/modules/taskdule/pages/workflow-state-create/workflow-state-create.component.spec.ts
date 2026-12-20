@@ -4,12 +4,12 @@ import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { WorkflowStateRequest, WorkflowStateResponse } from 'app/modules/taskdule/api/generated';
 import { WorkflowStateCreateComponent } from 'app/modules/taskdule/pages/workflow-state-create/workflow-state-create.component';
+import { WorkflowStateCreateSwitchesComponent } from 'app/modules/taskdule/pages/workflow-state-create-switches/workflow-state-create-switches.component';
 
 describe('WorkflowStateCreateComponent', () => {
   const doing: WorkflowStateResponse = {
@@ -50,12 +50,9 @@ describe('WorkflowStateCreateComponent', () => {
     await fixture.whenStable();
   }
 
-  async function toggle(index: number, checked: boolean) {
-    fixture.debugElement
-      .queryAll(By.directive(ToggleSwitch))
-      [index].injector.get(NgModel)
-      .viewToModelUpdate(checked);
-    await fixture.whenStable();
+  function switches(): WorkflowStateCreateSwitchesComponent {
+    return fixture.debugElement.query(By.directive(WorkflowStateCreateSwitchesComponent))
+      .componentInstance;
   }
 
   function buttons(): Button[] {
@@ -75,7 +72,7 @@ describe('WorkflowStateCreateComponent', () => {
   describe('create', () => {
     it('should create the state with the trimmed name and the chosen type', async () => {
       await typeName(' Review ');
-      await toggle(1, true);
+      switches().finalState.set(true);
 
       clickCreate();
 
@@ -105,21 +102,6 @@ describe('WorkflowStateCreateComponent', () => {
 
       expect(created).toEqual([]);
     });
-
-    it('should not create a state both initial and final', async () => {
-      await typeName('Review');
-      await toggle(0, true);
-      await toggle(1, true);
-
-      clickCreate();
-      await toggle(0, true);
-      clickCreate();
-
-      expect(created).toEqual([
-        { name: 'Review', initialState: false, finalState: true },
-        { name: 'Review', initialState: true, finalState: false },
-      ]);
-    });
   });
 
   describe('cancel', () => {
@@ -145,7 +127,7 @@ describe('WorkflowStateCreateComponent', () => {
     it('should have no changes until something is filled', async () => {
       expect(fixture.componentInstance.hasChanges()).toBe(false);
 
-      await toggle(0, true);
+      switches().initialState.set(true);
 
       expect(fixture.componentInstance.hasChanges()).toBe(true);
     });

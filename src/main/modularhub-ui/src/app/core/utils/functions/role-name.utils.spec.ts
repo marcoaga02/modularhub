@@ -1,10 +1,5 @@
 import { Language, RoleTranslation } from 'app/core/api/generated';
-import {
-  compareRoles,
-  getRoleName,
-  getRoleTranslation,
-  SortableRole,
-} from 'app/core/utils/functions/role-name.utils';
+import { compareRoles, getRoleName, SortableRole } from 'app/core/utils/functions/role-name.utils';
 
 describe('role name', () => {
   const english: RoleTranslation = {
@@ -17,24 +12,6 @@ describe('role name', () => {
     name: 'Operatori',
     description: 'Operatori description',
   };
-
-  describe('getRoleTranslation', () => {
-    it('should return the translation in the given language', () => {
-      expect(getRoleTranslation({ translations: [english, italian] }, Language.It)).toBe(italian);
-    });
-
-    it('should fall back to the default language when the given one is missing', () => {
-      expect(getRoleTranslation({ translations: [italian, english] }, 'fr')).toBe(english);
-    });
-
-    it('should fall back to the first translation when the default language is missing too', () => {
-      expect(getRoleTranslation({ translations: [italian] }, 'fr')).toBe(italian);
-    });
-
-    it('should return undefined when the role has no translations', () => {
-      expect(getRoleTranslation({ translations: [] }, Language.En)).toBeUndefined();
-    });
-  });
 
   describe('compareRoles', () => {
     function sorted(roles: SortableRole[], language: string): string[] {

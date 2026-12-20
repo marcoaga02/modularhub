@@ -1,0 +1,77 @@
+<div class="flex items-center gap-2">
+  <p-button
+    icon="pi pi-arrow-left"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    [routerLink]="projectListUrl"
+    [ariaLabel]="'modules.taskdule.pages.project-workflow.back' | translate"
+  />
+  <div class="flex flex-1 items-center gap-3">
+    <h1 class="text-2xl font-semibold">
+      {{ 'modules.taskdule.pages.default-workflow.title' | translate }}
+    </h1>
+    @if (!canManage()) {
+      <p-tag
+        severity="secondary"
+        icon="pi pi-lock"
+        [value]="'modules.taskdule.pages.project-workflow.read-only' | translate"
+      />
+    }
+  </div>
+  @if (canManage() && !loading()) {
+    <p-button
+      [label]="'modules.taskdule.pages.project-workflow.new-state' | translate"
+      [disabled]="creating()"
+      (onClick)="onAddClick()"
+    />
+  }
+</div>
+
+<p-message severity="info" icon="pi pi-info-circle">
+  {{ 'modules.taskdule.pages.default-workflow.notice' | translate }}
+</p-message>
+
+@if (loading()) {
+  <div class="flex justify-center py-12">
+    <p-progress-spinner />
+  </div>
+} @else {
+  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+    <app-workflow-states
+      [states]="localizedStates()"
+      [transitions]="workflow().transitions"
+      [canManage]="canManage()"
+      [selectedId]="listSelectedId()"
+      [draftName]="draftName()"
+      (selectState)="onSelectState($event)"
+      (reorder)="onReorder($event)"
+    />
+    @if (creating()) {
+      <app-default-workflow-state-create
+        [states]="workflow().states"
+        [saving]="saving()"
+        (create)="onCreate($event)"
+        (cancelled)="creating.set(false)"
+      />
+    } @else if (canManage()) {
+      @if (shown(); as shown) {
+        <app-default-workflow-state-editor
+          [state]="shown"
+          [states]="workflow().states"
+          [transitions]="workflow().transitions"
+          (update)="onUpdate($event)"
+          (remove)="onRemove($event)"
+          (transitionsChange)="onTransitionsChange($event)"
+        />
+      }
+    } @else if (localizedShown(); as shown) {
+      <app-workflow-state-view
+        [state]="shown"
+        [states]="localizedStates()"
+        [transitions]="workflow().transitions"
+        (selectState)="selectedId.set($event)"
+      />
+    }
+  </div>
+}

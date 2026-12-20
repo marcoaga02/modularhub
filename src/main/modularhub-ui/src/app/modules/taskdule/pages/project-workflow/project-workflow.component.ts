@@ -1,20 +1,10 @@
-import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
-import {
-  catchError,
-  concatMap,
-  EMPTY,
-  finalize,
-  Observable,
-  retry,
-  Subject,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { finalize, Observable, retry, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
@@ -37,6 +27,7 @@ import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/taskdule.routes';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
+import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-queue.utils';
 
 @Component({
   selector: 'app-project-workflow',
@@ -61,8 +52,8 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   private readonly workflowService = inject(WorkflowService);
   private readonly accountService = inject(AccountService);
   private readonly confirmDialog = inject(ConfirmDialogService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly projectId = inject(ActivatedRoute).snapshot.paramMap.get('uuid') as UUID;
+  private readonly enqueue = injectWriteQueue(() => this.fetchWorkflow());
 
   private readonly statesComponent = viewChild(WorkflowStatesComponent);
   private readonly createComponent = viewChild(WorkflowStateCreateComponent);
@@ -73,7 +64,6 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   protected readonly selectedId = signal<UUID | null>(null);
   protected readonly creating = signal(false);
   protected readonly saving = signal(false);
-  private readonly writes = new Subject<Observable<unknown>>();
 
   protected readonly canManage = computed(() =>
     this.accountService.hasPermission(TaskdulePermissions.PROJECT_WORKFLOW_MANAGE),
@@ -82,14 +72,9 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   protected readonly listSelectedId = computed(() =>
     this.creating() ? undefined : this.shown()?.id,
   );
-  protected readonly draftName = computed(() =>
-    this.creating() ? (this.createComponent()?.name() ?? '') : null,
-  );
+  protected readonly draftName = computed(() => (this.creating() ? '' : null));
 
   constructor() {
-    this.writes.pipe(concatMap((write) => write)).subscribe();
-    this.destroyRef.onDestroy(() => this.writes.complete());
-
     this.fetchWorkflow()
       .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
       .subscribe({
@@ -164,17 +149,6 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
     if (this.hasUnsavedChanges()) {
       event.preventDefault();
     }
-  }
-
-  private enqueue(write: Observable<unknown>) {
-    this.writes.next(
-      write.pipe(
-        catchError(() => {
-          this.writes.next(this.fetchWorkflow().pipe(catchError(() => EMPTY)));
-          return EMPTY;
-        }),
-      ),
-    );
   }
 
   private thenReload(write: Observable<unknown>) {

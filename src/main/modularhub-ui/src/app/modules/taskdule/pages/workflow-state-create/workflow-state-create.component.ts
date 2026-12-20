@@ -5,14 +5,22 @@ import { AutoFocus } from 'primeng/autofocus';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { WorkflowStateRequest, WorkflowStateResponse } from 'app/modules/taskdule/api/generated';
+import { WorkflowStateCreateSwitchesComponent } from 'app/modules/taskdule/pages/workflow-state-create-switches/workflow-state-create-switches.component';
 import { stateNameError } from 'app/modules/taskdule/pages/workflow-state-create/workflow-state-create.utils';
 
 @Component({
   selector: 'app-workflow-state-create',
-  imports: [FormsModule, TranslatePipe, AutoFocus, Button, InputText, Message, ToggleSwitch],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    AutoFocus,
+    Button,
+    InputText,
+    Message,
+    WorkflowStateCreateSwitchesComponent,
+  ],
   templateUrl: './workflow-state-create.component.html',
   host: { class: 'flex max-h-[40rem] flex-col overflow-hidden rounded-xl border bg-content' },
 })
@@ -24,7 +32,7 @@ export class WorkflowStateCreateComponent {
   readonly create = output<WorkflowStateRequest>();
   readonly cancelled = output<void>();
 
-  readonly name = signal('');
+  protected readonly name = signal('');
   protected readonly initialState = signal(false);
   protected readonly finalState = signal(false);
   private readonly submitted = signal(false);
@@ -36,20 +44,6 @@ export class WorkflowStateCreateComponent {
   });
 
   readonly hasChanges = computed(() => !!this.name() || this.initialState() || this.finalState());
-
-  protected onInitialChange(initialState: boolean) {
-    this.initialState.set(initialState);
-    if (initialState) {
-      this.finalState.set(false);
-    }
-  }
-
-  protected onFinalChange(finalState: boolean) {
-    this.finalState.set(finalState);
-    if (finalState) {
-      this.initialState.set(false);
-    }
-  }
 
   protected onCancelClick() {
     if (this.hasChanges()) {
