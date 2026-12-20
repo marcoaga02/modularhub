@@ -36,7 +36,7 @@ class DefaultWorkflowInitializerTest {
     private ArgumentCaptor<List<DefaultWorkflowState>> savedStates;
 
     @Test
-    void run_shouldCreateTheDefaultWorkflowFromToDoToDone_whenNoDefaultStateExists() {
+    void run_shouldCreateTheDefaultWorkflowFromDraftToDoneOrCanceled_whenNoDefaultStateExists() {
         when(defaultWorkflowStateRepository.count()).thenReturn(0L);
 
         initializer.run(ARGS);
@@ -47,25 +47,31 @@ class DefaultWorkflowInitializerTest {
                         DefaultWorkflowState::getPosition, DefaultWorkflowState::isInitialState,
                         DefaultWorkflowState::isFinalState)
                 .containsExactly(
-                        tuple("To Do", "Da fare", 0, true, false),
-                        tuple("In Progress", "In corso", 1, false, false),
-                        tuple("Done", "Completato", 2, false, true));
+                        tuple("Draft", "Bozza", 0, true, false),
+                        tuple("To Do", "Da fare", 1, false, false),
+                        tuple("In Progress", "In corso", 2, false, false),
+                        tuple("Done", "Completato", 3, false, true),
+                        tuple("Canceled", "Annullato", 4, false, true));
     }
 
     @Test
-    void run_shouldConnectAdjacentDefaultStatesInBothDirections_whenNoDefaultStateExists() {
+    void run_shouldAllowToCancelReopenAndStepBack_whenNoDefaultStateExists() {
         when(defaultWorkflowStateRepository.count()).thenReturn(0L);
 
         initializer.run(ARGS);
 
         verify(defaultWorkflowStateRepository).saveAll(savedStates.capture());
         List<DefaultWorkflowState> states = savedStates.getValue();
-        DefaultWorkflowState todo = states.getFirst();
-        DefaultWorkflowState progress = states.get(1);
-        DefaultWorkflowState done = states.getLast();
-        assertThat(todo.getTargets()).containsExactly(progress);
-        assertThat(progress.getTargets()).containsExactlyInAnyOrder(todo, done);
+        DefaultWorkflowState draft = states.getFirst();
+        DefaultWorkflowState todo = states.get(1);
+        DefaultWorkflowState progress = states.get(2);
+        DefaultWorkflowState done = states.get(3);
+        DefaultWorkflowState canceled = states.getLast();
+        assertThat(draft.getTargets()).containsExactlyInAnyOrder(todo, canceled);
+        assertThat(todo.getTargets()).containsExactlyInAnyOrder(draft, progress, canceled);
+        assertThat(progress.getTargets()).containsExactlyInAnyOrder(todo, done, canceled);
         assertThat(done.getTargets()).containsExactly(progress);
+        assertThat(canceled.getTargets()).containsExactly(todo);
     }
 
     @Test

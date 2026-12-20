@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.defaultState;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.contains;
@@ -79,10 +80,16 @@ class DefaultWorkflowApiIT extends BaseApiIT {
 
     @BeforeEach
     void setUp() {
-        List<DefaultWorkflowState> states = storedStates();
-        todo = states.getFirst();
-        progress = states.get(1);
-        done = states.getLast();
+        defaultWorkflowStateRepository.deleteAll();
+        todo = defaultState(0, "To Do", "Da fare");
+        progress = defaultState(1, "In Progress", "In corso");
+        done = defaultState(2, "Done", "Completato");
+        todo.setInitialState(true);
+        done.setFinalState(true);
+        todo.getTargets().add(progress);
+        progress.getTargets().addAll(List.of(todo, done));
+        done.getTargets().add(progress);
+        defaultWorkflowStateRepository.saveAll(List.of(todo, progress, done));
     }
 
     @AfterEach

@@ -199,7 +199,7 @@ class ProjectApiIT extends BaseApiIT {
             assertThat(workflowStateRepository.findAll())
                     .filteredOn(state -> state.getProject().getId().equals(saved.getId()))
                     .extracting(WorkflowState::getName)
-                    .containsExactlyInAnyOrder("Da fare", "In corso", "Completato");
+                    .containsExactlyInAnyOrder("Bozza", "Da fare", "In corso", "Completato", "Annullato");
         }
 
         @Test

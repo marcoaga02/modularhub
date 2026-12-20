@@ -47,8 +47,10 @@ class WorkflowServiceIT extends BaseITWithMockIdentity {
                 .extracting(WorkflowState::getName, WorkflowState::isInitialState, WorkflowState::isFinalState,
                         state -> state.getTargets().stream().map(WorkflowState::getName).sorted().toList())
                 .containsExactlyInAnyOrder(
-                        tuple("Da fare", true, false, List.of("In corso")),
-                        tuple("In corso", false, false, List.of("Completato", "Da fare")),
-                        tuple("Completato", false, true, List.of("In corso")));
+                        tuple("Bozza", true, false, List.of("Annullato", "Da fare")),
+                        tuple("Da fare", false, false, List.of("Annullato", "Bozza", "In corso")),
+                        tuple("In corso", false, false, List.of("Annullato", "Completato", "Da fare")),
+                        tuple("Completato", false, true, List.of("In corso")),
+                        tuple("Annullato", false, true, List.of("Da fare")));
     }
 }

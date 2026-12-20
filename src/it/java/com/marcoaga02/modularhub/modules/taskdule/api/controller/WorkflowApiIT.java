@@ -16,7 +16,6 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
-import com.marcoaga02.modularhub.modules.taskdule.domain.service.WorkflowService;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +33,7 @@ import java.util.List;
 import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -61,9 +61,6 @@ class WorkflowApiIT extends BaseApiIT {
     private WorkflowStateRepository workflowStateRepository;
 
     @Autowired
-    private WorkflowService workflowService;
-
-    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -86,11 +83,15 @@ class WorkflowApiIT extends BaseApiIT {
     @BeforeEach
     void setUp() {
         alpha = projectRepository.save(project("ALPHA"));
-        workflowService.copyDefaultWorkflow(alpha, Language.EN);
-        List<WorkflowState> states = workflowStateRepository.findByProjectOrderByPosition(alpha);
-        todo = states.getFirst();
-        progress = states.get(1);
-        done = states.getLast();
+        todo = state(alpha, "To Do", 0);
+        progress = state(alpha, "In Progress", 1);
+        done = state(alpha, "Done", 2);
+        todo.setInitialState(true);
+        done.setFinalState(true);
+        todo.getTargets().add(progress);
+        progress.getTargets().addAll(List.of(todo, done));
+        done.getTargets().add(progress);
+        workflowStateRepository.saveAll(List.of(todo, progress, done));
     }
 
     @AfterEach

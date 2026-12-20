@@ -44,12 +44,10 @@ public class DefaultWorkflowInitializer implements ApplicationRunner {
                 .mapToObj(position -> state(names.get(position), position))
                 .toList();
 
-        for (int i = 1; i < states.size(); i++) {
-            states.get(i - 1).getTargets().add(states.get(i));
-            states.get(i).getTargets().add(states.get(i - 1));
-        }
-        states.getFirst().setInitialState(true);
-        states.getLast().setFinalState(true);
+        states.get(DefaultWorkflowConstants.INITIAL_STATE).setInitialState(true);
+        DefaultWorkflowConstants.FINAL_STATES.forEach(position -> states.get(position).setFinalState(true));
+        DefaultWorkflowConstants.TRANSITIONS.forEach((from, targets) -> targets
+                .forEach(to -> states.get(from).getTargets().add(states.get(to))));
 
         return states;
     }

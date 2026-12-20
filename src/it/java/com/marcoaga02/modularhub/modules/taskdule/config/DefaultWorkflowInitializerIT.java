@@ -29,8 +29,10 @@ class DefaultWorkflowInitializerIT extends BaseITWithMockIdentity {
                 .extracting(state -> state.getName(Language.EN), DefaultWorkflowState::getPosition,
                         state -> state.getTargets().size())
                 .containsExactly(
-                        tuple("To Do", 0, 1),
-                        tuple("In Progress", 1, 2),
-                        tuple("Done", 2, 1));
+                        tuple("Draft", 0, 2),
+                        tuple("To Do", 1, 3),
+                        tuple("In Progress", 2, 3),
+                        tuple("Done", 3, 1),
+                        tuple("Canceled", 4, 1));
     }
 }
