@@ -60,7 +60,6 @@ public class SystemRoleInitializer implements ApplicationRunner {
         if (!translations.equals(role.getTranslations())) {
             role.getTranslations().clear();
             role.getTranslations().addAll(translations);
-            roleRepository.save(role);
             log.info("System role {} translations aligned", code);
         }
     }

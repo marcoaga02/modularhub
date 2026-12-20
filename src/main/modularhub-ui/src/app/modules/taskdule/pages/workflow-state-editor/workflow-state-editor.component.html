@@ -1,0 +1,93 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  <div class="flex min-w-0 flex-1 flex-col">
+    <span class="text-sm text-muted">
+      {{ 'modules.taskdule.pages.workflow-state-editor.edit-state' | translate }}
+    </span>
+    @if (editing()) {
+      <div class="flex items-center gap-1">
+        <input
+          pInputText
+          [pAutoFocus]="true"
+          [(ngModel)]="name"
+          maxlength="50"
+          class="min-w-0 flex-1 text-xl font-semibold"
+          [invalid]="duplicateName()"
+          [attr.aria-label]="'modules.taskdule.pages.workflow-state-editor.name' | translate"
+          (keydown.enter)="onRenameConfirm()"
+          (keydown.escape)="onRenameCancel()"
+        />
+        <p-button
+          icon="pi pi-check"
+          [text]="true"
+          [rounded]="true"
+          [disabled]="!newName()"
+          [ariaLabel]="'modules.taskdule.pages.workflow-state-editor.rename.confirm' | translate"
+          (onClick)="onRenameConfirm()"
+        />
+        <p-button
+          icon="pi pi-times"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          [ariaLabel]="'modules.taskdule.pages.workflow-state-editor.rename.cancel' | translate"
+          (onClick)="onRenameCancel()"
+        />
+      </div>
+      @if (duplicateName()) {
+        <p-message severity="error" size="small" variant="simple">
+          {{ 'modules.taskdule.pages.project-workflow.state.duplicate-name' | translate }}
+        </p-message>
+      }
+    } @else {
+      <div class="flex min-w-0 items-center gap-2">
+        <h2 class="truncate text-xl font-semibold">{{ state().name }}</h2>
+        <p-button
+          icon="pi pi-pencil"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          size="small"
+          [ariaLabel]="'modules.taskdule.pages.workflow-state-editor.rename.start' | translate"
+          (onClick)="editing.set(true)"
+        />
+      </div>
+    }
+  </div>
+  <div class="flex shrink-0 items-center gap-2">
+    <app-workflow-state-tags [state]="state()" />
+  </div>
+  <span
+    class="shrink-0"
+    [pTooltip]="
+      'modules.taskdule.pages.workflow-state-editor.delete-reasons.' + deleteReason() | translate
+    "
+    [tooltipDisabled]="!deleteReason()"
+    tooltipPosition="left"
+  >
+    <p-button
+      icon="pi pi-trash"
+      severity="danger"
+      [outlined]="true"
+      [label]="'general.button.label.delete' | translate"
+      [disabled]="!!deleteReason()"
+      (onClick)="onDeleteClick()"
+    />
+  </span>
+</header>
+
+<div class="flex shrink-0 flex-col gap-4 border-b px-6 py-4">
+  <app-workflow-state-warnings [state]="state()" [transitions]="transitions()" />
+
+  <app-workflow-state-switches
+    [state]="state()"
+    [states]="states()"
+    (flagsChange)="emitUpdate($event)"
+  />
+</div>
+
+<app-workflow-state-transitions
+  [state]="state()"
+  [states]="states()"
+  [transitions]="transitions()"
+  (transitionsChange)="transitionsChange.emit($event)"
+/>

@@ -1,6 +1,7 @@
 import { RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { compareRoles, getRoleTranslation } from 'app/core/utils/functions/role-name.utils';
+import { getTranslation } from 'app/core/utils/functions/language.utils';
+import { compareRoles } from 'app/core/utils/functions/role-name.utils';
 
 export type AssignableRole = RoleSummary & { label: string; description: string };
 
@@ -19,7 +20,7 @@ export function groupAssignableRoles(
 ): AssignableRoleGroup[] {
   const groups = new Map<string, AssignableRole[]>();
   for (const role of roles) {
-    const translation = getRoleTranslation(role, language);
+    const translation = getTranslation(role.translations, language);
     const item = {
       ...role,
       label: translation?.name ?? '',

@@ -44,6 +44,13 @@
         "deselect-all": "Deselect all",
         "required-fields": "Required fields",
         "save": "Save changes",
+        "delete": {
+          "title": "Delete role",
+          "message": "The role will be deleted permanently. Continue?",
+          "reasons": {
+            "in-use": "A role assigned to users cannot be deleted"
+          }
+        },
         "create-role": "Create role",
         "new-role": "New role",
         "create": "Create role",
@@ -121,6 +128,23 @@
         },
         "last-admin": "At least one active administrator must remain",
         "not-found": "User not found"
+      },
+      "workflow-state": {
+        "already-exists": "A state named {{value}} already exists in the workflow",
+        "initial": {
+          "not-deletable": "The initial state cannot be deleted: choose another initial state first",
+          "required": "The workflow needs an initial state: choose another initial state instead"
+        },
+        "initial-and-final": "The initial state cannot be final",
+        "invalid-order": "The given order does not match the workflow states",
+        "last-final": "The workflow needs at least one final state",
+        "not-found": "Workflow state not found",
+        "translations-duplicated": "The state has more than one translation for the languages: {{languages}}",
+        "translations-missing": "The state name is missing for the languages: {{languages}}"
+      },
+      "workflow-transition": {
+        "self-loop": "A state cannot have a transition to itself",
+        "unknown-state": "A transition refers to a state that does not exist in the workflow"
       }
     },
     "validation": {
@@ -131,7 +155,6 @@
   "general": {
     "button": {
       "label": {
-        "add": "Add",
         "cancel": "Cancel",
         "clear-filters": "Clear filters",
         "close": "Close",
@@ -209,11 +232,23 @@
     }
   },
   "modules": {
-    "taskflow": {
-      "description": "TaskFlow",
+    "taskdule": {
+      "description": "Taskdule",
       "pages": {
+        "default-workflow": {
+          "notice": "Changes apply only to projects created from now on: existing projects keep their workflow.",
+          "title": "Default workflow"
+        },
+        "default-workflow-state-create": {
+          "names": "State name"
+        },
+        "default-workflow-state-editor": {
+          "edit-names": "Edit",
+          "names": "State name"
+        },
         "project-card": {
-          "no-description": "No description"
+          "no-description": "No description",
+          "workflow": "Workflow"
         },
         "project-delete": {
           "code-warning": "Deletion cannot be undone and the code {{code}} can no longer be used for a new project.",
@@ -245,6 +280,7 @@
         },
         "project-list": {
           "creation-message": "Project created successfully",
+          "default-workflow": "Default workflow",
           "delete-message": "Project deleted successfully",
           "edit-message": "Project updated successfully",
           "empty": {
@@ -261,6 +297,87 @@
           "filter-placeholder": "Search projects",
           "new-project": "New project",
           "title": "Projects"
+        },
+        "project-workflow": {
+          "back": "Back to projects",
+          "delete-state": {
+            "message": "The transitions from and to this state will be deleted too. Continue?",
+            "title": "Delete state"
+          },
+          "new-state": "New state",
+          "read-only": "Read only",
+          "state": {
+            "dead-end": "Dead end",
+            "duplicate-name": "A state with this name already exists",
+            "final": "Final",
+            "initial": "Initial",
+            "name-required": "Required field",
+            "unreachable": "Unreachable"
+          },
+          "title": "Workflow",
+          "transitions": {
+            "directions": {
+              "incoming": "Incoming",
+              "outgoing": "Outgoing"
+            },
+            "title": "Transitions"
+          }
+        },
+        "workflow-state-create": {
+          "create": "Create state",
+          "name": "State name",
+          "new-state": "New state",
+          "required-fields": "Required fields",
+          "title": "Create state",
+          "transitions-hint": "You can set the transitions once the state is created."
+        },
+        "workflow-state-create-switches": {
+          "initial-hint": "New tasks will start from this state instead of the current initial one"
+        },
+        "workflow-state-editor": {
+          "delete-reasons": {
+            "initial": "The initial state cannot be deleted",
+            "last-final": "The only final state cannot be deleted"
+          },
+          "edit-state": "Edit state",
+          "name": "State name",
+          "rename": {
+            "cancel": "Discard the name change",
+            "confirm": "Confirm the new name",
+            "start": "Edit the name"
+          }
+        },
+        "workflow-state-switches": {
+          "final": "Final state",
+          "hints": {
+            "final": "A task in a final state is completed",
+            "final-not-initial": "A final state cannot be initial",
+            "initial": "New tasks start from the initial state",
+            "initial-locked": "New tasks start here. To change it, make another state initial",
+            "initial-not-final": "The initial state cannot be final",
+            "last-final": "The workflow must have at least one final state"
+          },
+          "initial": "Initial state"
+        },
+        "workflow-state-view": {
+          "descriptions": {
+            "final": "A task in a final state is completed",
+            "initial": "New tasks start from the initial state"
+          },
+          "empty": {
+            "incoming": "No incoming transitions",
+            "outgoing": "No outgoing transitions"
+          }
+        },
+        "workflow-state-warnings": {
+          "dead-end": "Not final and without outgoing transitions: tasks get stuck here",
+          "unreachable": "Not initial and no state leads here: no task can reach it"
+        },
+        "workflow-states": {
+          "draft": "Draft",
+          "drag": "Drag to reorder",
+          "new-state": "New state",
+          "title": "States"
         }
       }
     },
@@ -365,6 +482,8 @@
     "PROJECT_CREATE": "Project creation",
     "PROJECT_UPDATE": "Project editing",
     "PROJECT_DELETE": "Project deletion",
+    "PROJECT_WORKFLOW_MANAGE": "Project workflow management",
+    "DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
     "USER_UPDATE": "Edit users",
@@ -373,7 +492,7 @@
     "USER_PASSWORD_RESET": "Reset passwords",
     "providers": {
       "CORE": "Platform",
-      "TASKFLOW": "TaskFlow",
+      "TASKDULE": "Taskdule",
       "USER_MANAGEMENT": "User management"
     },
     "descriptions": {
@@ -382,6 +501,8 @@
       "PROJECT_CREATE": "Creates new projects (includes viewing)",
       "PROJECT_UPDATE": "Edits the name and description of projects (includes viewing)",
       "PROJECT_DELETE": "Deletes projects (includes viewing)",
+      "PROJECT_WORKFLOW_MANAGE": "Configures the states and transitions of project workflows (includes viewing)",
+      "DEFAULT_WORKFLOW_MANAGE": "Configures the states and transitions of the default workflow, copied into new projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",
       "USER_UPDATE": "Edit the data of existing users (includes viewing)",
@@ -391,7 +512,7 @@
     },
     "provider-descriptions": {
       "CORE": "Platform roles and permissions",
-      "TASKFLOW": "Projects and their management",
+      "TASKDULE": "Projects and their management",
       "USER_MANAGEMENT": "Platform users and their roles"
     }
   }

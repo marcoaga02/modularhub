@@ -36,9 +36,10 @@ describe('plugin routes', () => {
   };
 
   const loadDummy = () => Promise.resolve(DummyComponent);
-  const registry: Record<string, Route['loadComponent']> = {
-    users: loadDummy,
-    reports: loadDummy,
+  const loadDummyRoutes = () => Promise.resolve([{ path: '', component: DummyComponent }]);
+  const registry: Record<string, Route['loadChildren']> = {
+    users: loadDummyRoutes,
+    reports: loadDummyRoutes,
   };
   const roles: CorePage = {
     path: 'roles',
@@ -49,26 +50,24 @@ describe('plugin routes', () => {
   };
 
   describe('buildRoutes', () => {
-    it('should create a lazy route for every registered plugin', () => {
+    it('should lazy load the routes of every registered plugin', () => {
       const routes = buildRoutes([users, reports], [], registry);
 
       expect(routes.slice(1, -1)).toEqual([
         {
           path: 'users',
-          loadComponent: loadDummy,
-          canDeactivate: [unsavedChangesGuard],
+          loadChildren: loadDummyRoutes,
           data: { title: 'users.description' },
         },
         {
           path: 'reports',
-          loadComponent: loadDummy,
-          canDeactivate: [unsavedChangesGuard],
+          loadChildren: loadDummyRoutes,
           data: { title: 'reports.description' },
         },
       ]);
     });
 
-    it('should skip the plugins without a registered component', () => {
+    it('should skip the plugins without registered routes', () => {
       const routes = buildRoutes([unknown, users], [], registry);
 
       expect(routes.map((r) => r.path)).toEqual(['', 'users', '**']);
@@ -87,8 +86,7 @@ describe('plugin routes', () => {
       expect(routes.slice(1, -1)).toEqual([
         {
           path: 'users',
-          loadComponent: loadDummy,
-          canDeactivate: [unsavedChangesGuard],
+          loadChildren: loadDummyRoutes,
           data: { title: 'users.description' },
         },
         {

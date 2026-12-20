@@ -1,0 +1,10 @@
+@if (summary().deadEnd) {
+  <p-message severity="warn" size="small" icon="pi pi-exclamation-triangle">
+    {{ 'modules.taskdule.pages.workflow-state-warnings.dead-end' | translate }}
+  </p-message>
+}
+@if (summary().unreachable) {
+  <p-message severity="warn" size="small" icon="pi pi-exclamation-triangle">
+    {{ 'modules.taskdule.pages.workflow-state-warnings.unreachable' | translate }}
+  </p-message>
+}

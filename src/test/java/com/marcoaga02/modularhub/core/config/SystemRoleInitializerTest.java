@@ -118,8 +118,7 @@ class SystemRoleInitializerTest {
         assertThat(core.getTranslations())
                 .isSameAs(managedTranslations)
                 .containsExactlyInAnyOrderElementsOf(providerTranslations(CORE));
-        verify(roleRepository).save(core);
-        verify(roleRepository, times(1)).save(any());
+        verify(roleRepository, never()).save(any());
     }
 
     @Test

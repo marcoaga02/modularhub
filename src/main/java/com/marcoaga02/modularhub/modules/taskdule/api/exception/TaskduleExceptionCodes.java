@@ -1,0 +1,50 @@
+package com.marcoaga02.modularhub.modules.taskdule.api.exception;
+
+public final class TaskduleExceptionCodes {
+
+    private TaskduleExceptionCodes() {
+        /* This utility class should not be instantiated */
+    }
+
+    public static final class Model {
+
+        private Model() {
+        }
+
+        public static final class Project {
+
+            public static final String NOT_FOUND = "exception.model.project.not-found";
+            public static final String ALREADY_EXISTS_NAME = "exception.model.project.already-exists.name";
+            public static final String ALREADY_EXISTS_CODE = "exception.model.project.already-exists.code";
+
+            private Project() {
+            }
+        }
+
+        public static final class WorkflowState {
+
+            public static final String NOT_FOUND = "exception.model.workflow-state.not-found";
+            public static final String ALREADY_EXISTS = "exception.model.workflow-state.already-exists";
+            public static final String INITIAL_NOT_DELETABLE = "exception.model.workflow-state.initial.not-deletable";
+            public static final String INITIAL_REQUIRED = "exception.model.workflow-state.initial.required";
+            public static final String INITIAL_AND_FINAL = "exception.model.workflow-state.initial-and-final";
+            public static final String LAST_FINAL = "exception.model.workflow-state.last-final";
+            public static final String INVALID_ORDER = "exception.model.workflow-state.invalid-order";
+            public static final String TRANSLATIONS_MISSING = "exception.model.workflow-state.translations-missing";
+            public static final String TRANSLATIONS_DUPLICATED =
+                    "exception.model.workflow-state.translations-duplicated";
+
+            private WorkflowState() {
+            }
+        }
+
+        public static final class WorkflowTransition {
+
+            public static final String SELF_LOOP = "exception.model.workflow-transition.self-loop";
+            public static final String UNKNOWN_STATE = "exception.model.workflow-transition.unknown-state";
+
+            private WorkflowTransition() {
+            }
+        }
+    }
+}

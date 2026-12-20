@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(UserPermissions.class)
 class UserControllerSecurityTest extends BaseControllerSecurityTest {
 
-    private static final String USER_URL = "/users/user-uuid";
+    private static final String USER_URL = "/user-management/users/user-uuid";
 
     private static final String UPDATE_BODY = """
             {
@@ -68,7 +68,7 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
     class GetAllUsers {
 
         private MockHttpServletRequestBuilder request() {
-            return get("/users");
+            return get("/user-management/users");
         }
 
         @Test
@@ -150,7 +150,7 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
     class CreateUser {
 
         private MockHttpServletRequestBuilder request() {
-            return post("/users")
+            return post("/user-management/users")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(CREATE_BODY);
         }
@@ -286,7 +286,7 @@ class UserControllerSecurityTest extends BaseControllerSecurityTest {
     class GetAssignableRoles {
 
         private MockHttpServletRequestBuilder request() {
-            return get("/users/assignable-roles");
+            return get("/user-management/users/assignable-roles");
         }
 
         @Test

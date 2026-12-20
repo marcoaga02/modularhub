@@ -1,0 +1,33 @@
+<div class="flex items-start gap-3">
+  <p-toggleswitch
+    inputId="new-initial-state"
+    class="shrink-0"
+    [ngModel]="initialState()"
+    (ngModelChange)="onInitialChange($event)"
+  />
+  <div>
+    <label for="new-initial-state" class="font-medium">
+      {{ 'modules.taskdule.pages.workflow-state-switches.initial' | translate }}
+    </label>
+    <p class="text-sm text-muted">
+      {{ 'modules.taskdule.pages.workflow-state-create-switches.initial-hint' | translate }}
+    </p>
+  </div>
+</div>
+
+<div class="flex items-start gap-3">
+  <p-toggleswitch
+    inputId="new-final-state"
+    class="shrink-0"
+    [ngModel]="finalState()"
+    (ngModelChange)="onFinalChange($event)"
+  />
+  <div>
+    <label for="new-final-state" class="font-medium">
+      {{ 'modules.taskdule.pages.workflow-state-switches.final' | translate }}
+    </label>
+    <p class="text-sm text-muted">
+      {{ 'modules.taskdule.pages.workflow-state-switches.hints.final' | translate }}
+    </p>
+  </div>
+</div>

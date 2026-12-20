@@ -1,0 +1,47 @@
+<header class="flex shrink-0 flex-col border-b px-6 py-4">
+  <span class="text-sm text-muted">
+    {{ 'modules.taskdule.pages.workflow-state-create.title' | translate }}
+  </span>
+  <h2 class="text-xl font-semibold">
+    {{ 'modules.taskdule.pages.workflow-state-create.new-state' | translate }}
+  </h2>
+</header>
+
+<div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-4">
+  <div class="flex flex-col gap-2">
+    <span class="text-sm font-medium">
+      {{ 'modules.taskdule.pages.default-workflow-state-create.names' | translate }}
+      <span class="text-danger">*</span>
+    </span>
+    <app-default-workflow-state-names [(names)]="names" [errors]="shownErrors()" />
+  </div>
+
+  <app-workflow-state-create-switches [(initialState)]="initialState" [(finalState)]="finalState" />
+
+  <p class="text-sm text-muted">
+    {{ 'modules.taskdule.pages.workflow-state-create.transitions-hint' | translate }}
+  </p>
+</div>
+
+<footer
+  class="flex shrink-0 items-center justify-between gap-4 border-t bg-content-hover px-6 py-3"
+>
+  <span class="text-sm text-muted">
+    <span class="text-danger">*</span>
+    {{ 'modules.taskdule.pages.workflow-state-create.required-fields' | translate }}
+  </span>
+  <div class="flex shrink-0 gap-3">
+    <p-button
+      severity="secondary"
+      [outlined]="true"
+      [label]="'general.button.label.cancel' | translate"
+      [disabled]="saving()"
+      (onClick)="onCancelClick()"
+    />
+    <p-button
+      [label]="'modules.taskdule.pages.workflow-state-create.create' | translate"
+      [loading]="saving()"
+      (onClick)="onCreateClick()"
+    />
+  </div>
+</footer>

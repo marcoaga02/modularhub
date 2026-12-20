@@ -367,13 +367,13 @@ class UserServiceTest {
         }
 
         @Test
-        void updateUser_shouldSaveUserBeforeUpdatingIdentityUser() {
+        void updateUser_shouldFlushUserBeforeUpdatingIdentityUser() {
             mockExistingUser();
 
             userService.updateUser(existingUser.getUuid(), updateRequestKeepingUniqueFields());
 
             InOrder inOrder = inOrder(userRepository, identityService);
-            inOrder.verify(userRepository).saveAndFlush(existingUser);
+            inOrder.verify(userRepository).flush();
             inOrder.verify(identityService).updateUser(eq(IDENTITY_ID), any());
         }
 
@@ -397,7 +397,7 @@ class UserServiceTest {
             verify(userRepository).findByTaxIdNumberAndDeletedOnIsNull(NEW_TAX_ID);
             verify(userRepository).findByUsernameAndDeletedOnIsNull(NEW_USERNAME);
             verify(userRepository).findByEmailAndDeletedOnIsNull(NEW_EMAIL);
-            verify(userRepository).saveAndFlush(existingUser);
+            verify(userRepository).flush();
         }
 
         @Test
@@ -484,7 +484,7 @@ class UserServiceTest {
 
             assertLastAdmin(() -> userService.updateUser(existingUser.getUuid(), request));
 
-            verify(userRepository, never()).saveAndFlush(any());
+            verify(userRepository, never()).flush();
             verifyNoInteractions(identityService);
         }
 
@@ -496,12 +496,12 @@ class UserServiceTest {
             userService.updateUser(existingUser.getUuid(), updateRequestKeepingUniqueFields());
 
             verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
-            verify(userRepository).saveAndFlush(existingUser);
+            verify(userRepository).flush();
         }
 
         private void assertNothingUpdated() {
             verify(userMapper, never()).updateEntity(any(UserUpdateRequestDTO.class), any());
-            verify(userRepository, never()).saveAndFlush(any());
+            verify(userRepository, never()).flush();
             verifyNoInteractions(identityService);
         }
 
@@ -536,14 +536,12 @@ class UserServiceTest {
             UserResponseDTO dto = new UserResponseDTO();
             mockExistingUser();
             mockRoles(requested);
-            when(userRepository.saveAndFlush(existingUser)).thenReturn(existingUser);
             when(userMapper.toDto(existingUser)).thenReturn(dto);
 
             UserResponseDTO result = userService.updateUserRoles(existingUser.getUuid(), rolesRequest(requested));
 
             assertThat(result).isSameAs(dto);
             assertThat(existingUser.getRoles()).containsExactly(requested);
-            verify(userRepository).saveAndFlush(existingUser);
             verifyNoInteractions(identityService);
         }
 
@@ -555,7 +553,6 @@ class UserServiceTest {
             userService.updateUserRoles(existingUser.getUuid(), rolesRequest());
 
             assertThat(existingUser.getRoles()).isEmpty();
-            verify(userRepository).saveAndFlush(existingUser);
             verifyNoInteractions(roleRepository);
         }
 
@@ -572,7 +569,6 @@ class UserServiceTest {
                             assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Model.Role.NOT_FOUND));
 
             assertThat(existingUser.getRoles()).containsExactly(previous);
-            verify(userRepository, never()).saveAndFlush(any());
         }
 
         @Test
@@ -582,7 +578,6 @@ class UserServiceTest {
 
             assertUserNotFound(() -> userService.updateUserRoles(UNKNOWN_UUID, request));
 
-            verify(userRepository, never()).saveAndFlush(any());
             verifyNoInteractions(roleRepository);
         }
 
@@ -596,7 +591,6 @@ class UserServiceTest {
 
             assertLastAdmin(() -> userService.updateUserRoles(existingUser.getUuid(), request));
 
-            verify(userRepository, never()).saveAndFlush(any());
         }
 
         @Test
@@ -609,7 +603,6 @@ class UserServiceTest {
             userService.updateUserRoles(existingUser.getUuid(), rolesRequest());
 
             assertThat(existingUser.getRoles()).isEmpty();
-            verify(userRepository).saveAndFlush(existingUser);
         }
 
         @Test
@@ -622,7 +615,6 @@ class UserServiceTest {
             userService.updateUserRoles(existingUser.getUuid(), rolesRequest(admin));
 
             verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
-            verify(userRepository).saveAndFlush(existingUser);
         }
 
         private void mockRoles(Role... roles) {
@@ -653,7 +645,7 @@ class UserServiceTest {
             assertThat(existingUser.getDeletedOn()).isBetween(before, OffsetDateTime.now());
             assertThat(existingUser.getRoles()).isEmpty();
             InOrder inOrder = inOrder(userRepository, identityService);
-            inOrder.verify(userRepository).saveAndFlush(existingUser);
+            inOrder.verify(userRepository).flush();
             inOrder.verify(identityService).deleteUser(IDENTITY_ID);
         }
 
@@ -667,7 +659,7 @@ class UserServiceTest {
             assertLastAdmin(() -> userService.deleteUser(existingUser.getUuid()));
 
             assertThat(existingUser.getDeletedOn()).isNull();
-            verify(userRepository, never()).saveAndFlush(any());
+            verify(userRepository, never()).flush();
             verifyNoInteractions(identityService);
         }
 
@@ -702,7 +694,7 @@ class UserServiceTest {
 
             assertUserNotFound(() -> userService.deleteUser(UNKNOWN_UUID));
 
-            verify(userRepository, never()).saveAndFlush(any());
+            verify(userRepository, never()).flush();
             verifyNoInteractions(accountService, identityService);
         }
     }

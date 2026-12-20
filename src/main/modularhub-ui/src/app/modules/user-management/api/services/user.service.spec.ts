@@ -61,7 +61,7 @@ describe('UserService', () => {
 
     const result = firstValueFrom(service.getUsers(criteria));
 
-    const request = httpTesting.expectOne((r) => r.url === `${apiUrl}/users`);
+    const request = httpTesting.expectOne((r) => r.url === `${apiUrl}/user-management/users`);
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('text')).toBe('mario');
     expect(request.request.params.get('page')).toBe('2');
@@ -77,7 +77,7 @@ describe('UserService', () => {
   it('should get a user by id', async () => {
     const result = firstValueFrom(service.getUserById(userId));
 
-    const request = httpTesting.expectOne(`${apiUrl}/users/${userId}`);
+    const request = httpTesting.expectOne(`${apiUrl}/user-management/users/${userId}`);
     expect(request.request.method).toBe('GET');
     request.flush(user);
 
@@ -89,7 +89,7 @@ describe('UserService', () => {
 
     const result = firstValueFrom(service.createUser(createRequest));
 
-    const request = httpTesting.expectOne(`${apiUrl}/users`);
+    const request = httpTesting.expectOne(`${apiUrl}/user-management/users`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(createRequest);
     request.flush(user);
@@ -100,7 +100,7 @@ describe('UserService', () => {
   it('should update a user', async () => {
     const result = firstValueFrom(service.updateUser(userId, updateRequest));
 
-    const request = httpTesting.expectOne(`${apiUrl}/users/${userId}`);
+    const request = httpTesting.expectOne(`${apiUrl}/user-management/users/${userId}`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual(updateRequest);
     request.flush(user);
@@ -112,7 +112,7 @@ describe('UserService', () => {
     const roleIds = ['role-id' as UUID];
     const result = firstValueFrom(service.updateUserRoles(userId, roleIds));
 
-    const request = httpTesting.expectOne(`${apiUrl}/users/${userId}/roles`);
+    const request = httpTesting.expectOne(`${apiUrl}/user-management/users/${userId}/roles`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ roleIds });
     request.flush(user);
@@ -123,7 +123,7 @@ describe('UserService', () => {
   it('should delete a user', async () => {
     const result = firstValueFrom(service.deleteUser(userId));
 
-    const request = httpTesting.expectOne(`${apiUrl}/users/${userId}`);
+    const request = httpTesting.expectOne(`${apiUrl}/user-management/users/${userId}`);
     expect(request.request.method).toBe('DELETE');
     request.flush(null);
 
@@ -133,7 +133,7 @@ describe('UserService', () => {
   it('should reset the password of a user', async () => {
     const result = firstValueFrom(service.resetPassword(userId));
 
-    const request = httpTesting.expectOne(`${apiUrl}/users/${userId}/reset-password`);
+    const request = httpTesting.expectOne(`${apiUrl}/user-management/users/${userId}/reset-password`);
     expect(request.request.method).toBe('POST');
     request.flush(null);
 
@@ -153,7 +153,7 @@ describe('UserService', () => {
     ];
     const result = firstValueFrom(service.getAssignableRoles());
 
-    const request = httpTesting.expectOne(`${apiUrl}/users/assignable-roles`);
+    const request = httpTesting.expectOne(`${apiUrl}/user-management/users/assignable-roles`);
     expect(request.request.method).toBe('GET');
     request.flush(roles);
 

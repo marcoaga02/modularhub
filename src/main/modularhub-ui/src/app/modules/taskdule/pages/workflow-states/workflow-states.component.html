@@ -1,0 +1,63 @@
+<div class="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
+  <h2 class="font-semibold">{{ 'modules.taskdule.pages.workflow-states.title' | translate }}</h2>
+  <p-badge [value]="states().length" class="bg-accent-subtle text-accent" />
+</div>
+
+<div
+  cdkScrollable
+  cdkDropList
+  [cdkDropListDisabled]="!canManage()"
+  (cdkDropListDropped)="onDrop($event)"
+  class="min-h-0 flex-1 overflow-y-auto"
+>
+  @for (row of rows(); track row.state) {
+    <div
+      cdkDrag
+      class="flex cursor-pointer items-center gap-2 min-h-12 border-b border-l-4 px-3 py-2"
+      [class]="
+        row.state.id === selectedId()
+          ? 'border-l-primary bg-highlight text-on-highlight'
+          : 'border-l-transparent bg-content hover:bg-content-hover'
+      "
+      (click)="selectState.emit(row.state.id)"
+    >
+      @if (canManage()) {
+        <i
+          cdkDragHandle
+          class="pi pi-bars cursor-grab text-muted"
+          [attr.aria-label]="'modules.taskdule.pages.workflow-states.drag' | translate"
+        ></i>
+      }
+      <span class="min-w-0 flex-1 truncate text-sm">{{ row.state.name }}</span>
+      @if (row.deadEnd) {
+        <p-tag
+          severity="warn"
+          icon="pi pi-exclamation-triangle"
+          [value]="'modules.taskdule.pages.project-workflow.state.dead-end' | translate"
+        />
+      }
+      @if (row.unreachable) {
+        <p-tag
+          severity="warn"
+          icon="pi pi-exclamation-triangle"
+          [value]="'modules.taskdule.pages.project-workflow.state.unreachable' | translate"
+        />
+      }
+      <app-workflow-state-tags [state]="row.state" />
+    </div>
+  }
+  @if (draftName() !== null) {
+    <div
+      class="flex items-center gap-2 min-h-12 border-b border-l-4 border-l-primary bg-highlight px-3 py-2 text-on-highlight"
+    >
+      <i class="pi pi-plus"></i>
+      <span class="min-w-0 flex-1 truncate text-sm italic">
+        {{ draftName() || ('modules.taskdule.pages.workflow-states.new-state' | translate) }}
+      </span>
+      <p-tag
+        severity="secondary"
+        [value]="'modules.taskdule.pages.workflow-states.draft' | translate"
+      />
+    </div>
+  }
+</div>

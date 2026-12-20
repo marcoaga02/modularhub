@@ -36,22 +36,21 @@ export function providePluginRoutes(): EnvironmentProviders {
 }
 
 /**
- * Routes for the plugins and the core pages. Plugins missing from the registry get no route; the
- * root and unknown paths redirect to the first plugin, then to the first core page, then to the
- * fallback.
+ * Routes for the plugins and the core pages. Each plugin lazy loads the routes of its module, which
+ * inherit its title; plugins missing from the registry get no route. The root and unknown paths
+ * redirect to the first plugin, then to the first core page, then to the fallback.
  */
 export function buildRoutes(
   plugins: Plugin[],
   corePages: CorePage[],
-  registry: Record<string, Route['loadComponent']> = PLUGIN_REGISTRY,
+  registry: Record<string, Route['loadChildren']> = PLUGIN_REGISTRY,
 ): Routes {
   const defaultPath = plugins[0]?.path ?? corePages[0]?.path ?? FALLBACK_PATH;
   const pluginRoutes: Routes = plugins
     .filter((p) => registry[p.path])
     .map((p) => ({
       path: p.path,
-      loadComponent: registry[p.path],
-      canDeactivate: [unsavedChangesGuard],
+      loadChildren: registry[p.path],
       data: { title: p.description },
     }));
   const coreRoutes: Routes = corePages.map((page) => ({

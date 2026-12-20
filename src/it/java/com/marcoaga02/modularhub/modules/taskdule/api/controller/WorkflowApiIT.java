@@ -1,0 +1,325 @@
+package com.marcoaga02.modularhub.modules.taskdule.api.controller;
+
+import com.marcoaga02.modularhub.config.BaseApiIT;
+import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
+import com.marcoaga02.modularhub.core.config.PermissionAuthoritiesConverter;
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
+import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateOrderRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
+import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Set;
+
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.hamcrest.Matchers.contains;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class WorkflowApiIT extends BaseApiIT {
+
+    private static final String WORKFLOW = "/taskdule/projects/{uuid}/workflow";
+    private static final String STATES = WORKFLOW + "/states";
+    private static final String STATE = STATES + "/{stateUuid}";
+    private static final String ORDER = STATES + "/order";
+    private static final String TRANSITIONS = WORKFLOW + "/transitions";
+    private static final String MANAGER_IDENTITY_ID = "manager-identity-id";
+
+    @Autowired
+    private ProjectRepository projectRepository;
+
+    @Autowired
+    private WorkflowStateRepository workflowStateRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private RoleRepository roleRepository;
+
+    @Autowired
+    private PermissionAuthoritiesConverter permissionAuthoritiesConverter;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private Project alpha;
+
+    private WorkflowState todo;
+
+    private WorkflowState progress;
+
+    private WorkflowState done;
+
+    @BeforeEach
+    void setUp() {
+        alpha = projectRepository.save(project("ALPHA"));
+        todo = state(alpha, "To Do", 0);
+        progress = state(alpha, "In Progress", 1);
+        done = state(alpha, "Done", 2);
+        todo.setInitialState(true);
+        done.setFinalState(true);
+        todo.getTargets().add(progress);
+        progress.getTargets().addAll(List.of(todo, done));
+        done.getTargets().add(progress);
+        workflowStateRepository.saveAll(List.of(todo, progress, done));
+    }
+
+    @AfterEach
+    void cleanUp() {
+        workflowStateRepository.deleteAll();
+        projectRepository.deleteAll();
+        userRepository.deleteAll();
+    }
+
+    @Nested
+    class Security {
+
+        @Test
+        void getWorkflow_shouldReturnOk_whenUserHasOnlyTheProjectReadPermission() throws Exception {
+            mockMvc.perform(get(WORKFLOW, alpha.getUuid()).with(jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_READ)))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        void createWorkflowState_shouldReturnForbiddenAndKeepTheWorkflow_whenUserHasOnlyTheProjectReadPermission()
+                throws Exception {
+            mockMvc.perform(post(STATES, alpha.getUuid())
+                            .with(jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_READ))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(stateRequest("Review", false, false))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
+
+            assertThat(storedStates()).extracting(WorkflowState::getName)
+                    .containsExactly("To Do", "In Progress", "Done");
+        }
+
+        @Test
+        void createWorkflowState_shouldReturnCreated_whenPermissionComesFromTheTaskduleSystemRole() throws Exception {
+            User manager = user("manager", Language.IT);
+            manager.getRoles().add(roleRepository.findByCode(TaskdulePermissions.NAMESPACE).orElseThrow());
+            userRepository.save(manager);
+
+            mockMvc.perform(post(STATES, alpha.getUuid())
+                            .with(SecurityMockMvcRequestPostProcessors.jwt()
+                                    .jwt(jwt -> jwt.subject(manager.getIdentityId()))
+                                    .authorities(permissionAuthoritiesConverter))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(stateRequest("Review", false, false))))
+                    .andExpect(status().isCreated());
+        }
+    }
+
+    @Nested
+    class GetWorkflow {
+
+        @Test
+        void getWorkflow_shouldReturnTheStatesInOrderWithTheirTransitions() throws Exception {
+            mockMvc.perform(get(WORKFLOW, alpha.getUuid()).with(asManager()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.states[*].name", contains("To Do", "In Progress", "Done")))
+                    .andExpect(jsonPath("$.states[*].initialState", contains(true, false, false)))
+                    .andExpect(jsonPath("$.states[*].finalState", contains(false, false, true)))
+                    .andExpect(jsonPath("$.transitions[*].from",
+                            contains(todo.getUuid(), progress.getUuid(), progress.getUuid(), done.getUuid())))
+                    .andExpect(jsonPath("$.transitions[*].to",
+                            contains(progress.getUuid(), todo.getUuid(), done.getUuid(), progress.getUuid())));
+        }
+
+        @Test
+        void getWorkflow_shouldReturnNotFound_whenTheProjectIsDeleted() throws Exception {
+            alpha.setDeletedOn(OffsetDateTime.now());
+            projectRepository.save(alpha);
+
+            mockMvc.perform(get(WORKFLOW, alpha.getUuid()).with(asManager()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
+        }
+    }
+
+    @Nested
+    class CreateWorkflowState {
+
+        @Test
+        void createWorkflowState_shouldAppendTheStateAndMoveTheInitialFlag() throws Exception {
+            mockMvc.perform(json(post(STATES, alpha.getUuid()), stateRequest(" Backlog ", true, false)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.name").value("Backlog"))
+                    .andExpect(jsonPath("$.initialState").value(true));
+
+            assertThat(storedStates())
+                    .extracting(WorkflowState::getName, WorkflowState::getPosition, WorkflowState::isInitialState)
+                    .containsExactly(
+                            tuple("To Do", 0, false),
+                            tuple("In Progress", 1, false),
+                            tuple("Done", 2, false),
+                            tuple("Backlog", 3, true));
+        }
+
+        @Test
+        void createWorkflowState_shouldReturnConflict_whenTheNameDiffersOnlyByCase() throws Exception {
+            mockMvc.perform(json(post(STATES, alpha.getUuid()), stateRequest("DONE", false, false)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.ALREADY_EXISTS));
+
+            assertThat(storedStates()).hasSize(3);
+        }
+    }
+
+    @Nested
+    class UpdateWorkflowState {
+
+        @Test
+        void updateWorkflowState_shouldPersistTheNameAndTheFlags() throws Exception {
+            mockMvc.perform(json(put(STATE, alpha.getUuid(), progress.getUuid()), stateRequest("Review", false, true)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(progress.getUuid()))
+                    .andExpect(jsonPath("$.name").value("Review"))
+                    .andExpect(jsonPath("$.finalState").value(true));
+
+            assertThat(storedStates())
+                    .extracting(WorkflowState::getName, WorkflowState::isFinalState)
+                    .containsExactly(tuple("To Do", false), tuple("Review", true), tuple("Done", true));
+        }
+
+        @Test
+        void updateWorkflowState_shouldReturnConflict_whenTheLastFinalStateLosesItsFlag() throws Exception {
+            mockMvc.perform(json(put(STATE, alpha.getUuid(), done.getUuid()), stateRequest("Done", false, false)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.LAST_FINAL));
+
+            assertThat(storedStates().getLast().isFinalState()).isTrue();
+        }
+
+        @Test
+        void updateWorkflowState_shouldReturnNotFound_whenTheStateBelongsToAnotherProject() throws Exception {
+            Project beta = projectRepository.save(project("BETA"));
+
+            mockMvc.perform(json(put(STATE, beta.getUuid(), progress.getUuid()), stateRequest("Review", false, false)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.NOT_FOUND));
+        }
+    }
+
+    @Nested
+    class DeleteWorkflowState {
+
+        @Test
+        void deleteWorkflowState_shouldDeleteTheStateWithItsTransitions() throws Exception {
+            mockMvc.perform(delete(STATE, alpha.getUuid(), progress.getUuid()).with(asManager()))
+                    .andExpect(status().isNoContent());
+
+            assertThat(storedStates())
+                    .extracting(WorkflowState::getName, state -> state.getTargets().size())
+                    .containsExactly(tuple("To Do", 0), tuple("Done", 0));
+        }
+
+        @Test
+        void deleteWorkflowState_shouldReturnConflict_whenTheStateIsInitial() throws Exception {
+            mockMvc.perform(delete(STATE, alpha.getUuid(), todo.getUuid()).with(asManager()))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.WorkflowState.INITIAL_NOT_DELETABLE));
+
+            assertThat(storedStates()).hasSize(3);
+        }
+    }
+
+    @Nested
+    class ReorderWorkflowStates {
+
+        @Test
+        void reorderWorkflowStates_shouldPersistTheNewOrder() throws Exception {
+            WorkflowStateOrderRequestDTO request = new WorkflowStateOrderRequestDTO()
+                    .stateIds(List.of(done.getUuid(), todo.getUuid(), progress.getUuid()));
+
+            mockMvc.perform(json(put(ORDER, alpha.getUuid()), request))
+                    .andExpect(status().isNoContent());
+
+            assertThat(storedStates()).extracting(WorkflowState::getName)
+                    .containsExactly("Done", "To Do", "In Progress");
+        }
+    }
+
+    @Nested
+    class UpdateWorkflowTransitions {
+
+        @Test
+        void updateWorkflowTransitions_shouldReplaceTheStoredTransitions() throws Exception {
+            WorkflowTransitionsRequestDTO request = new WorkflowTransitionsRequestDTO().transitions(Set.of(
+                    new WorkflowTransitionDTO().from(todo.getUuid()).to(done.getUuid())));
+
+            mockMvc.perform(json(put(TRANSITIONS, alpha.getUuid()), request))
+                    .andExpect(status().isNoContent());
+
+            assertThat(storedStates())
+                    .extracting(WorkflowState::getName,
+                            state -> state.getTargets().stream().map(WorkflowState::getName).toList())
+                    .containsExactly(
+                            tuple("To Do", List.of("Done")),
+                            tuple("In Progress", List.of()),
+                            tuple("Done", List.of()));
+        }
+
+        @Test
+        void updateWorkflowTransitions_shouldStoreARepeatedTransitionOnce() throws Exception {
+            String transition = "{\"from\":\"%s\",\"to\":\"%s\"}".formatted(todo.getUuid(), done.getUuid());
+
+            mockMvc.perform(put(TRANSITIONS, alpha.getUuid()).with(asManager())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"transitions\":[%s,%s]}".formatted(transition, transition)))
+                    .andExpect(status().isNoContent());
+
+            assertThat(storedStates().getFirst().getTargets()).extracting(WorkflowState::getName)
+                    .containsExactly("Done");
+        }
+    }
+
+    private List<WorkflowState> storedStates() {
+        return workflowStateRepository.findByProjectOrderByPosition(alpha);
+    }
+
+    private RequestPostProcessor asManager() {
+        return jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
+    }
+
+    private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {
+        return request.with(asManager())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(body));
+    }
+
+    private static WorkflowStateRequestDTO stateRequest(String name, boolean initialState, boolean finalState) {
+        return new WorkflowStateRequestDTO().name(name).initialState(initialState).finalState(finalState);
+    }
+}

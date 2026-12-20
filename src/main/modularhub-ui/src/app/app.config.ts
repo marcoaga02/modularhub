@@ -14,7 +14,7 @@ import { provideOAuthClient } from 'angular-oauth2-oidc';
 import { environment } from 'environments/environment';
 import { provideApi } from 'app/core/api/generated';
 import { provideApi as provideUserManagementApi } from 'app/modules/user-management/api/generated';
-import { provideApi as provideTaskflowApi } from 'app/modules/taskflow/api/generated';
+import { provideApi as provideTaskduleApi } from 'app/modules/taskdule/api/generated';
 import { registerLocaleData } from '@angular/common';
 import localeIt from '@angular/common/locales/it';
 import localeEn from '@angular/common/locales/en';
@@ -44,7 +44,7 @@ export const appConfig: ApplicationConfig = {
     provideOAuthClient(),
     provideApi(environment.apiUrl),
     provideUserManagementApi(environment.apiUrl),
-    provideTaskflowApi(environment.apiUrl),
+    provideTaskduleApi(environment.apiUrl),
     provideTranslateService({
       loader: provideTranslateHttpLoader({
         prefix: './i18n/',

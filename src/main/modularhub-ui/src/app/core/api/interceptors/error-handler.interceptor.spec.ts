@@ -74,6 +74,16 @@ describe('errorHandlerInterceptor', () => {
     ]);
   });
 
+  it('should pass the other params of the error to its message', async () => {
+    await failWith({
+      timestamp: '2026-01-01T00:00:00Z',
+      errorCode: 'exception.model.project.already-exists.code',
+      params: { value: 'WEB' },
+    });
+
+    expect(messages[0].data).toEqual({ value: 'WEB', fields: undefined });
+  });
+
   it('should show no invalid fields when the field list is empty', async () => {
     await failWith({
       timestamp: '2026-01-01T00:00:00Z',

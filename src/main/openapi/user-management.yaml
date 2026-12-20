@@ -9,7 +9,7 @@ security:
 tags:
   - name: User
 paths:
-  /users:
+  /user-management/users:
     get:
       tags:
         - User
@@ -80,7 +80,7 @@ paths:
           $ref: 'common.yaml#/components/responses/InternalServerError'
         '503':
           $ref: 'common.yaml#/components/responses/ServiceUnavailable'
-  /users/{uuid}:
+  /user-management/users/{uuid}:
     parameters:
       - $ref: '#/components/parameters/UserUuid'
     get:
@@ -152,7 +152,7 @@ paths:
           $ref: 'common.yaml#/components/responses/InternalServerError'
         '503':
           $ref: 'common.yaml#/components/responses/ServiceUnavailable'
-  /users/{uuid}/reset-password:
+  /user-management/users/{uuid}/reset-password:
     parameters:
       - $ref: '#/components/parameters/UserUuid'
     post:
@@ -172,7 +172,7 @@ paths:
           $ref: 'common.yaml#/components/responses/InternalServerError'
         '503':
           $ref: 'common.yaml#/components/responses/ServiceUnavailable'
-  /users/{uuid}/roles:
+  /user-management/users/{uuid}/roles:
     parameters:
       - $ref: '#/components/parameters/UserUuid'
     put:
@@ -202,7 +202,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /users/assignable-roles:
+  /user-management/users/assignable-roles:
     get:
       tags:
         - User

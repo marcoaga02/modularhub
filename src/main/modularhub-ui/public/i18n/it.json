@@ -44,6 +44,13 @@
         "deselect-all": "Deseleziona tutti",
         "required-fields": "Campi obbligatori",
         "save": "Salva modifiche",
+        "delete": {
+          "title": "Elimina ruolo",
+          "message": "Il ruolo verrà eliminato definitivamente. Continuare?",
+          "reasons": {
+            "in-use": "Un ruolo assegnato a degli utenti non si può eliminare"
+          }
+        },
         "create-role": "Crea ruolo",
         "new-role": "Nuovo ruolo",
         "create": "Crea ruolo",
@@ -121,6 +128,23 @@
         },
         "last-admin": "Deve restare almeno un amministratore attivo",
         "not-found": "Utente non trovato"
+      },
+      "workflow-state": {
+        "already-exists": "Esiste già uno stato con nome {{value}} nel workflow",
+        "initial": {
+          "not-deletable": "Lo stato iniziale non può essere eliminato: scegli prima un altro stato iniziale",
+          "required": "Il workflow deve avere uno stato iniziale: scegli un altro stato come iniziale"
+        },
+        "initial-and-final": "Lo stato iniziale non può essere finale",
+        "invalid-order": "L'ordine indicato non corrisponde agli stati del workflow",
+        "last-final": "Il workflow deve avere almeno uno stato finale",
+        "not-found": "Stato del workflow non trovato",
+        "translations-duplicated": "Lo stato ha più traduzioni per le lingue: {{languages}}",
+        "translations-missing": "Manca il nome dello stato per le lingue: {{languages}}"
+      },
+      "workflow-transition": {
+        "self-loop": "Uno stato non può avere una transizione verso se stesso",
+        "unknown-state": "Una transizione fa riferimento a uno stato che non esiste nel workflow"
       }
     },
     "validation": {
@@ -131,7 +155,6 @@
   "general": {
     "button": {
       "label": {
-        "add": "Aggiungi",
         "cancel": "Annulla",
         "clear-filters": "Azzera filtri",
         "close": "Chiudi",
@@ -209,11 +232,23 @@
     }
   },
   "modules": {
-    "taskflow": {
-      "description": "TaskFlow",
+    "taskdule": {
+      "description": "Taskdule",
       "pages": {
+        "default-workflow": {
+          "notice": "Le modifiche valgono solo per i progetti creati da ora in poi: quelli esistenti mantengono il loro workflow.",
+          "title": "Workflow di default"
+        },
+        "default-workflow-state-create": {
+          "names": "Nome dello stato"
+        },
+        "default-workflow-state-editor": {
+          "edit-names": "Modifica",
+          "names": "Nome dello stato"
+        },
         "project-card": {
-          "no-description": "Nessuna descrizione"
+          "no-description": "Nessuna descrizione",
+          "workflow": "Workflow"
         },
         "project-delete": {
           "code-warning": "L'eliminazione non si può annullare e il codice {{code}} non potrà più essere usato per un nuovo progetto.",
@@ -245,6 +280,7 @@
         },
         "project-list": {
           "creation-message": "Progetto creato con successo",
+          "default-workflow": "Workflow di default",
           "delete-message": "Progetto eliminato con successo",
           "edit-message": "Progetto modificato con successo",
           "empty": {
@@ -261,11 +297,92 @@
           "filter-placeholder": "Cerca progetto",
           "new-project": "Nuovo progetto",
           "title": "Progetti"
+        },
+        "project-workflow": {
+          "back": "Torna ai progetti",
+          "delete-state": {
+            "message": "Verranno eliminate anche le transizioni da e verso questo stato. Continuare?",
+            "title": "Elimina stato"
+          },
+          "new-state": "Nuovo stato",
+          "read-only": "Sola lettura",
+          "state": {
+            "dead-end": "Senza uscita",
+            "duplicate-name": "Esiste già uno stato con questo nome",
+            "final": "Finale",
+            "initial": "Iniziale",
+            "name-required": "Campo obbligatorio",
+            "unreachable": "Irraggiungibile"
+          },
+          "title": "Workflow",
+          "transitions": {
+            "directions": {
+              "incoming": "In entrata",
+              "outgoing": "In uscita"
+            },
+            "title": "Transizioni"
+          }
+        },
+        "workflow-state-create": {
+          "create": "Crea stato",
+          "name": "Nome dello stato",
+          "new-state": "Nuovo stato",
+          "required-fields": "Campi obbligatori",
+          "title": "Crea stato",
+          "transitions-hint": "Le transizioni si configurano dopo aver creato lo stato."
+        },
+        "workflow-state-create-switches": {
+          "initial-hint": "I nuovi task partiranno da questo stato invece che da quello iniziale attuale"
+        },
+        "workflow-state-editor": {
+          "delete-reasons": {
+            "initial": "Lo stato iniziale non si può eliminare",
+            "last-final": "L'unico stato finale non si può eliminare"
+          },
+          "edit-state": "Modifica stato",
+          "name": "Nome dello stato",
+          "rename": {
+            "cancel": "Annulla la modifica del nome",
+            "confirm": "Conferma il nuovo nome",
+            "start": "Modifica il nome"
+          }
+        },
+        "workflow-state-switches": {
+          "final": "Stato finale",
+          "hints": {
+            "final": "Un task in uno stato finale è completato",
+            "final-not-initial": "Uno stato finale non può essere iniziale",
+            "initial": "I nuovi task partono dallo stato iniziale",
+            "initial-locked": "I nuovi task partono da questo stato. Per cambiarlo, rendine iniziale un altro",
+            "initial-not-final": "Lo stato iniziale non può essere finale",
+            "last-final": "Il workflow deve avere almeno uno stato finale"
+          },
+          "initial": "Stato iniziale"
+        },
+        "workflow-state-view": {
+          "descriptions": {
+            "final": "Un task in uno stato finale è completato",
+            "initial": "I nuovi task partono dallo stato iniziale"
+          },
+          "empty": {
+            "incoming": "Nessuna transizione in entrata",
+            "outgoing": "Nessuna transizione in uscita"
+          }
+        },
+        "workflow-state-warnings": {
+          "dead-end": "Non è finale e non ha transizioni in uscita: i task restano bloccati qui",
+          "unreachable": "Non è iniziale e nessuno stato porta qui: nessun task può arrivarci"
+        },
+        "workflow-states": {
+          "draft": "Bozza",
+          "drag": "Trascina per riordinare",
+          "new-state": "Nuovo stato",
+          "title": "Stati"
         }
       }
     },
     "user-management": {
-      "description": "Gestione Utenti",
+      "description": "Gestione utenti",
       "pages": {
         "user-detail": {
           "access": "Accesso",
@@ -365,6 +482,8 @@
     "PROJECT_CREATE": "Creazione progetti",
     "PROJECT_UPDATE": "Modifica progetti",
     "PROJECT_DELETE": "Eliminazione progetti",
+    "PROJECT_WORKFLOW_MANAGE": "Gestione workflow dei progetti",
+    "DEFAULT_WORKFLOW_MANAGE": "Gestione workflow di default",
     "USER_READ": "Consultazione utenti",
     "USER_CREATE": "Creazione utenti",
     "USER_UPDATE": "Modifica utenti",
@@ -373,7 +492,7 @@
     "USER_PASSWORD_RESET": "Reimpostazione password",
     "providers": {
       "CORE": "Piattaforma",
-      "TASKFLOW": "TaskFlow",
+      "TASKDULE": "Taskdule",
       "USER_MANAGEMENT": "Gestione utenti"
     },
     "descriptions": {
@@ -382,6 +501,8 @@
       "PROJECT_CREATE": "Crea nuovi progetti (include la consultazione)",
       "PROJECT_UPDATE": "Modifica nome e descrizione dei progetti (include la consultazione)",
       "PROJECT_DELETE": "Elimina i progetti (include la consultazione)",
+      "PROJECT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow dei progetti (include la consultazione)",
+      "DEFAULT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow di default, copiato nei nuovi progetti (include la consultazione)",
       "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
       "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
       "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",
@@ -391,7 +512,7 @@
     },
     "provider-descriptions": {
       "CORE": "Ruoli e permessi della piattaforma",
-      "TASKFLOW": "Progetti e loro gestione",
+      "TASKDULE": "Progetti e loro gestione",
       "USER_MANAGEMENT": "Utenti della piattaforma e loro ruoli"
     }
   }

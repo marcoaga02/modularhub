@@ -25,31 +25,37 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 |-------------------|-----------------------------------------------------------|-------------------------------------------|
 | `ROLE_MANAGEMENT` | Viewing, creating and editing roles; reading the catalog  | `/roles`, `/roles/{uuid}`, `/permissions` |
 
-### TaskFlow (`TASKFLOW`)
+### Taskdule (`TASKDULE`)
 
-| Permission       | Allows                                   | Endpoints                 |
-|------------------|------------------------------------------|---------------------------|
-| `PROJECT_READ`   | Viewing the project list                 | `GET /projects`           |
-| `PROJECT_CREATE` | Creating projects                        | `POST /projects`          |
-| `PROJECT_UPDATE` | Editing the name and description         | `PUT /projects/{uuid}`    |
-| `PROJECT_DELETE` | Deleting projects                        | `DELETE /projects/{uuid}` |
+| Permission                | Allows                                                         | Endpoints                                                          |
+|---------------------------|----------------------------------------------------------------|--------------------------------------------------------------------|
+| `PROJECT_READ`            | Viewing the project list and their workflows                   | `GET /taskdule/projects`, `GET /taskdule/projects/{uuid}/workflow` |
+| `PROJECT_CREATE`          | Creating projects                                              | `POST /taskdule/projects`                                          |
+| `PROJECT_UPDATE`          | Editing the name and description                               | `PUT /taskdule/projects/{uuid}`                                    |
+| `PROJECT_DELETE`          | Deleting projects                                              | `DELETE /taskdule/projects/{uuid}`                                 |
+| `PROJECT_WORKFLOW_MANAGE` | Configuring the states and transitions of project workflows    | `POST`, `PUT`, `DELETE` under `/taskdule/projects/{uuid}/workflow` |
+| `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow`         |
 
-The project code cannot be changed after creation, and the code of a deleted project stays taken. TaskFlow has no
+Any Taskdule permission also allows viewing the projects, their workflows and the default workflow
+(`GET /taskdule/default-workflow`). The project code cannot be changed after creation, and the code of a deleted
+project stays taken. A new project starts with a copy of the default workflow, in the language of its creator: the
+default workflow has a state name for every language, and changing it does not touch the existing projects. In a
+workflow exactly one state is initial, at least one is final and the initial state cannot be final. Taskdule has no
 sample roles yet.
 
 ### User Management (`USER_MANAGEMENT`)
 
-| Permission             | Allows                                 | Endpoints                                                |
-|------------------------|----------------------------------------|----------------------------------------------------------|
-| `USER_READ`            | Viewing the user list and details      | `GET /users`, `GET /users/{uuid}`                        |
-| `USER_CREATE`          | Creating users                         | `POST /users`                                            |
-| `USER_UPDATE`          | Editing existing users                 | `PUT /users/{uuid}`                                      |
-| `USER_DELETE`          | Deleting users                         | `DELETE /users/{uuid}`                                   |
-| `USER_ROLE_ASSIGNMENT` | Assigning and removing user roles      | `GET /users/assignable-roles`, `PUT /users/{uuid}/roles` |
-| `USER_PASSWORD_RESET`  | Sending users the password reset email | `POST /users/{uuid}/reset-password`                      |
+| Permission             | Allows                                 | Endpoints                                                                                |
+|------------------------|----------------------------------------|------------------------------------------------------------------------------------------|
+| `USER_READ`            | Viewing the user list and details      | `GET /user-management/users`, `GET /user-management/users/{uuid}`                        |
+| `USER_CREATE`          | Creating users                         | `POST /user-management/users`                                                            |
+| `USER_UPDATE`          | Editing existing users                 | `PUT /user-management/users/{uuid}`                                                      |
+| `USER_DELETE`          | Deleting users                         | `DELETE /user-management/users/{uuid}`                                                   |
+| `USER_ROLE_ASSIGNMENT` | Assigning and removing user roles      | `GET /user-management/users/assignable-roles`, `PUT /user-management/users/{uuid}/roles` |
+| `USER_PASSWORD_RESET`  | Sending users the password reset email | `POST /user-management/users/{uuid}/reset-password`                                      |
 
-Roles are changed only through `PUT /users/{uuid}/roles`, so `USER_ROLE_ASSIGNMENT` is enough on its own: the user
-create and update requests carry no roles, and a new user starts without any.
+Roles are changed only through `PUT /user-management/users/{uuid}/roles`, so `USER_ROLE_ASSIGNMENT` is enough on its own:
+the user create and update requests carry no roles, and a new user starts without any.
 
 ## Sample roles
 

@@ -1,6 +1,6 @@
 package com.marcoaga02.modularhub.fixture;
 
-import com.marcoaga02.modularhub.modules.taskflow.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 
 public final class ProjectFixtures {
 

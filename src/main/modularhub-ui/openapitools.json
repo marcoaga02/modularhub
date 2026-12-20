@@ -73,10 +73,10 @@
           "RoleTranslation": "RoleTranslation"
         }
       },
-      "taskflow": {
+      "taskdule": {
         "generatorName": "typescript-angular",
-        "inputSpec": "../openapi/taskflow.yaml",
-        "output": "src/app/modules/taskflow/api/generated",
+        "inputSpec": "../openapi/taskdule.yaml",
+        "output": "src/app/modules/taskdule/api/generated",
         "globalProperty": {
           "supportingFiles": "",
           "models": "",
@@ -92,14 +92,17 @@
           "serviceFileSuffix": ".api.service"
         },
         "typeMappings": {
-          "UUID": "UUID"
+          "UUID": "UUID",
+          "set": "Array"
         },
         "importMappings": {
           "UUID": "app/core/api/models/uuid",
-          "ApiError": "app/core/api/generated"
+          "ApiError": "app/core/api/generated",
+          "Language": "app/core/api/generated"
         },
         "schemaMappings": {
-          "Error": "ApiError"
+          "Error": "ApiError",
+          "Language": "Language"
         }
       }
     }

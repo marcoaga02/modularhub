@@ -1,0 +1,130 @@
+package com.marcoaga02.modularhub.modules.taskdule.domain.service;
+
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateOrderRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
+import com.marcoaga02.modularhub.modules.taskdule.api.mapper.WorkflowMapper;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.DefaultWorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+public class WorkflowService {
+
+    private final DefaultWorkflowStateRepository defaultWorkflowStateRepository;
+
+    private final WorkflowStateRepository workflowStateRepository;
+
+    private final ProjectRepository projectRepository;
+
+    private final WorkflowMapper workflowMapper;
+
+    public WorkflowService(DefaultWorkflowStateRepository defaultWorkflowStateRepository,
+                           WorkflowStateRepository workflowStateRepository, ProjectRepository projectRepository,
+                           WorkflowMapper workflowMapper) {
+        this.defaultWorkflowStateRepository = defaultWorkflowStateRepository;
+        this.workflowStateRepository = workflowStateRepository;
+        this.projectRepository = projectRepository;
+        this.workflowMapper = workflowMapper;
+    }
+
+    @Transactional
+    public void copyDefaultWorkflow(Project project, Language language) {
+        Map<DefaultWorkflowState, WorkflowState> copies = defaultWorkflowStateRepository.findAllByOrderByPosition()
+                .stream()
+                .collect(Collectors.toMap(Function.identity(), source -> copy(source, project, language)));
+
+        copies.forEach((source, copy) ->
+                source.getTargets().forEach(target -> copy.getTargets().add(copies.get(target))));
+
+        workflowStateRepository.saveAll(copies.values());
+    }
+
+    @Transactional(readOnly = true)
+    public WorkflowResponseDTO getWorkflow(String projectUuid) {
+        return workflowMapper.toDto(findStates(findProjectOrElseThrow(projectUuid)));
+    }
+
+    @Transactional
+    public WorkflowStateResponseDTO createState(String projectUuid, WorkflowStateRequestDTO dto) {
+        Project project = findProjectOrElseThrow(projectUuid);
+        List<WorkflowState> states = findStates(project);
+
+        WorkflowState state = new WorkflowState();
+        state.setProject(project);
+        state.setPosition(WorkflowRules.nextPosition(states));
+        apply(dto, state, states);
+
+        return workflowMapper.toStateDto(workflowStateRepository.save(state));
+    }
+
+    @Transactional
+    public WorkflowStateResponseDTO updateState(String projectUuid, String stateUuid, WorkflowStateRequestDTO dto) {
+        List<WorkflowState> states = findStates(findProjectOrElseThrow(projectUuid));
+        WorkflowState state = WorkflowRules.findStateOrElseThrow(states, stateUuid);
+
+        apply(dto, state, states);
+
+        return workflowMapper.toStateDto(state);
+    }
+
+    @Transactional
+    public void deleteState(String projectUuid, String stateUuid) {
+        List<WorkflowState> states = findStates(findProjectOrElseThrow(projectUuid));
+        WorkflowState state = WorkflowRules.findStateOrElseThrow(states, stateUuid);
+
+        WorkflowRules.detach(states, state);
+        workflowStateRepository.delete(state);
+    }
+
+    @Transactional
+    public void reorderStates(String projectUuid, WorkflowStateOrderRequestDTO dto) {
+        WorkflowRules.reorder(findStates(findProjectOrElseThrow(projectUuid)), dto.getStateIds());
+    }
+
+    @Transactional
+    public void updateTransitions(String projectUuid, WorkflowTransitionsRequestDTO dto) {
+        WorkflowRules.replaceTransitions(findStates(findProjectOrElseThrow(projectUuid)), dto.getTransitions());
+    }
+
+    private Project findProjectOrElseThrow(String uuid) {
+        return projectRepository.findByUuidAndDeletedOnIsNull(uuid)
+                .orElseThrow(() -> new ProjectNotFoundException(uuid));
+    }
+
+    private List<WorkflowState> findStates(Project project) {
+        return workflowStateRepository.findByProjectOrderByPosition(project);
+    }
+
+    private static void apply(WorkflowStateRequestDTO dto, WorkflowState state, List<WorkflowState> states) {
+        String name = dto.getName().strip();
+
+        WorkflowRules.checkNameIsFree(states, state, WorkflowState::getName, name);
+        WorkflowRules.applyFlags(states, state, dto.getInitialState(), dto.getFinalState());
+        state.setName(name);
+    }
+
+    private static WorkflowState copy(DefaultWorkflowState source, Project project, Language language) {
+        WorkflowState state = new WorkflowState();
+        state.setProject(project);
+        state.setName(source.getName(language));
+        state.setPosition(source.getPosition());
+        state.setInitialState(source.isInitialState());
+        state.setFinalState(source.isFinalState());
+        return state;
+    }
+}

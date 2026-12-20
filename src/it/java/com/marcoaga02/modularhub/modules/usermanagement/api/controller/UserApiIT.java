@@ -18,7 +18,7 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateReques
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
-import com.marcoaga02.modularhub.modules.taskflow.util.constant.TaskFlowPermissions;
+import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,9 +54,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserApiIT extends BaseApiIT {
 
-    private static final String USERS = "/users";
-    private static final String USER = "/users/{uuid}";
-    private static final String USER_ROLES = "/users/{uuid}/roles";
+    private static final String USERS = "/user-management/users";
+    private static final String USER = "/user-management/users/{uuid}";
+    private static final String USER_ROLES = "/user-management/users/{uuid}/roles";
     private static final String ADMIN_FULL_NAME = "firstname-admin lastname-admin";
     private static final String NEW_IDENTITY_ID = "new-identity-id";
 
@@ -164,11 +164,11 @@ class UserApiIT extends BaseApiIT {
         void getAssignableRoles_shouldListTheSystemRolesFirstThenTheCustomRoles() throws Exception {
             roleRepository.save(role("custom", UserManagementPermissions.USER_READ));
 
-            mockMvc.perform(get("/users/assignable-roles").with(asAdmin()))
+            mockMvc.perform(get("/user-management/users/assignable-roles").with(asAdmin()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(5))
                     .andExpect(jsonPath("$[*].code", contains(SecurityConstants.ADMIN_ROLE_CODE,
-                            CorePermissions.NAMESPACE, TaskFlowPermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
+                            CorePermissions.NAMESPACE, TaskdulePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
                             null)))
                     .andExpect(jsonPath("$[4].translations[*].name", contains("custom", "custom")))
                     .andExpect(jsonPath("$[*].system", contains(true, true, true, true, false)));
