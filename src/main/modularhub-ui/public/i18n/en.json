@@ -131,7 +131,9 @@
         "initial-and-final": "The initial state cannot be final",
         "invalid-order": "The given order does not match the workflow states",
         "last-final": "The workflow needs at least one final state",
-        "not-found": "Workflow state not found"
+        "not-found": "Workflow state not found",
+        "translations-duplicated": "The state has more than one name for the languages: {{languages}}",
+        "translations-missing": "The state name is missing for the languages: {{languages}}"
       },
       "workflow-transition": {
         "self-loop": "A state cannot have a transition to itself",
@@ -449,6 +451,7 @@
     "PROJECT_UPDATE": "Project editing",
     "PROJECT_DELETE": "Project deletion",
     "PROJECT_WORKFLOW_MANAGE": "Project workflow management",
+    "DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
     "USER_UPDATE": "Edit users",
@@ -467,6 +470,7 @@
       "PROJECT_UPDATE": "Edits the name and description of projects (includes viewing)",
       "PROJECT_DELETE": "Deletes projects (includes viewing)",
       "PROJECT_WORKFLOW_MANAGE": "Configures the states and transitions of project workflows (includes viewing)",
+      "DEFAULT_WORKFLOW_MANAGE": "Configures the states and transitions of the default workflow, copied into new projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",
       "USER_UPDATE": "Edit the data of existing users (includes viewing)",

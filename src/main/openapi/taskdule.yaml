@@ -9,6 +9,7 @@ security:
 tags:
   - name: Project
   - name: Workflow
+  - name: DefaultWorkflow
 paths:
   /taskdule/projects:
     get:
@@ -285,6 +286,148 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/default-workflow:
+    get:
+      tags:
+        - DefaultWorkflow
+      operationId: getDefaultWorkflow
+      responses:
+        '200':
+          description: States of the default workflow in order, with their transitions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefaultWorkflowResponse'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/default-workflow/states:
+    post:
+      tags:
+        - DefaultWorkflow
+      operationId: createDefaultWorkflowState
+      description: Adds the state at the end of the default workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefaultWorkflowStateRequest'
+      responses:
+        '201':
+          description: Created state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefaultWorkflowStateResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: 'common.yaml#/components/responses/Conflict'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/default-workflow/states/order:
+    put:
+      tags:
+        - DefaultWorkflow
+      operationId: reorderDefaultWorkflowStates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowStateOrderRequest'
+      responses:
+        '204':
+          description: States reordered
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/default-workflow/states/{stateUuid}:
+    parameters:
+      - $ref: '#/components/parameters/WorkflowStateUuid'
+    put:
+      tags:
+        - DefaultWorkflow
+      operationId: updateDefaultWorkflowState
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefaultWorkflowStateRequest'
+      responses:
+        '200':
+          description: Updated state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefaultWorkflowStateResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: 'common.yaml#/components/responses/Conflict'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - DefaultWorkflow
+      operationId: deleteDefaultWorkflowState
+      description: Deletes the state together with its incoming and outgoing transitions
+      responses:
+        '204':
+          description: State deleted
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: 'common.yaml#/components/responses/Conflict'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/default-workflow/transitions:
+    put:
+      tags:
+        - DefaultWorkflow
+      operationId: updateDefaultWorkflowTransitions
+      description: Replaces all the transitions of the default workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowTransitionsRequest'
+      responses:
+        '204':
+          description: Transitions replaced
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
 components:
   securitySchemes:
     bearerAuth:
@@ -438,6 +581,71 @@ components:
           description: States in display order
           items:
             $ref: '#/components/schemas/WorkflowStateResponse'
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowTransition'
+    DefaultWorkflowStateTranslation:
+      type: object
+      required:
+        - language
+        - name
+      properties:
+        language:
+          $ref: 'core.yaml#/components/schemas/Language'
+        name:
+          type: string
+          maxLength: 50
+          description: Unique in the default workflow for the same language (case insensitive)
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+    DefaultWorkflowStateRequest:
+      type: object
+      required:
+        - translations
+        - initialState
+        - finalState
+      properties:
+        translations:
+          type: array
+          description: One name for every language
+          items:
+            $ref: '#/components/schemas/DefaultWorkflowStateTranslation'
+        initialState:
+          type: boolean
+          description: Exactly one state is initial; setting it moves the flag from the previous initial state
+        finalState:
+          type: boolean
+          description: At least one state is final; the initial state cannot be final
+    DefaultWorkflowStateResponse:
+      type: object
+      required:
+        - id
+        - translations
+        - initialState
+        - finalState
+      properties:
+        id:
+          type: string
+          format: uuid
+        translations:
+          type: array
+          items:
+            $ref: '#/components/schemas/DefaultWorkflowStateTranslation'
+        initialState:
+          type: boolean
+        finalState:
+          type: boolean
+    DefaultWorkflowResponse:
+      type: object
+      required:
+        - states
+        - transitions
+      properties:
+        states:
+          type: array
+          description: States in display order
+          items:
+            $ref: '#/components/schemas/DefaultWorkflowStateResponse'
         transitions:
           type: array
           items:

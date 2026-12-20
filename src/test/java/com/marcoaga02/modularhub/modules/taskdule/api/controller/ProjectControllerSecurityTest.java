@@ -61,7 +61,8 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
                 TaskdulePermissions.PROJECT_CREATE,
                 TaskdulePermissions.PROJECT_UPDATE,
                 TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE
+                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
+                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getAllProjects_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             when(projectService.getAllProjects(any(), any())).thenReturn(Page.empty());

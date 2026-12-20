@@ -52,7 +52,8 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
                 TaskdulePermissions.PROJECT_CREATE,
                 TaskdulePermissions.PROJECT_UPDATE,
                 TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE
+                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
+                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getWorkflow_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             performWithPermissions(request(), permission).andExpect(status().isOk());

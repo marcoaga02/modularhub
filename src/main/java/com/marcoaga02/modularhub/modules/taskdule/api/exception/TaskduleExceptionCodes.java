@@ -30,6 +30,9 @@ public final class TaskduleExceptionCodes {
             public static final String INITIAL_AND_FINAL = "exception.model.workflow-state.initial-and-final";
             public static final String LAST_FINAL = "exception.model.workflow-state.last-final";
             public static final String INVALID_ORDER = "exception.model.workflow-state.invalid-order";
+            public static final String TRANSLATIONS_MISSING = "exception.model.workflow-state.translations-missing";
+            public static final String TRANSLATIONS_DUPLICATED =
+                    "exception.model.workflow-state.translations-duplicated";
 
             private WorkflowState() {
             }

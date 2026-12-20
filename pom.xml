@@ -343,6 +343,7 @@
                             <modelPackage>com.marcoaga02.modularhub.modules.taskdule.api.dto</modelPackage>
                             <schemaMappings>
                                 <schemaMapping>Error=com.marcoaga02.modularhub.core.api.dto.ErrorDTO</schemaMapping>
+                                <schemaMapping>Language=com.marcoaga02.modularhub.core.api.dto.LanguageDTO</schemaMapping>
                             </schemaMappings>
                         </configuration>
                     </execution>

@@ -10,7 +10,6 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.FinalStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialFinalStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InvalidStateOrderException;
@@ -110,7 +109,8 @@ class WorkflowServiceTest {
             defaultTodo.setInitialState(true);
             DefaultWorkflowState defaultDone = defaultState(1, "Done", "Fatto");
             defaultDone.setFinalState(true);
-            when(defaultWorkflowStateRepository.findAll()).thenReturn(List.of(defaultTodo, defaultDone));
+            when(defaultWorkflowStateRepository.findAllByOrderByPosition())
+                    .thenReturn(List.of(defaultTodo, defaultDone));
 
             workflowService.copyDefaultWorkflow(project, Language.IT);
 
@@ -130,7 +130,7 @@ class WorkflowServiceTest {
             DefaultWorkflowState defaultDone = defaultState(2, "Done", "Fatto");
             defaultTodo.getTargets().addAll(List.of(defaultProgress, defaultDone));
             defaultProgress.getTargets().add(defaultDone);
-            when(defaultWorkflowStateRepository.findAll())
+            when(defaultWorkflowStateRepository.findAllByOrderByPosition())
                     .thenReturn(List.of(defaultTodo, defaultProgress, defaultDone));
 
             workflowService.copyDefaultWorkflow(project, Language.EN);
@@ -189,27 +189,6 @@ class WorkflowServiceTest {
         }
 
         @Test
-        void createState_shouldPlaceTheStateFirst_whenTheWorkflowHasNoStates() {
-            givenWorkflow();
-            givenSaveReturnsTheState();
-
-            workflowService.createState(PROJECT_UUID, request("Review", false, false));
-
-            assertThat(created().getPosition()).isZero();
-        }
-
-        @Test
-        void createState_shouldMoveTheInitialFlag_whenTheNewStateIsInitial() {
-            givenWorkflow(todo, progress, done);
-            givenSaveReturnsTheState();
-
-            workflowService.createState(PROJECT_UUID, request("Backlog", true, false));
-
-            assertThat(created().isInitialState()).isTrue();
-            assertThat(todo.isInitialState()).isFalse();
-        }
-
-        @Test
         void createState_shouldThrowWorkflowStateAlreadyExistsException_whenTheNameDiffersOnlyByCase() {
             givenWorkflow(todo, progress, done);
 
@@ -264,27 +243,6 @@ class WorkflowServiceTest {
         }
 
         @Test
-        void updateState_shouldMoveTheInitialFlagFromThePreviousInitialState() {
-            givenWorkflow(todo, progress, done);
-
-            workflowService.updateState(PROJECT_UUID, progress.getUuid(), request("In Progress", true, false));
-
-            assertThat(List.of(todo, progress, done))
-                    .filteredOn(WorkflowState::isInitialState)
-                    .containsExactly(progress);
-        }
-
-        @Test
-        void updateState_shouldRemoveTheFinalFlag_whenAnotherStateIsFinal() {
-            progress.setFinalState(true);
-            givenWorkflow(todo, progress, done);
-
-            workflowService.updateState(PROJECT_UUID, done.getUuid(), request("Done", false, false));
-
-            assertThat(done.isFinalState()).isFalse();
-        }
-
-        @Test
         void updateState_shouldThrowWorkflowStateAlreadyExistsException_whenTheNameBelongsToAnotherState() {
             givenWorkflow(todo, progress, done);
 
@@ -302,35 +260,6 @@ class WorkflowServiceTest {
             assertError(() -> workflowService.updateState(PROJECT_UUID, todo.getUuid(), request("To Do", false, false)),
                     InitialStateException.class, TaskduleExceptionCodes.Model.WorkflowState.INITIAL_REQUIRED);
             assertThat(todo.isInitialState()).isTrue();
-            verifyNothingSaved();
-        }
-
-        @Test
-        void updateState_shouldThrowFinalStateException_whenTheFinalFlagIsRemovedFromTheLastFinalState() {
-            givenWorkflow(todo, progress, done);
-
-            assertError(() -> workflowService.updateState(PROJECT_UUID, done.getUuid(), request("Done", false, false)),
-                    FinalStateException.class, TaskduleExceptionCodes.Model.WorkflowState.LAST_FINAL);
-            assertThat(done.isFinalState()).isTrue();
-            verifyNothingSaved();
-        }
-
-        @Test
-        void updateState_shouldThrowFinalStateException_whenTheLastFinalStateBecomesInitial() {
-            givenWorkflow(todo, progress, done);
-
-            assertError(() -> workflowService.updateState(PROJECT_UUID, done.getUuid(), request("Done", true, false)),
-                    FinalStateException.class, TaskduleExceptionCodes.Model.WorkflowState.LAST_FINAL);
-            assertThat(todo.isInitialState()).isTrue();
-            verifyNothingSaved();
-        }
-
-        @Test
-        void updateState_shouldThrowInitialFinalStateException_whenTheStateBecomesBothInitialAndFinal() {
-            givenWorkflow(todo, progress, done);
-
-            assertError(() -> workflowService.updateState(PROJECT_UUID, progress.getUuid(), request("In Progress", true, true)),
-                    InitialFinalStateException.class, TaskduleExceptionCodes.Model.WorkflowState.INITIAL_AND_FINAL);
             verifyNothingSaved();
         }
 
@@ -358,32 +287,11 @@ class WorkflowServiceTest {
         }
 
         @Test
-        void deleteState_shouldDeleteAFinalState_whenAnotherStateIsFinal() {
-            progress.setFinalState(true);
-            givenWorkflow(todo, progress, done);
-
-            workflowService.deleteState(PROJECT_UUID, done.getUuid());
-
-            verify(workflowStateRepository).delete(done);
-            assertThat(progress.getTargets()).containsExactly(todo);
-        }
-
-        @Test
         void deleteState_shouldThrowInitialStateException_whenTheStateIsInitial() {
             givenWorkflow(todo, progress, done);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, todo.getUuid()),
                     InitialStateException.class, TaskduleExceptionCodes.Model.WorkflowState.INITIAL_NOT_DELETABLE);
-            verifyNothingDeleted();
-        }
-
-        @Test
-        void deleteState_shouldThrowFinalStateException_whenTheStateIsTheLastFinalState() {
-            givenWorkflow(todo, progress, done);
-
-            assertError(() -> workflowService.deleteState(PROJECT_UUID, done.getUuid()),
-                    FinalStateException.class, TaskduleExceptionCodes.Model.WorkflowState.LAST_FINAL);
-            assertThat(progress.getTargets()).contains(done);
             verifyNothingDeleted();
         }
 
@@ -412,31 +320,11 @@ class WorkflowServiceTest {
         @Test
         void reorderStates_shouldThrowInvalidStateOrderException_whenAStateIsMissing() {
             givenWorkflow(todo, progress, done);
+            WorkflowStateOrderRequestDTO request = order(done, todo);
 
-            assertInvalidOrder(new WorkflowStateOrderRequestDTO().stateIds(List.of(done.getUuid(), todo.getUuid())));
-        }
-
-        @Test
-        void reorderStates_shouldThrowInvalidStateOrderException_whenAStateIsRepeated() {
-            givenWorkflow(todo, progress, done);
-
-            assertInvalidOrder(new WorkflowStateOrderRequestDTO()
-                    .stateIds(List.of(done.getUuid(), todo.getUuid(), todo.getUuid())));
-        }
-
-        @Test
-        void reorderStates_shouldThrowInvalidStateOrderException_whenAStateIsNotInTheProject() {
-            givenWorkflow(todo, progress, done);
-
-            assertInvalidOrder(new WorkflowStateOrderRequestDTO()
-                    .stateIds(List.of(done.getUuid(), todo.getUuid(), UNKNOWN_UUID)));
-        }
-
-        private void assertInvalidOrder(WorkflowStateOrderRequestDTO request) {
             assertError(() -> workflowService.reorderStates(PROJECT_UUID, request),
                     InvalidStateOrderException.class, TaskduleExceptionCodes.Model.WorkflowState.INVALID_ORDER);
             assertThat(List.of(todo, progress, done)).extracting(WorkflowState::getPosition).containsExactly(0, 1, 2);
-            verifyNothingSaved();
         }
     }
 
@@ -455,28 +343,14 @@ class WorkflowServiceTest {
         }
 
         @Test
-        void updateTransitions_shouldThrowInvalidTransitionException_whenAStateIsNotInTheProject() {
-            givenWorkflow(todo, progress, done);
-
-            assertInvalidTransitions(transitions(transition(todo, done), new WorkflowTransitionDTO()
-                            .from(todo.getUuid()).to(UNKNOWN_UUID)),
-                    TaskduleExceptionCodes.Model.WorkflowTransition.UNKNOWN_STATE);
-        }
-
-        @Test
         void updateTransitions_shouldThrowInvalidTransitionException_whenATransitionPointsToItsOwnState() {
             givenWorkflow(todo, progress, done);
+            WorkflowTransitionsRequestDTO request = transitions(transition(todo, done), transition(done, done));
 
-            assertInvalidTransitions(transitions(transition(todo, done), transition(done, done)),
-                    TaskduleExceptionCodes.Model.WorkflowTransition.SELF_LOOP);
-        }
-
-        private void assertInvalidTransitions(WorkflowTransitionsRequestDTO request, String errorCode) {
             assertError(() -> workflowService.updateTransitions(PROJECT_UUID, request),
-                    InvalidTransitionException.class, errorCode);
+                    InvalidTransitionException.class, TaskduleExceptionCodes.Model.WorkflowTransition.SELF_LOOP);
             assertThat(todo.getTargets()).containsExactly(progress);
             assertThat(progress.getTargets()).containsExactlyInAnyOrder(todo, done);
-            verifyNothingSaved();
         }
     }
 

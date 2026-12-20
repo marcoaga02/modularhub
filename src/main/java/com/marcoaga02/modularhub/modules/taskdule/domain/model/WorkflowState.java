@@ -20,7 +20,7 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name = "workflow_states", uniqueConstraints = @UniqueConstraint(columnNames = {"project_id", "name"}))
-public class WorkflowState extends BaseEntity {
+public class WorkflowState extends BaseEntity implements WorkflowNode<WorkflowState> {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false, updatable = false)

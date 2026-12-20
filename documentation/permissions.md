@@ -27,16 +27,19 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### Taskdule (`TASKDULE`)
 
-| Permission                | Allows                                                      | Endpoints                                                          |
-|---------------------------|-------------------------------------------------------------|--------------------------------------------------------------------|
-| `PROJECT_READ`            | Viewing the project list and their workflows                | `GET /taskdule/projects`, `GET /taskdule/projects/{uuid}/workflow` |
-| `PROJECT_CREATE`          | Creating projects                                           | `POST /taskdule/projects`                                          |
-| `PROJECT_UPDATE`          | Editing the name and description                            | `PUT /taskdule/projects/{uuid}`                                    |
-| `PROJECT_DELETE`          | Deleting projects                                           | `DELETE /taskdule/projects/{uuid}`                                 |
-| `PROJECT_WORKFLOW_MANAGE` | Configuring the states and transitions of project workflows | `POST`, `PUT`, `DELETE` under `/taskdule/projects/{uuid}/workflow` |
+| Permission                | Allows                                                         | Endpoints                                                          |
+|---------------------------|----------------------------------------------------------------|--------------------------------------------------------------------|
+| `PROJECT_READ`            | Viewing the project list and their workflows                   | `GET /taskdule/projects`, `GET /taskdule/projects/{uuid}/workflow` |
+| `PROJECT_CREATE`          | Creating projects                                              | `POST /taskdule/projects`                                          |
+| `PROJECT_UPDATE`          | Editing the name and description                               | `PUT /taskdule/projects/{uuid}`                                    |
+| `PROJECT_DELETE`          | Deleting projects                                              | `DELETE /taskdule/projects/{uuid}`                                 |
+| `PROJECT_WORKFLOW_MANAGE` | Configuring the states and transitions of project workflows    | `POST`, `PUT`, `DELETE` under `/taskdule/projects/{uuid}/workflow` |
+| `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow`         |
 
-Any Taskdule permission also allows viewing the projects and their workflows. The project code cannot be changed after
-creation, and the code of a deleted project stays taken. A new project starts with a copy of the default workflow. In a
+Any Taskdule permission also allows viewing the projects, their workflows and the default workflow
+(`GET /taskdule/default-workflow`). The project code cannot be changed after creation, and the code of a deleted
+project stays taken. A new project starts with a copy of the default workflow, in the language of its creator: the
+default workflow has a state name for every language, and changing it does not touch the existing projects. In a
 workflow exactly one state is initial, at least one is final and the initial state cannot be final. Taskdule has no
 sample roles yet.
 

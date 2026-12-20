@@ -10,8 +10,7 @@ import java.util.List;
 @Repository
 public interface DefaultWorkflowStateRepository extends JpaRepository<DefaultWorkflowState, Long> {
 
-    @Override
-    @EntityGraph(attributePaths = "targets")
-    List<DefaultWorkflowState> findAll();
+    @EntityGraph(attributePaths = "targets", type = EntityGraph.EntityGraphType.LOAD)
+    List<DefaultWorkflowState> findAllByOrderByPosition();
 
 }

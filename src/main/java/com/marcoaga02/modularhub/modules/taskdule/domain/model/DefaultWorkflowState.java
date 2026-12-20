@@ -22,7 +22,7 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name = "default_workflow_states")
-public class DefaultWorkflowState extends BaseEntity {
+public class DefaultWorkflowState extends BaseEntity implements WorkflowNode<DefaultWorkflowState> {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "default_workflow_state_translations", joinColumns = @JoinColumn(name = "state_id"),

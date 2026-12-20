@@ -25,10 +25,10 @@ class DefaultWorkflowInitializerIT extends BaseITWithMockIdentity {
     void run_shouldHaveCreatedTheDefaultWorkflowOnlyOnce_whenStartedAgain() {
         defaultWorkflowInitializer.run(new DefaultApplicationArguments());
 
-        assertThat(defaultWorkflowStateRepository.findAll())
+        assertThat(defaultWorkflowStateRepository.findAllByOrderByPosition())
                 .extracting(state -> state.getName(Language.EN), DefaultWorkflowState::getPosition,
                         state -> state.getTargets().size())
-                .containsExactlyInAnyOrder(
+                .containsExactly(
                         tuple("To Do", 0, 1),
                         tuple("In Progress", 1, 2),
                         tuple("Done", 2, 1));
