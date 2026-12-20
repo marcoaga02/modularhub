@@ -10,10 +10,12 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
+import { Tooltip } from 'primeng/tooltip';
 import { PermissionGroup, RoleCreateRequest, RoleResponse } from 'app/core/api/generated';
 import { RoleService } from 'app/core/api/services/role.service';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import {
+  deleteBlockedReason,
   languagesCurrentFirst,
   summarizeSelection,
   toggleGroup,
@@ -47,6 +49,7 @@ const MAX_LENGTHS = {
     Message,
     Select,
     Tag,
+    Tooltip,
     SectionTitleComponent,
     TemplateItemDirective,
   ],
@@ -64,12 +67,14 @@ export class RoleDetailComponent {
   readonly catalog = input.required<PermissionGroup[]>();
   readonly saved = output<RoleResponse>();
   readonly cancelled = output<void>();
+  readonly deleted = output<RoleItem>();
 
   protected readonly maxLengths = MAX_LENGTHS;
   protected readonly adminRoleCode = ADMIN_ROLE_CODE;
   protected readonly getNameInitials = getNameInitials;
 
   protected readonly saving = signal(false);
+  protected readonly deleting = signal(false);
   protected readonly roleForm = this.formBuilder.nonNullable.group({
     namespace: ['', Validators.required],
     translations: this.createTranslationsGroup(),
@@ -88,6 +93,10 @@ export class RoleDetailComponent {
   });
 
   protected readonly readOnly = computed(() => this.role()?.system ?? false);
+  protected readonly deleteReason = computed(() => {
+    const role = this.role();
+    return role ? deleteBlockedReason(role) : undefined;
+  });
   protected readonly scopeOptions = computed(() => {
     this.currentLang();
     return this.catalog().map((group) => ({
@@ -170,6 +179,23 @@ export class RoleDetailComponent {
       },
       error: () => this.saving.set(false),
     });
+  }
+
+  protected onDeleteClick(role: RoleItem) {
+    this.confirmDialog.confirm(
+      'core.pages.role-detail.delete.title',
+      'core.pages.role-detail.delete.message',
+      () => {
+        this.deleting.set(true);
+        this.roleService.deleteRole(role.id).subscribe({
+          next: () => {
+            this.deleting.set(false);
+            this.deleted.emit(role);
+          },
+          error: () => this.deleting.set(false),
+        });
+      },
+    );
   }
 
   private discardChanges() {

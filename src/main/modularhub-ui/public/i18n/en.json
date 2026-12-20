@@ -44,6 +44,13 @@
         "deselect-all": "Deselect all",
         "required-fields": "Required fields",
         "save": "Save changes",
+        "delete": {
+          "title": "Delete role",
+          "message": "The role will be deleted permanently. Continue?",
+          "reasons": {
+            "in-use": "A role assigned to users cannot be deleted"
+          }
+        },
         "create-role": "Create role",
         "new-role": "New role",
         "create": "Create role",
@@ -132,7 +139,7 @@
         "invalid-order": "The given order does not match the workflow states",
         "last-final": "The workflow needs at least one final state",
         "not-found": "Workflow state not found",
-        "translations-duplicated": "The state has more than one name for the languages: {{languages}}",
+        "translations-duplicated": "The state has more than one translation for the languages: {{languages}}",
         "translations-missing": "The state name is missing for the languages: {{languages}}"
       },
       "workflow-transition": {

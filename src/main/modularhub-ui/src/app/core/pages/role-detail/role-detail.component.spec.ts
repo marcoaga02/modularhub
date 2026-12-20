@@ -18,6 +18,7 @@ describe('RoleDetailComponent', () => {
   const SAVE = 'core.pages.role-detail.save';
   const CREATE = 'core.pages.role-detail.create';
   const SELECT_ALL = 'core.pages.role-detail.select-all';
+  const DELETE = 'general.button.label.delete';
 
   const operators: RoleItem = {
     id: 'operators-id' as UUID,
@@ -70,16 +71,22 @@ describe('RoleDetailComponent', () => {
   let roleService: {
     createRole: ReturnType<typeof vi.fn>;
     updateRole: ReturnType<typeof vi.fn>;
+    deleteRole: ReturnType<typeof vi.fn>;
   };
-  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
+  let confirmDialog: {
+    confirm: ReturnType<typeof vi.fn>;
+    confirmDiscardChanges: ReturnType<typeof vi.fn>;
+  };
   let saved: Mock<(role: RoleResponse) => void>;
   let cancelled: Mock<() => void>;
+  let deleted: Mock<(role: RoleItem) => void>;
 
   beforeEach(async () => {
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
+    confirmDialog = { confirm: vi.fn(), confirmDiscardChanges: vi.fn() };
     roleService = {
       createRole: vi.fn().mockReturnValue(of(savedRole)),
       updateRole: vi.fn().mockReturnValue(of(savedRole)),
+      deleteRole: vi.fn().mockReturnValue(of(undefined)),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -91,8 +98,10 @@ describe('RoleDetailComponent', () => {
     fixture = TestBed.createComponent(RoleDetailComponent);
     saved = vi.fn<(role: RoleResponse) => void>();
     cancelled = vi.fn<() => void>();
+    deleted = vi.fn<(role: RoleItem) => void>();
     fixture.componentInstance.saved.subscribe(saved);
     fixture.componentInstance.cancelled.subscribe(cancelled);
+    fixture.componentInstance.deleted.subscribe(deleted);
     fixture.componentRef.setInput('catalog', catalog);
     await setRole(operators);
   });
@@ -389,6 +398,50 @@ describe('RoleDetailComponent', () => {
       await resolveDiscard();
 
       expect(cancelled).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('delete', () => {
+    async function confirmDelete() {
+      confirmDialog.confirm.mock.lastCall![2]();
+      await fixture.whenStable();
+    }
+
+    it('should delete the role and emit it only when the deletion is confirmed', async () => {
+      await click(DELETE);
+      expect(roleService.deleteRole).not.toHaveBeenCalled();
+
+      await confirmDelete();
+
+      expect(roleService.deleteRole).toHaveBeenCalledWith(operators.id);
+      expect(deleted).toHaveBeenCalledWith(operators);
+    });
+
+    it('should show the deletion in progress until it fails, without emitting', async () => {
+      const response = new Subject<void>();
+      roleService.deleteRole.mockReturnValue(response);
+
+      await click(DELETE);
+      await confirmDelete();
+      expect(button(DELETE)!.loading).toBe(true);
+
+      response.error(new Error('conflict'));
+      await fixture.whenStable();
+
+      expect(button(DELETE)!.loading).toBe(false);
+      expect(deleted).not.toHaveBeenCalled();
+    });
+
+    it('should not allow to delete a role assigned to users', async () => {
+      await setRole(auditors);
+
+      expect(button(DELETE)!.disabled).toBe(true);
+    });
+
+    it('should not allow to delete a system role', async () => {
+      await setRole(admin);
+
+      expect(button(DELETE)).toBeUndefined();
     });
   });
 

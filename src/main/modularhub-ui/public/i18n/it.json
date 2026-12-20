@@ -44,6 +44,13 @@
         "deselect-all": "Deseleziona tutti",
         "required-fields": "Campi obbligatori",
         "save": "Salva modifiche",
+        "delete": {
+          "title": "Elimina ruolo",
+          "message": "Il ruolo verrà eliminato definitivamente. Continuare?",
+          "reasons": {
+            "in-use": "Un ruolo assegnato a degli utenti non si può eliminare"
+          }
+        },
         "create-role": "Crea ruolo",
         "new-role": "Nuovo ruolo",
         "create": "Crea ruolo",
@@ -132,7 +139,7 @@
         "invalid-order": "L'ordine indicato non corrisponde agli stati del workflow",
         "last-final": "Il workflow deve avere almeno uno stato finale",
         "not-found": "Stato del workflow non trovato",
-        "translations-duplicated": "Lo stato ha più nomi per le lingue: {{languages}}",
+        "translations-duplicated": "Lo stato ha più traduzioni per le lingue: {{languages}}",
         "translations-missing": "Manca il nome dello stato per le lingue: {{languages}}"
       },
       "workflow-transition": {

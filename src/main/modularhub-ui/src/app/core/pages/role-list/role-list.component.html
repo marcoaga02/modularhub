@@ -28,7 +28,7 @@
       class="w-88 shrink-0 overflow-y-auto rounded-xl border [&_.p-tree-node-label]:min-w-0 [&_.p-tree-node-label]:flex-1"
       [value]="roleTree()"
       selectionMode="single"
-      [selection]="selectedNode()"
+      [selection]="treeSelection()"
       (selectionChange)="onSelectionChange($event)"
       (onNodeExpand)="onScopeToggle($event.node, false)"
       (onNodeCollapse)="onScopeToggle($event.node, true)"
@@ -72,7 +72,12 @@
         (cancelled)="onCreateCancelled()"
       />
     } @else if (selectedRole(); as role) {
-      <app-role-detail [role]="role" [catalog]="catalog()" (saved)="onRoleSaved($event)" />
+      <app-role-detail
+        [role]="role"
+        [catalog]="catalog()"
+        (saved)="onRoleSaved($event)"
+        (deleted)="onRoleDeleted($event)"
+      />
     }
   </div>
 }

@@ -1,6 +1,7 @@
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import {
+  deleteBlockedReason,
   languagesCurrentFirst,
   RoleFormValue,
   summarizeSelection,
@@ -130,6 +131,16 @@ describe('role detail utils', () => {
       toggleGroup(permissions, userManagement);
 
       expect(permissions).toEqual(['USER_READ']);
+    });
+  });
+
+  describe('deleteBlockedReason', () => {
+    it('should allow to delete a role assigned to no user', () => {
+      expect(deleteBlockedReason({ userCount: 0 })).toBeUndefined();
+    });
+
+    it('should block the deletion of a role assigned to users', () => {
+      expect(deleteBlockedReason({ userCount: 1 })).toBe('in-use');
     });
   });
 

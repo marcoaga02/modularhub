@@ -233,9 +233,15 @@ describe('RoleListComponent', () => {
   });
 
   describe('selection', () => {
-    it('should show the detail only after a role is selected', async () => {
+    it('should select the first role when the page opens', async () => {
+      await render(of([projectManager, admin]));
+
+      expect(selectedKey()).toBe(admin.id);
+      expect(detail()!.role()?.id).toBe(admin.id);
+    });
+
+    it('should show the detail of the selected role', async () => {
       await render(of([admin, projectManager]));
-      expect(detail()).toBeUndefined();
 
       await select(roleNode(projectManager.id));
 
@@ -287,6 +293,19 @@ describe('RoleListComponent', () => {
     });
   });
 
+  describe('delete', () => {
+    it('should remove the deleted role and select the first one', async () => {
+      await render(of([admin, projectManager, auditor]));
+      await select(roleNode(auditor.id));
+
+      detail()!.deleted.emit({ ...auditor, label: 'Auditor' });
+      await fixture.whenStable();
+
+      expect(roleNode(auditor.id)).toBeUndefined();
+      expect(selectedKey()).toBe(admin.id);
+    });
+  });
+
   describe('new role', () => {
     it('should open an empty detail and clear the selection', async () => {
       await render(of([admin, projectManager]));
@@ -308,14 +327,16 @@ describe('RoleListComponent', () => {
       expect(detail()!.role()?.id).toBe(projectManager.id);
     });
 
-    it('should close the new role on cancel', async () => {
+    it('should go back to the selected role on cancel', async () => {
       await render(of([admin, projectManager]));
+      await select(roleNode(projectManager.id));
       await clickNewRole();
 
       detail()!.cancelled.emit();
       await fixture.whenStable();
 
-      expect(detail()).toBeUndefined();
+      expect(selectedKey()).toBe(projectManager.id);
+      expect(detail()!.role()?.id).toBe(projectManager.id);
     });
 
     it('should add the created role and select it', async () => {

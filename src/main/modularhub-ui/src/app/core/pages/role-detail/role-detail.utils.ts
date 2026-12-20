@@ -65,6 +65,11 @@ export function toggleGroup(permissions: string[], group: PermissionGroup): stri
   return allSelected ? others : [...others, ...group.permissions];
 }
 
+/** Why the role cannot be deleted, or nothing when it can. */
+export function deleteBlockedReason(role: Pick<RoleResponse, 'userCount'>): string | undefined {
+  return role.userCount > 0 ? 'in-use' : undefined;
+}
+
 /** Moves the current language to the front and keeps the order of the others. */
 export function languagesCurrentFirst(languages: readonly Language[], current: string): Language[] {
   return [...languages].sort((a, b) => Number(b === current) - Number(a === current));

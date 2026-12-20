@@ -90,9 +90,13 @@ export class RoleListComponent implements HasUnsavedChanges {
     return this.roleGroups().map((group) => toScopeNode(group, !collapsed.has(group.namespace)));
   });
   protected readonly roleNodes = computed(() => this.roleTree().flatMap((scope) => scope.children));
-  protected readonly selectedNode = computed(
-    () => this.roleNodes().find((node) => node.data.id === this.selectedRoleId()) ?? null,
+  private readonly selectedNode = computed(
+    () =>
+      this.roleNodes().find((node) => node.data.id === this.selectedRoleId()) ??
+      this.roleNodes().at(0) ??
+      null,
   );
+  protected readonly treeSelection = computed(() => (this.creating() ? null : this.selectedNode()));
   protected readonly selectedRole = computed(() => this.selectedNode()?.data ?? null);
 
   constructor() {
@@ -108,10 +112,7 @@ export class RoleListComponent implements HasUnsavedChanges {
       return;
     }
 
-    this.confirmLeave(() => {
-      this.selectedRoleId.set(null);
-      this.creating.set(true);
-    });
+    this.confirmLeave(() => this.creating.set(true));
   }
 
   protected onSelectionChange(selection: TreeNode | TreeNode[] | null | undefined) {
@@ -139,6 +140,10 @@ export class RoleListComponent implements HasUnsavedChanges {
     this.setScopeCollapsed(saved.namespace, false);
     this.creating.set(false);
     this.selectedRoleId.set(saved.id);
+  }
+
+  protected onRoleDeleted(deleted: RoleItem) {
+    this.roles.update((roles) => roles.filter((role) => role.id !== deleted.id));
   }
 
   protected onCreateCancelled() {
@@ -170,7 +175,7 @@ export class RoleListComponent implements HasUnsavedChanges {
   }
 
   private restoreSelection() {
-    this.tree()?.selection.set(this.selectedNode());
+    this.tree()?.selection.set(this.treeSelection());
   }
 
   private confirmLeave(leave: () => void, stay?: () => void) {

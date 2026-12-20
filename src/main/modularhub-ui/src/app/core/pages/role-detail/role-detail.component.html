@@ -30,6 +30,23 @@
         severity="secondary"
         class="shrink-0"
       />
+    } @else {
+      <span
+        class="shrink-0"
+        [pTooltip]="'core.pages.role-detail.delete.reasons.' + deleteReason() | translate"
+        [tooltipDisabled]="!deleteReason()"
+        tooltipPosition="left"
+      >
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [outlined]="true"
+          [label]="'general.button.label.delete' | translate"
+          [disabled]="!!deleteReason()"
+          [loading]="deleting()"
+          (onClick)="onDeleteClick(role)"
+        />
+      </span>
     }
   } @else {
     <p-avatar
