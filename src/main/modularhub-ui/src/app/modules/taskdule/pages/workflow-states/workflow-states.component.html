@@ -46,35 +46,18 @@
       <app-workflow-state-tags [state]="row.state" />
     </div>
   }
-</div>
-
-@if (canManage()) {
-  <div class="flex shrink-0 flex-col gap-1 p-3">
-    <div class="flex gap-2">
-      <input
-        pInputText
-        pSize="small"
-        [(ngModel)]="newStateName"
-        maxlength="50"
-        class="min-w-0 flex-1"
-        [invalid]="duplicateName()"
-        [placeholder]="'modules.taskdule.pages.workflow-states.new-state' | translate"
-        [attr.aria-label]="'modules.taskdule.pages.workflow-states.new-state' | translate"
-        (keydown.enter)="onAddClick()"
-      />
-      <p-button
-        icon="pi pi-plus"
+  @if (draftName() !== null) {
+    <div
+      class="flex items-center gap-2 min-h-12 border-b border-l-4 border-l-primary bg-highlight px-3 py-2 text-on-highlight"
+    >
+      <i class="pi pi-plus"></i>
+      <span class="min-w-0 flex-1 truncate text-sm italic">
+        {{ draftName() || ('modules.taskdule.pages.workflow-states.new-state' | translate) }}
+      </span>
+      <p-tag
         severity="secondary"
-        size="small"
-        [label]="'general.button.label.add' | translate"
-        [disabled]="!canAdd()"
-        (onClick)="onAddClick()"
+        [value]="'modules.taskdule.pages.workflow-states.draft' | translate"
       />
     </div>
-    @if (duplicateName()) {
-      <p-message severity="error" size="small" variant="simple">
-        {{ 'modules.taskdule.pages.project-workflow.state.duplicate-name' | translate }}
-      </p-message>
-    }
-  </div>
-}
+  }
+</div>

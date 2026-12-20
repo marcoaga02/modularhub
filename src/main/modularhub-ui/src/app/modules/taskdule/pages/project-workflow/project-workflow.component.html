@@ -1,4 +1,4 @@
-<div class="flex items-start gap-2">
+<div class="flex items-center gap-2">
   <p-button
     icon="pi pi-arrow-left"
     [text]="true"
@@ -7,23 +7,25 @@
     [routerLink]="projectListUrl"
     [ariaLabel]="'modules.taskdule.pages.project-workflow.back' | translate"
   />
-  <div>
-    <div class="flex items-center gap-3">
-      <h1 class="text-2xl font-semibold">
-        {{ 'modules.taskdule.pages.project-workflow.title' | translate }}
-      </h1>
-      @if (!canManage()) {
-        <p-tag
-          severity="secondary"
-          icon="pi pi-lock"
-          [value]="'modules.taskdule.pages.project-workflow.read-only' | translate"
-        />
-      }
-    </div>
-    <p class="text-sm text-muted">
-      {{ 'modules.taskdule.pages.project-workflow.subtitle' | translate }}
-    </p>
+  <div class="flex flex-1 items-center gap-3">
+    <h1 class="text-2xl font-semibold">
+      {{ 'modules.taskdule.pages.project-workflow.title' | translate }}
+    </h1>
+    @if (!canManage()) {
+      <p-tag
+        severity="secondary"
+        icon="pi pi-lock"
+        [value]="'modules.taskdule.pages.project-workflow.read-only' | translate"
+      />
+    }
   </div>
+  @if (canManage() && !loading()) {
+    <p-button
+      [label]="'modules.taskdule.pages.project-workflow.new-state' | translate"
+      [disabled]="creating()"
+      (onClick)="onAddClick()"
+    />
+  }
 </div>
 
 @if (loading()) {
@@ -36,13 +38,19 @@
       [states]="workflow().states"
       [transitions]="workflow().transitions"
       [canManage]="canManage()"
-      [selectedId]="shown()?.id"
-      [(newStateName)]="newStateName"
-      (selectState)="selectedId.set($event)"
-      (create)="onCreate($event)"
+      [selectedId]="listSelectedId()"
+      [draftName]="draftName()"
+      (selectState)="onSelectState($event)"
       (reorder)="onReorder($event)"
     />
-    @if (shown(); as shown) {
+    @if (creating()) {
+      <app-workflow-state-create
+        [states]="workflow().states"
+        [saving]="saving()"
+        (create)="onCreate($event)"
+        (cancelled)="creating.set(false)"
+      />
+    } @else if (shown(); as shown) {
       @if (canManage()) {
         <app-workflow-state-editor
           [state]="shown"

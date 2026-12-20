@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { Button } from 'primeng/button';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
@@ -15,12 +16,14 @@ import {
 } from 'app/modules/taskdule/api/generated';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { ProjectWorkflowComponent } from 'app/modules/taskdule/pages/project-workflow/project-workflow.component';
+import { WorkflowStateCreateComponent } from 'app/modules/taskdule/pages/workflow-state-create/workflow-state-create.component';
 import { WorkflowStateEditorComponent } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.component';
 import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 describe('ProjectWorkflowComponent', () => {
+  const NEW_STATE = 'modules.taskdule.pages.project-workflow.new-state';
   const projectId = 'project-id' as UUID;
   const todo = stateWith('To do', true);
   const doing = stateWith('Doing');
@@ -42,7 +45,7 @@ describe('ProjectWorkflowComponent', () => {
   let fixture: ComponentFixture<ProjectWorkflowComponent>;
   let granted: string[];
   let confirmAccepted: boolean;
-  let confirmDialog: { confirm: Mock };
+  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
   let workflowService: {
     getWorkflow: Mock;
     createState: Mock;
@@ -61,6 +64,7 @@ describe('ProjectWorkflowComponent', () => {
           accept();
         }
       }),
+      confirmDiscardChanges: vi.fn(),
     };
     workflowService = {
       getWorkflow: vi.fn().mockReturnValueOnce(of(workflow)).mockReturnValue(of(reloaded)),
@@ -99,6 +103,26 @@ describe('ProjectWorkflowComponent', () => {
 
   function editorPanel(): WorkflowStateEditorComponent {
     return fixture.debugElement.query(By.directive(WorkflowStateEditorComponent)).componentInstance;
+  }
+
+  function createPanel(): WorkflowStateCreateComponent {
+    return fixture.debugElement.query(By.directive(WorkflowStateCreateComponent))
+      ?.componentInstance;
+  }
+
+  function newStateButton(): Button | undefined {
+    return fixture.debugElement
+      .queryAll(By.directive(Button))
+      .map((button) => button.componentInstance)
+      .find((button: Button) => button.label === NEW_STATE);
+  }
+
+  async function startCreation(name = '') {
+    vi.spyOn(statesPanel(), 'scrollToEnd').mockImplementation(() => {});
+    newStateButton()!.onClick.emit(new MouseEvent('click'));
+    await fixture.whenStable();
+    createPanel().name.set(name);
+    await fixture.whenStable();
   }
 
   function viewPanel(): WorkflowStateViewComponent {
@@ -146,6 +170,7 @@ describe('ProjectWorkflowComponent', () => {
       expect(viewPanel().states()).toEqual(workflow.states);
       expect(viewPanel().transitions()).toEqual(workflow.transitions);
       expect(fixture.debugElement.query(By.directive(WorkflowStateEditorComponent))).toBeNull();
+      expect(newStateButton()).toBeUndefined();
     });
 
     it('should stop loading when the workflow cannot be loaded', async () => {
@@ -183,39 +208,6 @@ describe('ProjectWorkflowComponent', () => {
 
   describe('states', () => {
     beforeEach(() => setUp());
-
-    it('should create the state, reload the workflow, clear the name and show the state', async () => {
-      const withReview = { ...workflow, states: [...workflow.states, review] };
-      workflowService.getWorkflow.mockReturnValue(of(withReview));
-      const scrollToEnd = vi.spyOn(statesPanel(), 'scrollToEnd').mockImplementation(() => {});
-      statesPanel().newStateName.set('Review');
-      await fixture.whenStable();
-
-      statesPanel().create.emit('Review');
-      await fixture.whenStable();
-
-      expect(workflowService.createState).toHaveBeenCalledWith(projectId, {
-        name: 'Review',
-        initialState: false,
-        finalState: false,
-      });
-      expect(statesPanel().states()).toEqual(withReview.states);
-      expect(statesPanel().newStateName()).toBe('');
-      expect(editorPanel().state()).toBe(review);
-      expect(scrollToEnd).toHaveBeenCalled();
-    });
-
-    it('should keep the typed name and show the stored workflow when the state is not created', async () => {
-      workflowService.createState.mockReturnValue(throwError(() => new Error('conflict')));
-      statesPanel().newStateName.set('Done');
-      await fixture.whenStable();
-
-      statesPanel().create.emit('Done');
-      await fixture.whenStable();
-
-      expect(statesPanel().newStateName()).toBe('Done');
-      expect(statesPanel().states()).toEqual(reloaded.states);
-    });
 
     it('should update the state and reload the workflow', async () => {
       const request = { name: 'In progress', initialState: false, finalState: false };
@@ -260,6 +252,105 @@ describe('ProjectWorkflowComponent', () => {
         doing.id,
       ]);
       expect(workflowService.getWorkflow).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('creation', () => {
+    const request = { name: 'Review', initialState: false, finalState: true };
+
+    beforeEach(() => setUp());
+
+    it('should open the creation of a state as a draft at the end of the list', async () => {
+      await startCreation('Review');
+
+      expect(createPanel().states()).toEqual(workflow.states);
+      expect(statesPanel().draftName()).toBe('Review');
+      expect(statesPanel().selectedId()).toBeUndefined();
+      expect(statesPanel().scrollToEnd).toHaveBeenCalled();
+    });
+
+    it('should create the state, reload the workflow and show the created state', async () => {
+      const withReview = { ...workflow, states: [...workflow.states, review] };
+      workflowService.getWorkflow.mockReturnValue(of(withReview));
+      await startCreation('Review');
+
+      createPanel().create.emit(request);
+      await fixture.whenStable();
+
+      expect(workflowService.createState).toHaveBeenCalledWith(projectId, request);
+      expect(statesPanel().states()).toEqual(withReview.states);
+      expect(statesPanel().draftName()).toBeNull();
+      expect(editorPanel().state()).toBe(review);
+    });
+
+    it('should show the creation in progress until the state is created', async () => {
+      const creation = new Subject<WorkflowStateResponse>();
+      workflowService.createState.mockReturnValue(creation);
+      await startCreation('Review');
+
+      createPanel().create.emit(request);
+      await fixture.whenStable();
+      expect(createPanel().saving()).toBe(true);
+
+      creation.next(review);
+      creation.complete();
+      await fixture.whenStable();
+
+      expect(createPanel()).toBeUndefined();
+    });
+
+    it('should keep the draft and show the stored workflow when the state is not created', async () => {
+      workflowService.createState.mockReturnValue(throwError(() => new Error('conflict')));
+      await startCreation('Review');
+
+      createPanel().create.emit(request);
+      await fixture.whenStable();
+
+      expect(createPanel().name()).toBe('Review');
+      expect(createPanel().saving()).toBe(false);
+      expect(statesPanel().states()).toEqual(reloaded.states);
+    });
+
+    it('should close the creation and show the shown state again on cancel', async () => {
+      await startCreation();
+
+      createPanel().cancelled.emit();
+      await fixture.whenStable();
+
+      expect(statesPanel().draftName()).toBeNull();
+      expect(editorPanel().state()).toBe(todo);
+    });
+
+    it('should leave an empty draft for another state without asking', async () => {
+      await startCreation();
+
+      await select(doing);
+
+      expect(confirmDialog.confirmDiscardChanges).not.toHaveBeenCalled();
+      expect(editorPanel().state()).toBe(doing);
+    });
+
+    it('should leave a filled draft for another state only once confirmed', async () => {
+      await startCreation('Review');
+
+      await select(doing);
+      expect(createPanel().name()).toBe('Review');
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
+      await fixture.whenStable();
+
+      expect(statesPanel().draftName()).toBeNull();
+      expect(editorPanel().state()).toBe(doing);
+    });
+
+    it('should have unsaved changes only while the draft is filled', async () => {
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+
+      await startCreation();
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+
+      createPanel().name.set('Review');
+      await fixture.whenStable();
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
     });
   });
 

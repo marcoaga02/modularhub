@@ -155,7 +155,6 @@
   "general": {
     "button": {
       "label": {
-        "add": "Add",
         "cancel": "Cancel",
         "clear-filters": "Clear filters",
         "close": "Close",
@@ -293,15 +292,16 @@
             "message": "The transitions from and to this state will be deleted too. Continue?",
             "title": "Delete state"
           },
+          "new-state": "New state",
           "read-only": "Read only",
           "state": {
             "dead-end": "Dead end",
             "duplicate-name": "A state with this name already exists",
             "final": "Final",
             "initial": "Initial",
+            "name-required": "Required field",
             "unreachable": "Unreachable"
           },
-          "subtitle": "The states a task goes through and the transitions allowed between them.",
           "title": "Workflow",
           "transitions": {
             "directions": {
@@ -311,11 +311,23 @@
             "title": "Transitions"
           }
         },
+        "workflow-state-create": {
+          "create": "Create state",
+          "hints": {
+            "initial": "New tasks will start from this state instead of the current initial one"
+          },
+          "name": "State name",
+          "new-state": "New state",
+          "required-fields": "Required fields",
+          "title": "Create state",
+          "transitions-hint": "You can set the transitions once the state is created."
+        },
         "workflow-state-editor": {
           "delete-reasons": {
             "initial": "The initial state cannot be deleted",
             "last-final": "The only final state cannot be deleted"
           },
+          "edit-state": "Edit state",
           "hints": {
             "final": "A task in a final state is completed",
             "final-not-initial": "A final state cannot be initial",
@@ -350,6 +362,7 @@
           "unreachable": "Not initial and no state leads here: no task can reach it"
         },
         "workflow-states": {
+          "draft": "Draft",
           "drag": "Drag to reorder",
           "new-state": "New state",
           "title": "States"
