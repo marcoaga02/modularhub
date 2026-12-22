@@ -250,7 +250,6 @@ components:
       required:
         - path
         - name
-        - description
       properties:
         path:
           type: string
@@ -258,9 +257,6 @@ components:
         name:
           type: string
           description: i18n key of the plugin name
-        description:
-          type: string
-          description: i18n key of the plugin description
         icon:
           type: string
           description: PrimeIcons class

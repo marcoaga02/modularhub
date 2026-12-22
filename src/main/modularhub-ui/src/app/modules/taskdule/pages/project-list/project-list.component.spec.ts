@@ -38,7 +38,6 @@ import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permis
 class WorkflowPageStub {}
 
 describe('ProjectListComponent', () => {
-  const DEFAULT_WORKFLOW = 'modules.taskdule.pages.project-list.default-workflow';
   const NEW_PROJECT = 'modules.taskdule.pages.project-list.new-project';
   const EDIT = 'general.button.label.edit';
   const DELETE = 'general.button.label.delete';
@@ -276,22 +275,6 @@ describe('ProjectListComponent', () => {
 
       expect(messages).toEqual([]);
       expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore);
-    });
-  });
-
-  describe('default workflow', () => {
-    it('should allow to open the default workflow with its permission', async () => {
-      await setUp();
-
-      expect(button(DEFAULT_WORKFLOW)).toBeDefined();
-    });
-
-    it('should not allow to open the default workflow without its permission', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ, TaskdulePermissions.PROJECT_WORKFLOW_MANAGE];
-
-      await setUp();
-
-      expect(button(DEFAULT_WORKFLOW)).toBeUndefined();
     });
   });
 

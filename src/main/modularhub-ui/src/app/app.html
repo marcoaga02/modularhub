@@ -29,12 +29,7 @@
   </ng-template>
 </p-toast>
 <p-confirm-dialog />
-<div class="flex h-screen">
-  <app-sidebar />
-  <div class="flex min-w-0 flex-1 flex-col bg-ground">
-    <app-topbar />
-    <main class="min-h-0 flex-1 overflow-auto p-6">
-      <router-outlet />
-    </main>
-  </div>
+<div class="flex h-screen flex-col bg-ground">
+  <app-topbar />
+  <router-outlet />
 </div>

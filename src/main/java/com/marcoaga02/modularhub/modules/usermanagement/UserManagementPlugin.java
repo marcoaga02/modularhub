@@ -26,12 +26,7 @@ public class UserManagementPlugin implements ModulePlugin {
 
     @Override
     public String getName() {
-        return "user-management";
-    }
-
-    @Override
-    public String getDescription() {
-        return "modules.user-management.description";
+        return "modules.user-management.name";
     }
 
     @Override

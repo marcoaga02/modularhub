@@ -1,14 +1,17 @@
 import { ApplicationInitStatus, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Route, Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { Mock } from 'vitest';
 import { AuthService } from 'app/core/auth/auth.service';
 import { Plugin } from 'app/core/api/generated';
 import { AccountService } from 'app/core/api/services/account.service';
 import { PluginService } from 'app/core/api/services/plugin.service';
-import { buildRoutes, FALLBACK_PATH, providePluginRoutes } from 'app/core/routing/plugin-routes';
-import { CorePage } from 'app/core/routing/core-pages';
+import { AppShellComponent } from 'app/core/components/app-shell/app-shell.component';
+import { AppNavItem, RegisteredApp } from 'app/core/routing/app-nav';
+import { DashboardComponent } from 'app/core/pages/dashboard/dashboard.component';
+import { buildRoutes, providePluginRoutes } from 'app/core/routing/plugin-routes';
+import { CorePage, SETTINGS_APP } from 'app/core/routing/core-pages';
 import { CorePermissions } from 'app/core/utils/constants/permissions';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 
@@ -16,101 +19,104 @@ import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 class DummyComponent {}
 
 describe('plugin routes', () => {
-  const users: Plugin = {
-    path: 'users',
-    name: 'users',
-    description: 'users.description',
-    icon: 'pi pi-users',
-  };
-  const reports: Plugin = {
-    path: 'reports',
-    name: 'reports',
-    description: 'reports.description',
-    icon: 'pi pi-chart-bar',
-  };
-  const unknown: Plugin = {
-    path: 'unknown',
-    name: 'unknown',
-    description: 'unknown.description',
-    icon: 'pi pi-question',
-  };
+  const users: Plugin = { path: 'users', name: 'users.name', icon: 'pi pi-users' };
+  const reports: Plugin = { path: 'reports', name: 'reports.name', icon: 'pi pi-chart-bar' };
+  const unknown: Plugin = { path: 'unknown', name: 'unknown.name', icon: 'pi pi-question' };
 
   const loadDummy = () => Promise.resolve(DummyComponent);
-  const loadDummyRoutes = () => Promise.resolve([{ path: '', component: DummyComponent }]);
-  const registry: Record<string, Route['loadChildren']> = {
-    users: loadDummyRoutes,
-    reports: loadDummyRoutes,
+  const userList: AppNavItem = { labelKey: 'users.list', icon: 'pi pi-users', path: '' };
+  const userImport: AppNavItem = {
+    labelKey: 'users.import',
+    icon: 'pi pi-upload',
+    path: 'import',
+    permission: 'IMPORT',
+  };
+  const userRoutes = [{ path: '', component: DummyComponent }];
+  const reportRoutes = [{ path: 'monthly', component: DummyComponent }];
+  const registry: Record<string, RegisteredApp> = {
+    users: { routes: userRoutes, navItems: [userList, userImport] },
+    reports: { routes: reportRoutes, navItems: [] },
   };
   const roles: CorePage = {
     path: 'roles',
-    title: 'roles.title',
+    labelKey: 'roles.title',
     icon: 'pi pi-shield',
     permission: 'ROLES',
     loadComponent: loadDummy,
   };
+  const audit: CorePage = {
+    path: 'audit',
+    labelKey: 'audit.title',
+    icon: 'pi pi-history',
+    permission: 'AUDIT',
+    loadComponent: loadDummy,
+  };
 
   describe('buildRoutes', () => {
-    it('should lazy load the routes of every registered plugin', () => {
-      const routes = buildRoutes([users, reports], [], registry);
+    it('should open every registered plugin in the app shell with its routes', () => {
+      const routes = buildRoutes([users, reports], [], registry, []);
 
       expect(routes.slice(1, -1)).toEqual([
         {
           path: 'users',
-          loadChildren: loadDummyRoutes,
-          data: { title: 'users.description' },
+          component: AppShellComponent,
+          data: { app: { name: 'users.name', icon: 'pi pi-users', navItems: [userList] } },
+          children: userRoutes,
         },
         {
           path: 'reports',
-          loadChildren: loadDummyRoutes,
-          data: { title: 'reports.description' },
+          component: AppShellComponent,
+          data: { app: { name: 'reports.name', icon: 'pi pi-chart-bar', navItems: [] } },
+          children: reportRoutes,
         },
       ]);
     });
 
+    it('should show in the sidebar of a plugin the items allowed by the permissions', () => {
+      const [, usersRoute] = buildRoutes([users], ['IMPORT'], registry, []);
+
+      expect(usersRoute.data!['app'].navItems).toEqual([userList, userImport]);
+    });
+
     it('should skip the plugins without registered routes', () => {
-      const routes = buildRoutes([unknown, users], [], registry);
+      const routes = buildRoutes([unknown, users], [], registry, []);
 
       expect(routes.map((r) => r.path)).toEqual(['', 'users', '**']);
     });
 
-    it('should redirect the empty and unknown paths to the first plugin', () => {
-      const routes = buildRoutes([reports, users], [roles], registry);
+    it('should open the authorized core pages in the settings, after the plugins', () => {
+      const routes = buildRoutes([users], ['AUDIT', 'ROLES'], registry, [roles, audit]);
 
-      expect(routes[0]).toEqual({ path: '', redirectTo: 'reports', pathMatch: 'full' });
-      expect(routes.at(-1)).toEqual({ path: '**', redirectTo: 'reports' });
+      expect(routes.at(-2)).toEqual({
+        path: 'settings',
+        component: AppShellComponent,
+        data: { app: { ...SETTINGS_APP, navItems: [roles, audit] } },
+        children: [
+          { path: '', redirectTo: 'roles', pathMatch: 'full' },
+          { path: 'roles', loadComponent: loadDummy, canDeactivate: [unsavedChangesGuard] },
+          { path: 'audit', loadComponent: loadDummy, canDeactivate: [unsavedChangesGuard] },
+        ],
+      });
     });
 
-    it('should create a lazy route for every core page after the plugins', () => {
-      const routes = buildRoutes([users], [roles], registry);
+    it('should keep in the settings only the core pages allowed by the permissions', () => {
+      const routes = buildRoutes([users], ['AUDIT'], registry, [roles, audit]);
 
-      expect(routes.slice(1, -1)).toEqual([
-        {
-          path: 'users',
-          loadChildren: loadDummyRoutes,
-          data: { title: 'users.description' },
-        },
-        {
-          path: 'roles',
-          loadComponent: loadDummy,
-          canDeactivate: [unsavedChangesGuard],
-          data: { title: 'roles.title' },
-        },
-      ]);
+      expect(routes.at(-2)!.data!['app'].navItems).toEqual([audit]);
     });
 
-    it('should redirect to the first core page when there are no plugins', () => {
-      const routes = buildRoutes([], [roles], registry);
+    it('should not create the settings when the user cannot open any core page', () => {
+      const routes = buildRoutes([users], [], registry, [roles]);
 
-      expect(routes.at(0)).toEqual({ path: '', redirectTo: 'roles', pathMatch: 'full' });
-      expect(routes.at(-1)).toEqual({ path: '**', redirectTo: 'roles' });
+      expect(routes.map((r) => r.path)).toEqual(['', 'users', '**']);
     });
 
-    it('should redirect to the fallback path when there are no plugins nor core pages', () => {
-      const routes = buildRoutes([], [], registry);
+    it('should open the dashboard at the root and redirect the unknown paths to it', () => {
+      const routes = buildRoutes([], [], registry, [roles]);
 
       expect(routes).toEqual([
-        { path: '', redirectTo: FALLBACK_PATH, pathMatch: 'full' },
-        { path: '**', redirectTo: FALLBACK_PATH },
+        { path: '', component: DashboardComponent, pathMatch: 'full' },
+        { path: '**', redirectTo: '' },
       ]);
     });
   });
@@ -162,7 +168,12 @@ describe('plugin routes', () => {
         account: () => ({ permissions: [CorePermissions.ROLE_MANAGEMENT] }),
       };
 
-      expect(await installRoutes(accountService)).toEqual(['', 'user-management', 'roles', '**']);
+      expect(await installRoutes(accountService)).toEqual([
+        '',
+        'user-management',
+        'settings',
+        '**',
+      ]);
     });
 
     it('should install no core pages when the account is not loaded', async () => {

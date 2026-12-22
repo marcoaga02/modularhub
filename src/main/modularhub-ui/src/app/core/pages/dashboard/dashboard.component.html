@@ -1,0 +1,52 @@
+<div class="bg-primary-subtle px-8 pt-10 pb-20">
+  <div class="mx-auto flex max-w-5xl items-end justify-between gap-6">
+    <div class="flex min-w-0 flex-col gap-1">
+      <span class="text-sm text-muted first-letter:uppercase">{{
+        today | localizedDate: 'fullDate'
+      }}</span>
+      <h1 class="truncate text-3xl font-bold text-primary">
+        {{ 'core.pages.dashboard.greeting' | translate: { name: account()?.firstName } }}
+      </h1>
+      <p class="text-muted">{{ 'core.pages.dashboard.subtitle' | translate }}</p>
+    </div>
+    @if (canOpenSettings()) {
+      <p-button
+        icon="pi pi-cog"
+        severity="secondary"
+        [outlined]="true"
+        [pt]="settingsButtonPT"
+        [label]="'core.pages.dashboard.settings' | translate"
+        [routerLink]="settingsPath"
+      />
+    }
+  </div>
+</div>
+
+<div class="-mt-12 px-8 pb-8">
+  <div class="mx-auto max-w-5xl">
+    @if (apps().length) {
+      <div class="grid grid-cols-3 gap-4">
+        @for (app of apps(); track app.path) {
+          <a
+            [routerLink]="['/', app.path]"
+            class="flex items-center gap-4 rounded-xl border bg-content p-5 hover:bg-content-hover"
+          >
+            <span
+              class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-xl text-primary"
+            >
+              <i [class]="app.icon"></i>
+            </span>
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ app.name | translate }}</span>
+            <i class="pi pi-chevron-right text-muted"></i>
+          </a>
+        }
+      </div>
+    } @else {
+      <app-empty-state
+        icon="pi pi-th-large"
+        heading="core.pages.dashboard.empty.heading"
+        message="core.pages.dashboard.empty.message"
+      />
+    }
+  </div>
+</div>

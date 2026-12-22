@@ -39,8 +39,8 @@ class PluginRegistryServiceTest {
         List<PluginDTO> result = service.getAuthorizedPlugins();
 
         assertThat(result)
-                .extracting(PluginDTO::getPath, PluginDTO::getName, PluginDTO::getDescription, PluginDTO::getIcon)
-                .containsExactly(tuple("users", "name-users", "description-users", "icon-users"));
+                .extracting(PluginDTO::getPath, PluginDTO::getName, PluginDTO::getIcon)
+                .containsExactly(tuple("users", "name-users", "icon-users"));
     }
 
     @Test
@@ -100,7 +100,6 @@ class PluginRegistryServiceTest {
         ModulePlugin plugin = mock(ModulePlugin.class, withSettings().strictness(Strictness.LENIENT));
         when(plugin.getPath()).thenReturn(path);
         when(plugin.getName()).thenReturn("name-" + path);
-        when(plugin.getDescription()).thenReturn("description-" + path);
         when(plugin.getIcon()).thenReturn("icon-" + path);
         when(plugin.getPermissions()).thenReturn(List.of(permissions));
         return plugin;

@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { Message } from 'primeng/message';
@@ -32,14 +31,12 @@ import {
 import { shownState } from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
 import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
-import { PROJECT_LIST_URL } from 'app/modules/taskdule/taskdule.routes';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-queue.utils';
 
 @Component({
   selector: 'app-default-workflow',
   imports: [
-    RouterLink,
     TranslatePipe,
     Button,
     Message,
@@ -67,7 +64,6 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
   private readonly createComponent = viewChild(DefaultWorkflowStateCreateComponent);
   private readonly editorComponent = viewChild(DefaultWorkflowStateEditorComponent);
 
-  protected readonly projectListUrl = PROJECT_LIST_URL;
   protected readonly loading = signal(true);
   protected readonly workflow = signal<DefaultWorkflowResponse>({ states: [], transitions: [] });
   protected readonly selectedId = signal<UUID | null>(null);

@@ -26,7 +26,6 @@ public class PluginRegistryService {
                 .map(p -> new PluginDTO()
                         .path(p.getPath())
                         .name(p.getName())
-                        .description(p.getDescription())
                         .icon(p.getIcon()))
                 .toList();
     }

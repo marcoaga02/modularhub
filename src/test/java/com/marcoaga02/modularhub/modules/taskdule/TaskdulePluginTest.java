@@ -21,13 +21,8 @@ class TaskdulePluginTest {
     }
 
     @Test
-    void getName_shouldReturnTheModuleName() {
-        assertThat(plugin.getName()).isEqualTo("taskdule");
-    }
-
-    @Test
-    void getDescription_shouldReturnTheI18nKey() {
-        assertThat(plugin.getDescription()).isEqualTo("modules.taskdule.description");
+    void getName_shouldReturnTheI18nKey() {
+        assertThat(plugin.getName()).isEqualTo("modules.taskdule.name");
     }
 
     @Test

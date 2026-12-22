@@ -4,13 +4,14 @@
       "password-updated": "Password aggiornata"
     },
     "components": {
-      "sidebar": {
+      "app-shell": {
+        "all-apps": "Tutte le app",
         "collapse": "Riduci",
-        "expand": "Espandi",
-        "settings": "Impostazioni"
+        "expand": "Espandi"
       },
       "top-bar": {
-        "profile": "Il mio profilo"
+        "profile": "Il mio profilo",
+        "switch-to": "Passa a"
       }
     },
     "pages": {
@@ -26,6 +27,15 @@
         "preferences": "Preferenze",
         "security": "Sicurezza",
         "title": "Il mio profilo"
+      },
+      "dashboard": {
+        "empty": {
+          "heading": "Nessuna app disponibile",
+          "message": "Chiedi a un amministratore di assegnarti un ruolo per iniziare a usare le app."
+        },
+        "greeting": "Ciao, {{name}}",
+        "settings": "Impostazioni",
+        "subtitle": "Scegli un'app per iniziare"
       },
       "role-detail": {
         "edit-role": "Modifica ruolo",
@@ -77,6 +87,9 @@
           "other": "{{count}} utenti"
         }
       }
+    },
+    "routing": {
+      "settings": "Impostazioni"
     }
   },
   "exception": {
@@ -233,7 +246,7 @@
   },
   "modules": {
     "taskdule": {
-      "description": "Taskdule",
+      "name": "Taskdule",
       "pages": {
         "default-workflow": {
           "notice": "Le modifiche valgono solo per i progetti creati da ora in poi: quelli esistenti mantengono il loro workflow.",
@@ -280,7 +293,6 @@
         },
         "project-list": {
           "creation-message": "Progetto creato con successo",
-          "default-workflow": "Workflow di default",
           "delete-message": "Progetto eliminato con successo",
           "edit-message": "Progetto modificato con successo",
           "empty": {
@@ -382,7 +394,7 @@
       }
     },
     "user-management": {
-      "description": "Gestione utenti",
+      "name": "Gestione utenti",
       "pages": {
         "user-detail": {
           "access": "Accesso",

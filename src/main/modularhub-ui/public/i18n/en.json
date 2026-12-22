@@ -4,13 +4,14 @@
       "password-updated": "Password updated"
     },
     "components": {
-      "sidebar": {
+      "app-shell": {
+        "all-apps": "All apps",
         "collapse": "Collapse",
-        "expand": "Expand",
-        "settings": "Settings"
+        "expand": "Expand"
       },
       "top-bar": {
-        "profile": "My profile"
+        "profile": "My profile",
+        "switch-to": "Switch to"
       }
     },
     "pages": {
@@ -26,6 +27,15 @@
         "preferences": "Preferences",
         "security": "Security",
         "title": "My profile"
+      },
+      "dashboard": {
+        "empty": {
+          "heading": "No apps available",
+          "message": "Ask an administrator to assign you a role to start using the apps."
+        },
+        "greeting": "Hi, {{name}}",
+        "settings": "Settings",
+        "subtitle": "Pick an app to get started"
       },
       "role-detail": {
         "edit-role": "Edit role",
@@ -77,6 +87,9 @@
           "other": "{{count}} users"
         }
       }
+    },
+    "routing": {
+      "settings": "Settings"
     }
   },
   "exception": {
@@ -233,7 +246,7 @@
   },
   "modules": {
     "taskdule": {
-      "description": "Taskdule",
+      "name": "Taskdule",
       "pages": {
         "default-workflow": {
           "notice": "Changes apply only to projects created from now on: existing projects keep their workflow.",
@@ -280,7 +293,6 @@
         },
         "project-list": {
           "creation-message": "Project created successfully",
-          "default-workflow": "Default workflow",
           "delete-message": "Project deleted successfully",
           "edit-message": "Project updated successfully",
           "empty": {
@@ -382,7 +394,7 @@
       }
     },
     "user-management": {
-      "description": "User Management",
+      "name": "User Management",
       "pages": {
         "user-detail": {
           "access": "Access",

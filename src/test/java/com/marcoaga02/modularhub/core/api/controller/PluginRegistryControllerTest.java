@@ -29,7 +29,6 @@ class PluginRegistryControllerTest extends BaseControllerTest {
         PluginDTO plugin = new PluginDTO()
                 .path("user-management")
                 .name("plugin.name")
-                .description("plugin.description")
                 .icon("pi pi-users");
         when(pluginRegistryService.getAuthorizedPlugins()).thenReturn(List.of(plugin));
 
@@ -39,7 +38,6 @@ class PluginRegistryControllerTest extends BaseControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].path").value("user-management"))
                 .andExpect(jsonPath("$[0].name").value("plugin.name"))
-                .andExpect(jsonPath("$[0].description").value("plugin.description"))
                 .andExpect(jsonPath("$[0].icon").value("pi pi-users"));
     }
 

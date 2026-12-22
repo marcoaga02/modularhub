@@ -24,9 +24,7 @@ describe('PluginService', () => {
   });
 
   it('should get the plugins and store them in the signal', async () => {
-    const plugins: Plugin[] = [
-      { path: 'user-management', name: 'name', description: 'description', icon: 'pi pi-users' },
-    ];
+    const plugins: Plugin[] = [{ path: 'user-management', name: 'name', icon: 'pi pi-users' }];
 
     const result = firstValueFrom(service.getPlugins());
 

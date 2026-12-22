@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { ProgressSpinner } from 'primeng/progressspinner';
@@ -87,7 +86,6 @@ describe('DefaultWorkflowComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        provideRouter([]),
         {
           provide: AccountService,
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },

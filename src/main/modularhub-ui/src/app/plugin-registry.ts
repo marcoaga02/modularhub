@@ -1,17 +1,15 @@
-import { Route } from '@angular/router';
+import { RegisteredApp } from 'app/core/routing/app-nav';
+import { TASKDULE_NAV_ITEMS, TASKDULE_ROUTES } from 'app/modules/taskdule/taskdule.routes';
+import {
+  USER_MANAGEMENT_NAV_ITEMS,
+  USER_MANAGEMENT_ROUTES,
+} from 'app/modules/user-management/user-management.routes';
 
 /**
- * Routes loaded for each plugin path returned by the backend. A plugin missing here gets no route.
+ * Routes and sidebar items of each plugin path returned by the backend. A plugin missing here gets
+ * no route.
  */
-export const PLUGIN_REGISTRY: Record<string, Route['loadChildren']> = {
-  // TODO rimuovere/aggiornare home ed aggiungere gli altri plugin
-  home: () =>
-    import('app/modules/home-page-placeholder/home-page-placeholder.component').then((m) => [
-      { path: '', component: m.HomePagePlaceholderComponent },
-    ]),
-  'user-management': () =>
-    import('app/modules/user-management/user-management.routes').then(
-      (m) => m.USER_MANAGEMENT_ROUTES,
-    ),
-  taskdule: () => import('app/modules/taskdule/taskdule.routes').then((m) => m.TASKDULE_ROUTES),
+export const PLUGIN_REGISTRY: Record<string, RegisteredApp> = {
+  'user-management': { routes: USER_MANAGEMENT_ROUTES, navItems: USER_MANAGEMENT_NAV_ITEMS },
+  taskdule: { routes: TASKDULE_ROUTES, navItems: TASKDULE_NAV_ITEMS },
 };
