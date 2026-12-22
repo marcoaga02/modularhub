@@ -3,7 +3,12 @@ import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 import { DefaultWorkflowComponent } from 'app/modules/taskdule/pages/default-workflow/default-workflow.component';
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
 import { ProjectWorkflowComponent } from 'app/modules/taskdule/pages/project-workflow/project-workflow.component';
-import { projectWorkflowUrl, TASKDULE_ROUTES } from 'app/modules/taskdule/taskdule.routes';
+import {
+  projectWorkflowUrl,
+  TASKDULE_NAV_ITEMS,
+  TASKDULE_ROUTES,
+} from 'app/modules/taskdule/taskdule.routes';
+import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 describe('taskdule routes', () => {
   function route(path: string) {
@@ -36,6 +41,13 @@ describe('taskdule routes', () => {
       'projects',
       'project-id',
       'workflow',
+    ]);
+  });
+
+  it('should show the default workflow in the sidebar only with its permission', () => {
+    expect(TASKDULE_NAV_ITEMS.map((item) => [item.path, item.permission])).toEqual([
+      ['', undefined],
+      ['default-workflow', TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE],
     ]);
   });
 });

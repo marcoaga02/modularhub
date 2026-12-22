@@ -7,20 +7,11 @@ import { ConfirmDialog } from 'primeng/confirmdialog';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Toast, ToastPassThroughOptions } from 'primeng/toast';
 import { takePasswordUpdateStatus } from 'app/core/auth/password-update';
-import { SidebarComponent } from 'app/core/components/sidebar/sidebar.component';
 import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
 
 @Component({
   selector: 'app-root',
-  imports: [
-    RouterOutlet,
-    TopbarComponent,
-    SidebarComponent,
-    ConfirmDialog,
-    Toast,
-    TranslatePipe,
-    NgClass,
-  ],
+  imports: [RouterOutlet, TopbarComponent, ConfirmDialog, Toast, TranslatePipe, NgClass],
   providers: [DialogService],
   templateUrl: './app.html',
   styleUrl: './app.css',

@@ -24,12 +24,7 @@ public class TaskdulePlugin implements ModulePlugin {
 
     @Override
     public String getName() {
-        return "taskdule";
-    }
-
-    @Override
-    public String getDescription() {
-        return "modules.taskdule.description";
+        return "modules.taskdule.name";
     }
 
     @Override

@@ -6,6 +6,4 @@ public interface ModulePlugin extends PermissionProvider {
 
     String getName();
 
-    String getDescription();
-
 }

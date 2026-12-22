@@ -25,13 +25,8 @@ class UserManagementPluginTest {
     }
 
     @Test
-    void getName_shouldReturnTheModuleName() {
-        assertThat(plugin.getName()).isEqualTo("user-management");
-    }
-
-    @Test
-    void getDescription_shouldReturnTheI18nKey() {
-        assertThat(plugin.getDescription()).isEqualTo("modules.user-management.description");
+    void getName_shouldReturnTheI18nKey() {
+        assertThat(plugin.getName()).isEqualTo("modules.user-management.name");
     }
 
     @Test

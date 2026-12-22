@@ -4,10 +4,8 @@
       "password-updated": "Password aggiornata"
     },
     "components": {
-      "sidebar": {
-        "collapse": "Riduci",
-        "expand": "Espandi",
-        "settings": "Impostazioni"
+      "app-shell": {
+        "all-apps": "Tutte le app"
       },
       "top-bar": {
         "profile": "Il mio profilo"
@@ -77,6 +75,9 @@
           "other": "{{count}} utenti"
         }
       }
+    },
+    "routing": {
+      "settings": "Impostazioni"
     }
   },
   "exception": {
@@ -233,7 +234,7 @@
   },
   "modules": {
     "taskdule": {
-      "description": "Taskdule",
+      "name": "Taskdule",
       "pages": {
         "default-workflow": {
           "notice": "Le modifiche valgono solo per i progetti creati da ora in poi: quelli esistenti mantengono il loro workflow.",
@@ -280,7 +281,6 @@
         },
         "project-list": {
           "creation-message": "Progetto creato con successo",
-          "default-workflow": "Workflow di default",
           "delete-message": "Progetto eliminato con successo",
           "edit-message": "Progetto modificato con successo",
           "empty": {
@@ -382,7 +382,7 @@
       }
     },
     "user-management": {
-      "description": "Gestione utenti",
+      "name": "Gestione utenti",
       "pages": {
         "user-detail": {
           "access": "Accesso",
