@@ -1,6 +1,7 @@
 import { PlatformLocation } from '@angular/common';
 import { MOCK_PLATFORM_LOCATION_CONFIG, MockPlatformLocation } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ConfirmationService, ToastMessageOptions, MessageService } from 'primeng/api';
 import { AuthService } from 'app/core/auth/auth.service';
@@ -11,6 +12,7 @@ describe('App', () => {
     TestBed.configureTestingModule({
       imports: [App],
       providers: [
+        provideRouter([]),
         provideTranslateService(),
         MessageService,
         ConfirmationService,

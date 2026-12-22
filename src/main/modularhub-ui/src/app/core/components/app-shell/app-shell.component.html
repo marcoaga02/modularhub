@@ -1,39 +1,90 @@
-<nav class="flex w-64 shrink-0 flex-col border-r bg-content">
-  <div class="flex items-center gap-3 border-b p-4">
-    <span
-      class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-subtle text-accent"
-    >
-      <i [class]="app.icon"></i>
-    </span>
-    <span class="truncate font-semibold">{{ app.name | translate }}</span>
-  </div>
-
-  <ul class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2">
-    @for (item of app.navItems; track item.path) {
-      <li>
-        <a
-          [routerLink]="item.path || '.'"
-          routerLinkActive="bg-highlight text-on-highlight"
-          [routerLinkActiveOptions]="{ exact: !item.path }"
-          class="flex h-10 items-center gap-3 rounded-lg px-3.5 hover:bg-content-hover"
+<div
+  class="relative z-20 shrink-0 transition-[width] duration-300"
+  [class.w-64]="isPinned()"
+  [class.w-16]="!isPinned()"
+>
+  <nav
+    class="absolute inset-y-0 left-0 flex flex-col overflow-hidden border-r bg-content transition-[width] duration-300"
+    [class.w-64]="isExpanded()"
+    [class.w-16]="!isExpanded()"
+    [class.shadow-xl]="isFloating()"
+    (mouseleave)="isHovered.set(false)"
+  >
+    <div class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+      @if (isExpanded()) {
+        <span
+          class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary"
         >
-          <i class="shrink-0 text-lg" [class]="item.icon"></i>
-          <span class="truncate text-sm">{{ item.labelKey | translate }}</span>
-        </a>
-      </li>
-    }
-  </ul>
+          <i [class]="app.icon"></i>
+        </span>
+        <span class="min-w-0 flex-1 truncate font-semibold">{{ app.name | translate }}</span>
+      }
+      <button
+        type="button"
+        class="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-content-hover"
+        [class.order-first]="!isPinned()"
+        [attr.aria-label]="
+          (isPinned() ? 'core.components.app-shell.collapse' : 'core.components.app-shell.expand')
+            | translate
+        "
+        (mouseenter)="isHovered.set(true)"
+        (click)="onPinToggleClick()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="size-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18"
+          />
+          <path [attr.d]="isPinned() ? 'm16 15-3-3 3-3' : 'm14 9 3 3-3 3'" />
+        </svg>
+      </button>
+    </div>
 
-  <div class="border-t p-2">
-    <a
-      routerLink="/"
-      class="flex h-10 items-center gap-3 rounded-lg px-3.5 text-muted hover:bg-content-hover"
-    >
-      <i class="pi pi-th-large shrink-0 text-lg"></i>
-      <span class="truncate text-sm">{{ 'core.components.app-shell.all-apps' | translate }}</span>
-    </a>
-  </div>
-</nav>
+    <ul class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2">
+      @for (item of app.navItems; track item.path) {
+        <li>
+          <a
+            [routerLink]="item.path || '.'"
+            routerLinkActive="bg-highlight text-on-highlight"
+            [routerLinkActiveOptions]="{ exact: !item.path }"
+            #link="routerLinkActive"
+            class="flex h-10 items-center gap-3 rounded-lg px-3.5 hover:bg-content-hover"
+          >
+            <i class="shrink-0 text-lg" [class]="item.icon"></i>
+            @if (isExpanded()) {
+              <span class="flex-1 truncate text-sm">{{ item.labelKey | translate }}</span>
+              @if (link.isActive) {
+                <span class="size-1.5 shrink-0 rounded-full bg-accent"></span>
+              }
+            }
+          </a>
+        </li>
+      }
+    </ul>
+
+    <div class="border-t p-2">
+      <a
+        routerLink="/"
+        class="flex h-10 items-center gap-3 rounded-lg px-3.5 text-muted hover:bg-content-hover"
+      >
+        <i class="pi pi-th-large shrink-0 text-lg"></i>
+        @if (isExpanded()) {
+          <span class="truncate text-sm">{{
+            'core.components.app-shell.all-apps' | translate
+          }}</span>
+        }
+      </a>
+    </div>
+  </nav>
+</div>
 
 <main class="min-h-0 min-w-0 flex-1 overflow-auto p-6">
   <router-outlet />

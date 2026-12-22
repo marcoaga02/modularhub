@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { AppNavItem } from 'app/core/routing/app-nav';
+import { AppInfo, AppNavItem } from 'app/core/routing/app-nav';
 import { CorePermissions } from 'app/core/utils/constants/permissions';
 
 export interface CorePage extends AppNavItem {
@@ -8,6 +8,11 @@ export interface CorePage extends AppNavItem {
 }
 
 export const SETTINGS_PATH = 'settings';
+
+export const SETTINGS_APP: AppInfo = {
+  name: 'core.routing.settings',
+  icon: 'pi pi-cog',
+};
 
 export const CORE_PAGES: CorePage[] = [
   {

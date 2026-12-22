@@ -5,10 +5,13 @@
     },
     "components": {
       "app-shell": {
-        "all-apps": "Tutte le app"
+        "all-apps": "Tutte le app",
+        "collapse": "Riduci",
+        "expand": "Espandi"
       },
       "top-bar": {
-        "profile": "Il mio profilo"
+        "profile": "Il mio profilo",
+        "switch-to": "Passa a"
       }
     },
     "pages": {
@@ -24,6 +27,15 @@
         "preferences": "Preferenze",
         "security": "Sicurezza",
         "title": "Il mio profilo"
+      },
+      "dashboard": {
+        "empty": {
+          "heading": "Nessuna app disponibile",
+          "message": "Non hai ancora accesso a nessuna app. Chiedi a un amministratore di assegnarti un ruolo."
+        },
+        "greeting": "Ciao, {{name}}",
+        "settings": "Impostazioni",
+        "subtitle": "Scegli un'app per iniziare"
       },
       "role-detail": {
         "edit-role": "Modifica ruolo",

@@ -12,8 +12,11 @@ export interface RegisteredApp {
   navItems: AppNavItem[];
 }
 
-export interface ShellApp {
+export interface AppInfo {
   name: string;
   icon?: string;
+}
+
+export interface ShellApp extends AppInfo {
   navItems: AppNavItem[];
 }
