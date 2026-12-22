@@ -31,7 +31,7 @@
       "dashboard": {
         "empty": {
           "heading": "Nessuna app disponibile",
-          "message": "Non hai ancora accesso a nessuna app. Chiedi a un amministratore di assegnarti un ruolo."
+          "message": "Chiedi a un amministratore di assegnarti un ruolo per iniziare a usare le app."
         },
         "greeting": "Ciao, {{name}}",
         "settings": "Impostazioni",

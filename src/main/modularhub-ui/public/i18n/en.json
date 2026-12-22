@@ -31,7 +31,7 @@
       "dashboard": {
         "empty": {
           "heading": "No apps available",
-          "message": "You don't have access to any app yet. Ask an administrator to assign you a role."
+          "message": "Ask an administrator to assign you a role to start using the apps."
         },
         "greeting": "Hi, {{name}}",
         "settings": "Settings",
