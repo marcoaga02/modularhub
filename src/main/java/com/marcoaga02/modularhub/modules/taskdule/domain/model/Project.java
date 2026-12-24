@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 @Getter
 @Setter
@@ -22,6 +23,10 @@ public class Project extends AuditableEntity {
 
     @Column(name = "code", nullable = false, unique = true, updatable = false, length = 10)
     private String code;
+
+    @ColumnDefault("0")
+    @Column(name = "last_task_number", nullable = false)
+    private int lastTaskNumber;
 
     @Override
     protected Class<? extends BaseEntity> getEntityClass() {

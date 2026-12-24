@@ -152,6 +152,10 @@
         "invalid-order": "The given order does not match the workflow states",
         "last-final": "The workflow needs at least one final state",
         "not-found": "Workflow state not found",
+        "target": {
+          "invalid": "The tasks must be moved to another state of the project",
+          "required": "The state contains tasks: choose the state to move them to"
+        },
         "translations-duplicated": "The state has more than one translation for the languages: {{languages}}",
         "translations-missing": "The state name is missing for the languages: {{languages}}"
       },
@@ -496,6 +500,7 @@
     "PROJECT_DELETE": "Project deletion",
     "PROJECT_WORKFLOW_MANAGE": "Project workflow management",
     "DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
+    "TASK_CREATE": "Task creation",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
     "USER_UPDATE": "Edit users",
@@ -515,6 +520,7 @@
       "PROJECT_DELETE": "Deletes projects (includes viewing)",
       "PROJECT_WORKFLOW_MANAGE": "Configures the states and transitions of project workflows (includes viewing)",
       "DEFAULT_WORKFLOW_MANAGE": "Configures the states and transitions of the default workflow, copied into new projects (includes viewing)",
+      "TASK_CREATE": "Creates tasks in the projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",
       "USER_UPDATE": "Edit the data of existing users (includes viewing)",

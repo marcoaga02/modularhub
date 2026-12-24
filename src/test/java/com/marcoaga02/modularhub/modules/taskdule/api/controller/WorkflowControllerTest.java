@@ -16,6 +16,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.Initial
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InvalidStateOrderException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InvalidTransitionException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.TargetStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.WorkflowStateAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.WorkflowStateNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.WorkflowService;
@@ -244,12 +245,31 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .andExpect(status().isNoContent())
                     .andExpect(content().string(""));
 
-            verify(workflowService).deleteState(PROJECT_ID, STATE_ID);
+            verify(workflowService).deleteState(PROJECT_ID, STATE_ID, null);
+        }
+
+        @Test
+        void deleteWorkflowState_shouldPassTheTargetStateToTheService() throws Exception {
+            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID).param("targetStateUuid", OTHER_STATE_ID),
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isNoContent());
+
+            verify(workflowService).deleteState(PROJECT_ID, STATE_ID, OTHER_STATE_ID);
+        }
+
+        @Test
+        void deleteWorkflowState_shouldReturnBadRequest_whenTheStateHasTasksAndNoTargetIsGiven() throws Exception {
+            doThrow(TargetStateException.required()).when(workflowService).deleteState(PROJECT_ID, STATE_ID, null);
+
+            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.WorkflowState.TARGET_REQUIRED));
         }
 
         @Test
         void deleteWorkflowState_shouldReturnConflict_whenTheStateIsInitial() throws Exception {
-            doThrow(InitialStateException.notDeletable()).when(workflowService).deleteState(PROJECT_ID, STATE_ID);
+            doThrow(InitialStateException.notDeletable()).when(workflowService).deleteState(PROJECT_ID, STATE_ID, null);
 
             performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isConflict())

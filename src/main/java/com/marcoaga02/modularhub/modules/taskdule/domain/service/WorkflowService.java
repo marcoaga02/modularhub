@@ -7,12 +7,14 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateRequestDT
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.TargetStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.WorkflowMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.DefaultWorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,14 +33,17 @@ public class WorkflowService {
 
     private final ProjectRepository projectRepository;
 
+    private final TaskRepository taskRepository;
+
     private final WorkflowMapper workflowMapper;
 
     public WorkflowService(DefaultWorkflowStateRepository defaultWorkflowStateRepository,
                            WorkflowStateRepository workflowStateRepository, ProjectRepository projectRepository,
-                           WorkflowMapper workflowMapper) {
+                           TaskRepository taskRepository, WorkflowMapper workflowMapper) {
         this.defaultWorkflowStateRepository = defaultWorkflowStateRepository;
         this.workflowStateRepository = workflowStateRepository;
         this.projectRepository = projectRepository;
+        this.taskRepository = taskRepository;
         this.workflowMapper = workflowMapper;
     }
 
@@ -83,11 +88,16 @@ public class WorkflowService {
     }
 
     @Transactional
-    public void deleteState(String projectUuid, String stateUuid) {
+    public void deleteState(String projectUuid, String stateUuid, String targetStateUuid) {
         List<WorkflowState> states = findStates(findProjectOrElseThrow(projectUuid));
         WorkflowState state = WorkflowRules.findStateOrElseThrow(states, stateUuid);
 
         WorkflowRules.detach(states, state);
+
+        if (taskRepository.existsByState(state)) {
+            taskRepository.moveToState(state, findTargetStateOrElseThrow(states, state, targetStateUuid));
+        }
+
         workflowStateRepository.delete(state);
     }
 
@@ -104,6 +114,18 @@ public class WorkflowService {
     private Project findProjectOrElseThrow(String uuid) {
         return projectRepository.findByUuidAndDeletedOnIsNull(uuid)
                 .orElseThrow(() -> new ProjectNotFoundException(uuid));
+    }
+
+    private static WorkflowState findTargetStateOrElseThrow(List<WorkflowState> states, WorkflowState state,
+                                                            String targetStateUuid) {
+        if (targetStateUuid == null) {
+            throw TargetStateException.required();
+        }
+
+        return states.stream()
+                .filter(target -> !target.equals(state) && target.getUuid().equals(targetStateUuid))
+                .findFirst()
+                .orElseThrow(TargetStateException::invalid);
     }
 
     private List<WorkflowState> findStates(Project project) {

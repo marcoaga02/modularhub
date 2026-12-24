@@ -152,6 +152,10 @@
         "invalid-order": "L'ordine indicato non corrisponde agli stati del workflow",
         "last-final": "Il workflow deve avere almeno uno stato finale",
         "not-found": "Stato del workflow non trovato",
+        "target": {
+          "invalid": "I task vanno spostati in un altro stato del progetto",
+          "required": "Lo stato contiene dei task: scegli lo stato in cui spostarli"
+        },
         "translations-duplicated": "Lo stato ha più traduzioni per le lingue: {{languages}}",
         "translations-missing": "Manca il nome dello stato per le lingue: {{languages}}"
       },
@@ -496,6 +500,7 @@
     "PROJECT_DELETE": "Eliminazione progetti",
     "PROJECT_WORKFLOW_MANAGE": "Gestione workflow dei progetti",
     "DEFAULT_WORKFLOW_MANAGE": "Gestione workflow di default",
+    "TASK_CREATE": "Creazione task",
     "USER_READ": "Consultazione utenti",
     "USER_CREATE": "Creazione utenti",
     "USER_UPDATE": "Modifica utenti",
@@ -515,6 +520,7 @@
       "PROJECT_DELETE": "Elimina i progetti (include la consultazione)",
       "PROJECT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow dei progetti (include la consultazione)",
       "DEFAULT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow di default, copiato nei nuovi progetti (include la consultazione)",
+      "TASK_CREATE": "Crea task nei progetti (include la consultazione)",
       "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
       "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
       "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",

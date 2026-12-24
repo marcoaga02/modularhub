@@ -40,6 +40,25 @@ class ProjectRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class FindWithLockByUuidAndDeletedOnIsNull {
+
+        @Test
+        void findWithLockByUuidAndDeletedOnIsNull_shouldReturnTheProject_whenItIsNotDeleted() {
+            Project project = save(project("ALPHA"), null);
+
+            assertThat(projectRepository.findWithLockByUuidAndDeletedOnIsNull(project.getUuid()))
+                    .hasValueSatisfying(found -> assertThat(found.getCode()).isEqualTo("ALPHA"));
+        }
+
+        @Test
+        void findWithLockByUuidAndDeletedOnIsNull_shouldReturnEmpty_whenTheProjectIsDeleted() {
+            Project project = save(project("ALPHA"), OffsetDateTime.now());
+
+            assertThat(projectRepository.findWithLockByUuidAndDeletedOnIsNull(project.getUuid())).isEmpty();
+        }
+    }
+
+    @Nested
     class ExistsByCode {
 
         @Test

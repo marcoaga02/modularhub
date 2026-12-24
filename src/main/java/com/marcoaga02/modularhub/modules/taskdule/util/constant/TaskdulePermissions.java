@@ -22,12 +22,15 @@ public final class TaskdulePermissions {
 
     public static final String DEFAULT_WORKFLOW_MANAGE = "DEFAULT_WORKFLOW_MANAGE";
 
+    public static final String TASK_CREATE = "TASK_CREATE";
+
     public static final List<String> ALL = List.of(
             PROJECT_READ,
             PROJECT_CREATE,
             PROJECT_UPDATE,
             PROJECT_DELETE,
             PROJECT_WORKFLOW_MANAGE,
-            DEFAULT_WORKFLOW_MANAGE
+            DEFAULT_WORKFLOW_MANAGE,
+            TASK_CREATE
     );
 }
