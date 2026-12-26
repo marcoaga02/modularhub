@@ -1,9 +1,8 @@
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
-import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, RouterLink } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { MenuItem } from 'primeng/api';
@@ -34,14 +33,10 @@ import {
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
-@Component({ template: '' })
-class WorkflowPageStub {}
-
 describe('ProjectListComponent', () => {
   const NEW_PROJECT = 'modules.taskdule.pages.project-list.new-project';
   const EDIT = 'general.button.label.edit';
   const DELETE = 'general.button.label.delete';
-  const WORKFLOW = 'modules.taskdule.pages.project-card.workflow';
   const FILTER_DEBOUNCE_MS = 200;
   const PAGE_SIZE = 12;
 
@@ -99,7 +94,7 @@ describe('ProjectListComponent', () => {
       imports: [ProjectListComponent],
       providers: [
         provideTranslateService({ lang: 'en' }),
-        provideRouter([{ path: 'taskdule/projects/:uuid/workflow', component: WorkflowPageStub }]),
+        provideRouter([]),
         MessageService,
         { provide: ProjectService, useValue: projectService },
         {
@@ -278,15 +273,17 @@ describe('ProjectListComponent', () => {
     });
   });
 
-  describe('workflow', () => {
-    it('should open the workflow of the project of the card, even with only the read permission', async () => {
+  describe('tasks', () => {
+    it('should open the tasks of the project of the card, even with only the read permission', async () => {
       granted = [TaskdulePermissions.PROJECT_READ];
       await setUp();
 
-      menuItem(WORKFLOW)!.command!({});
-      await fixture.whenStable();
+      const link = fixture.debugElement
+        .query(By.directive(ProjectCardComponent))
+        .query(By.directive(RouterLink))
+        .injector.get(RouterLink);
 
-      expect(TestBed.inject(Router).url).toBe(`/taskdule/projects/${modularHub.id}/workflow`);
+      expect(link.urlTree?.toString()).toBe(`/taskdule/projects/${modularHub.id}/tasks`);
     });
   });
 

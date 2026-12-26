@@ -119,6 +119,31 @@ class TaskRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class CountByState {
+
+        @Test
+        void countByState_shouldCountOnlyTheTasksOfTheState() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(done, 2, "002000"), task(todo, 3, "003000")));
+            flushAndClear();
+
+            assertThat(taskRepository.countByState(todo)).isEqualTo(2);
+        }
+    }
+
+    @Nested
+    class CountTasksByState {
+
+        @Test
+        void countTasksByState_shouldCountTheTasksOfEveryStateOfTheProjectThatHasTasks() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(todo, 2, "002000"), task(beta, 1, "001000")));
+            flushAndClear();
+
+            assertThat(taskRepository.countTasksByState(alpha))
+                    .containsExactly(new StateTaskCount(todo.getUuid(), 2));
+        }
+    }
+
+    @Nested
     class MoveToState {
 
         @Test

@@ -23,6 +23,7 @@ export function toLocalizedState(
     name: getTranslation(state.translations, language)?.name ?? '',
     initialState: state.initialState,
     finalState: state.finalState,
+    taskCount: 0,
   };
 }
 

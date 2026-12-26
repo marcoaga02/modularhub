@@ -84,6 +84,25 @@ paths:
   /taskdule/projects/{uuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
+    get:
+      tags:
+        - Project
+      operationId: getProjectByUuid
+      responses:
+        '200':
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
     put:
       tags:
         - Project
@@ -624,6 +643,7 @@ components:
         - name
         - initialState
         - finalState
+        - taskCount
       properties:
         id:
           type: string
@@ -634,6 +654,10 @@ components:
           type: boolean
         finalState:
           type: boolean
+        taskCount:
+          type: integer
+          format: int64
+          description: Number of tasks in the state
     WorkflowResponse:
       type: object
       required:

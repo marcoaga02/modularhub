@@ -1,3 +1,4 @@
+import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -12,6 +13,7 @@ import { PluginService } from 'app/core/api/services/plugin.service';
 import { AuthService } from 'app/core/auth/auth.service';
 import { findCurrentApp } from 'app/core/components/topbar/topbar.utils';
 import { AccountDetailComponent } from 'app/core/pages/account-detail/account-detail.component';
+import { ShellContextService } from 'app/core/routing/shell-context.service';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { registeredPlugins } from 'app/core/utils/functions/nav.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
@@ -20,7 +22,7 @@ import { PLUGIN_REGISTRY } from 'app/plugin-registry';
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, TranslatePipe, Avatar, Popover, Toolbar],
+  imports: [NgComponentOutlet, RouterLink, TranslatePipe, Avatar, Popover, Toolbar],
   templateUrl: './topbar.component.html',
 })
 export class TopbarComponent {
@@ -29,6 +31,7 @@ export class TopbarComponent {
   private readonly dialogService = inject(DialogService);
   private readonly pluginService = inject(PluginService);
   private readonly router = inject(Router);
+  private readonly shellContext = inject(ShellContextService).context;
 
   protected readonly avatarPT: AvatarPassThroughOptions = {
     root: { class: 'cursor-pointer' },
@@ -52,6 +55,10 @@ export class TopbarComponent {
   );
   protected readonly currentPath = computed(() => topLevelPath(this.url()));
   protected readonly currentApp = computed(() => findCurrentApp(this.currentPath(), this.apps()));
+  protected readonly contextTopbar = computed(() => {
+    const context = this.shellContext();
+    return context?.topbar ? { component: context.topbar, inputs: { data: context.data } } : null;
+  });
 
   protected readonly initials = computed(() => {
     const account = this.account();

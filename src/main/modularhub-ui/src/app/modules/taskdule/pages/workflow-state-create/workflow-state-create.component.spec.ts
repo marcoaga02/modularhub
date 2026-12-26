@@ -17,6 +17,7 @@ describe('WorkflowStateCreateComponent', () => {
     name: 'Doing',
     initialState: false,
     finalState: false,
+    taskCount: 0,
   };
 
   let fixture: ComponentFixture<WorkflowStateCreateComponent>;

@@ -14,6 +14,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.StateTaskCount;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import org.springframework.stereotype.Service;
@@ -61,7 +62,11 @@ public class WorkflowService {
 
     @Transactional(readOnly = true)
     public WorkflowResponseDTO getWorkflow(String projectUuid) {
-        return workflowMapper.toDto(findStates(findProjectOrElseThrow(projectUuid)));
+        Project project = findProjectOrElseThrow(projectUuid);
+        Map<String, Long> taskCounts = taskRepository.countTasksByState(project).stream()
+                .collect(Collectors.toMap(StateTaskCount::stateUuid, StateTaskCount::taskCount));
+
+        return workflowMapper.toDto(findStates(project), taskCounts);
     }
 
     @Transactional
@@ -74,7 +79,7 @@ public class WorkflowService {
         state.setPosition(WorkflowRules.nextPosition(states));
         apply(dto, state, states);
 
-        return workflowMapper.toStateDto(workflowStateRepository.save(state));
+        return workflowMapper.toStateDto(workflowStateRepository.save(state), 0L);
     }
 
     @Transactional
@@ -84,7 +89,7 @@ public class WorkflowService {
 
         apply(dto, state, states);
 
-        return workflowMapper.toStateDto(state);
+        return workflowMapper.toStateDto(state, taskRepository.countByState(state));
     }
 
     @Transactional

@@ -31,6 +31,12 @@ public class ProjectController implements ProjectApi {
     }
 
     @Override
+    @PreAuthorize("@projectPermissions.canReadProjects()")
+    public ResponseEntity<ProjectResponseDTO> getProjectByUuid(String uuid) {
+        return ResponseEntity.ok(projectService.getProject(uuid));
+    }
+
+    @Override
     @PreAuthorize("@projectPermissions.canCreateProjects()")
     public ResponseEntity<ProjectResponseDTO> createProject(ProjectCreateRequestDTO project) {
         return ResponseEntity

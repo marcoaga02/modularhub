@@ -84,6 +84,7 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.states[0].name").value("To Do"))
                     .andExpect(jsonPath("$.states[0].initialState").value(true))
                     .andExpect(jsonPath("$.states[0].finalState").value(false))
+                    .andExpect(jsonPath("$.states[0].taskCount").value(2))
                     .andExpect(jsonPath("$.transitions[0].from").value(STATE_ID))
                     .andExpect(jsonPath("$.transitions[0].to").value(OTHER_STATE_ID));
 
@@ -114,7 +115,8 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.id").value(STATE_ID))
                     .andExpect(jsonPath("$.name").value("To Do"))
                     .andExpect(jsonPath("$.initialState").value(true))
-                    .andExpect(jsonPath("$.finalState").value(false));
+                    .andExpect(jsonPath("$.finalState").value(false))
+                    .andExpect(jsonPath("$.taskCount").value(2));
 
             verify(workflowService).createState(PROJECT_ID, request);
         }
@@ -364,7 +366,7 @@ class WorkflowControllerTest extends BaseControllerTest {
     }
 
     private static WorkflowStateResponseDTO state() {
-        return new WorkflowStateResponseDTO().id(STATE_ID).name("To Do").initialState(true).finalState(false);
+        return new WorkflowStateResponseDTO().id(STATE_ID).name("To Do").initialState(true).finalState(false).taskCount(2L);
     }
 
     private static WorkflowTransitionDTO transition() {

@@ -24,8 +24,8 @@ export class WorkflowService {
     return this.workflowApi.updateWorkflowState(projectId, stateId, state);
   }
 
-  deleteState(projectId: UUID, stateId: UUID) {
-    return this.workflowApi.deleteWorkflowState(projectId, stateId);
+  deleteState(projectId: UUID, stateId: UUID, targetStateId?: UUID) {
+    return this.workflowApi.deleteWorkflowState(projectId, stateId, targetStateId);
   }
 
   reorderStates(projectId: UUID, stateIds: UUID[]) {

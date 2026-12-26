@@ -16,7 +16,7 @@ describe('WorkflowStatesComponent', () => {
     initialState = false,
     finalState = false,
   ): WorkflowStateResponse {
-    return { id: `${name}-id` as UUID, name, initialState, finalState };
+    return { id: `${name}-id` as UUID, name, initialState, finalState, taskCount: 0 };
   }
 
   let fixture: ComponentFixture<WorkflowStatesComponent>;

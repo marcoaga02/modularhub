@@ -23,6 +23,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.StateTaskCount;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -52,6 +53,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -155,9 +157,12 @@ class WorkflowServiceTest {
     class GetWorkflow {
 
         @Test
-        void getWorkflow_shouldMapTheStatesOfTheProjectInOrder() {
+        void getWorkflow_shouldMapTheStatesOfTheProjectInOrderWithTheirTaskCounts() {
             givenWorkflow(todo, progress, done);
-            when(workflowMapper.toDto(List.of(todo, progress, done))).thenReturn(RESPONSE);
+            when(taskRepository.countTasksByState(project)).thenReturn(List.of(
+                    new StateTaskCount(todo.getUuid(), 3), new StateTaskCount(done.getUuid(), 1)));
+            when(workflowMapper.toDto(List.of(todo, progress, done), Map.of(todo.getUuid(), 3L, done.getUuid(), 1L)))
+                    .thenReturn(RESPONSE);
 
             assertThat(workflowService.getWorkflow(PROJECT_UUID)).isSameAs(RESPONSE);
 
@@ -170,7 +175,7 @@ class WorkflowServiceTest {
 
             assertError(() -> workflowService.getWorkflow(PROJECT_UUID), ProjectNotFoundException.class,
                     TaskduleExceptionCodes.Model.Project.NOT_FOUND);
-            verifyNoInteractions(workflowStateRepository, workflowMapper);
+            verifyNoInteractions(workflowStateRepository, taskRepository, workflowMapper);
         }
     }
 
@@ -181,7 +186,7 @@ class WorkflowServiceTest {
         void createState_shouldAppendTheStateWithTheStrippedNameAndFlagsAndReturnIt() {
             givenWorkflow(todo, progress, done);
             givenSaveReturnsTheState();
-            when(workflowMapper.toStateDto(any())).thenReturn(STATE_RESPONSE);
+            when(workflowMapper.toStateDto(any(), eq(0L))).thenReturn(STATE_RESPONSE);
 
             assertThat(workflowService.createState(PROJECT_UUID, request(" Review ", false, true)))
                     .isSameAs(STATE_RESPONSE);
@@ -192,7 +197,8 @@ class WorkflowServiceTest {
                             WorkflowState::isInitialState, WorkflowState::isFinalState)
                     .containsExactly(project, "Review", 3, false, true);
             assertThat(created.getTargets()).isEmpty();
-            verify(workflowMapper).toStateDto(created);
+            verify(workflowMapper).toStateDto(created, 0L);
+            verifyNoInteractions(taskRepository);
         }
 
         @Test
@@ -228,9 +234,10 @@ class WorkflowServiceTest {
     class UpdateState {
 
         @Test
-        void updateState_shouldRenameTheStateAndSetItsFlagsAndReturnIt() {
+        void updateState_shouldRenameTheStateAndSetItsFlagsAndReturnItWithItsTaskCount() {
             givenWorkflow(todo, progress, done);
-            when(workflowMapper.toStateDto(progress)).thenReturn(STATE_RESPONSE);
+            when(taskRepository.countByState(progress)).thenReturn(2L);
+            when(workflowMapper.toStateDto(progress, 2L)).thenReturn(STATE_RESPONSE);
 
             assertThat(workflowService.updateState(PROJECT_UUID, progress.getUuid(), request(" Review ", false, true)))
                     .isSameAs(STATE_RESPONSE);

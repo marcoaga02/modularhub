@@ -219,6 +219,7 @@ describe('DefaultWorkflowStateEditorComponent', () => {
         name: 'In corso',
         initialState: false,
         finalState: false,
+        taskCount: 0,
       });
       expect(
         switchesPanel()

@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
+import { DialogService } from 'primeng/dynamicdialog';
 import { ProgressSpinner } from 'primeng/progressspinner';
-import { of, Subject, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
@@ -17,6 +18,10 @@ import {
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { ProjectWorkflowComponent } from 'app/modules/taskdule/pages/project-workflow/project-workflow.component';
 import { WorkflowStateCreateComponent } from 'app/modules/taskdule/pages/workflow-state-create/workflow-state-create.component';
+import {
+  WorkflowStateDeleteComponent,
+  WorkflowStateDeleteConfig,
+} from 'app/modules/taskdule/pages/workflow-state-delete/workflow-state-delete.component';
 import { WorkflowStateEditorComponent } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.component';
 import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
@@ -38,14 +43,24 @@ describe('ProjectWorkflowComponent', () => {
     name: string,
     initialState = false,
     finalState = false,
+    taskCount = 0,
   ): WorkflowStateResponse {
-    return { id: `${name}-id` as UUID, name, initialState, finalState };
+    return { id: `${name}-id` as UUID, name, initialState, finalState, taskCount };
   }
 
   let fixture: ComponentFixture<ProjectWorkflowComponent>;
   let granted: string[];
   let confirmAccepted: boolean;
   let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let dialogService: {
+    open: Mock<
+      (
+        component: unknown,
+        config: { data: WorkflowStateDeleteConfig },
+      ) => { onClose: Observable<UUID | undefined> }
+    >;
+  };
+  let deleteDialogClose: Subject<UUID | undefined>;
   let workflowService: {
     getWorkflow: Mock;
     createState: Mock;
@@ -66,6 +81,12 @@ describe('ProjectWorkflowComponent', () => {
       }),
       confirmDiscardChanges: vi.fn(),
     };
+    dialogService = {
+      open: vi.fn(() => {
+        deleteDialogClose = new Subject();
+        return { onClose: deleteDialogClose.asObservable() };
+      }),
+    };
     workflowService = {
       getWorkflow: vi.fn().mockReturnValueOnce(of(workflow)).mockReturnValue(of(reloaded)),
       createState: vi.fn().mockReturnValue(of(review)),
@@ -80,7 +101,6 @@ describe('ProjectWorkflowComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap({ uuid: projectId }) } },
@@ -90,6 +110,7 @@ describe('ProjectWorkflowComponent', () => {
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
         },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: DialogService, useValue: dialogService },
         { provide: WorkflowService, useValue: workflowService },
       ],
     });
@@ -227,15 +248,48 @@ describe('ProjectWorkflowComponent', () => {
       editorPanel().remove.emit(doing);
       await fixture.whenStable();
 
-      expect(workflowService.deleteState).toHaveBeenCalledWith(projectId, doing.id);
+      expect(workflowService.deleteState).toHaveBeenCalledWith(projectId, doing.id, undefined);
       expect(statesPanel().states()).toEqual(reloaded.states);
       expect(editorPanel().state()).toBe(todo);
+      expect(dialogService.open).not.toHaveBeenCalled();
     });
 
     it('should not delete the state when the deletion is not confirmed', async () => {
       confirmAccepted = false;
 
       editorPanel().remove.emit(doing);
+      await fixture.whenStable();
+
+      expect(workflowService.deleteState).not.toHaveBeenCalled();
+    });
+
+    it('should ask where to move the tasks of the state before deleting it', async () => {
+      const busy = stateWith('Busy', false, false, 2);
+
+      editorPanel().remove.emit(busy);
+      await fixture.whenStable();
+
+      expect(confirmDialog.confirm).not.toHaveBeenCalled();
+      expect(dialogService.open.mock.lastCall![0]).toBe(WorkflowStateDeleteComponent);
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({ state: busy, workflow });
+      expect(workflowService.deleteState).not.toHaveBeenCalled();
+    });
+
+    it('should delete the state moving its tasks to the chosen state and reload the workflow', async () => {
+      const busy = stateWith('Busy', false, false, 2);
+      editorPanel().remove.emit(busy);
+
+      deleteDialogClose.next(done.id);
+      await fixture.whenStable();
+
+      expect(workflowService.deleteState).toHaveBeenCalledWith(projectId, busy.id, done.id);
+      expect(statesPanel().states()).toEqual(reloaded.states);
+    });
+
+    it('should not delete the state with tasks when no target state is chosen', async () => {
+      editorPanel().remove.emit(stateWith('Busy', false, false, 2));
+
+      deleteDialogClose.next(undefined);
       await fixture.whenStable();
 
       expect(workflowService.deleteState).not.toHaveBeenCalled();

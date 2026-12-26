@@ -151,12 +151,15 @@ class WorkflowApiIT extends BaseApiIT {
     class GetWorkflow {
 
         @Test
-        void getWorkflow_shouldReturnTheStatesInOrderWithTheirTransitions() throws Exception {
+        void getWorkflow_shouldReturnTheStatesInOrderWithTheirTaskCountsAndTransitions() throws Exception {
+            taskRepository.saveAll(List.of(task(done, 1, "001000"), task(done, 2, "002000"), task(todo, 3, "003000")));
+
             mockMvc.perform(get(WORKFLOW, alpha.getUuid()).with(asManager()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.states[*].name", contains("To Do", "In Progress", "Done")))
                     .andExpect(jsonPath("$.states[*].initialState", contains(true, false, false)))
                     .andExpect(jsonPath("$.states[*].finalState", contains(false, false, true)))
+                    .andExpect(jsonPath("$.states[*].taskCount", contains(1, 0, 2)))
                     .andExpect(jsonPath("$.transitions[*].from",
                             contains(todo.getUuid(), progress.getUuid(), progress.getUuid(), done.getUuid())))
                     .andExpect(jsonPath("$.transitions[*].to",
@@ -182,7 +185,8 @@ class WorkflowApiIT extends BaseApiIT {
             mockMvc.perform(json(post(STATES, alpha.getUuid()), stateRequest(" Backlog ", true, false)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.name").value("Backlog"))
-                    .andExpect(jsonPath("$.initialState").value(true));
+                    .andExpect(jsonPath("$.initialState").value(true))
+                    .andExpect(jsonPath("$.taskCount").value(0));
 
             assertThat(storedStates())
                     .extracting(WorkflowState::getName, WorkflowState::getPosition, WorkflowState::isInitialState)
@@ -207,12 +211,15 @@ class WorkflowApiIT extends BaseApiIT {
     class UpdateWorkflowState {
 
         @Test
-        void updateWorkflowState_shouldPersistTheNameAndTheFlags() throws Exception {
+        void updateWorkflowState_shouldPersistTheNameAndTheFlagsAndReturnTheTaskCount() throws Exception {
+            taskRepository.save(task(progress, 1, "001000"));
+
             mockMvc.perform(json(put(STATE, alpha.getUuid(), progress.getUuid()), stateRequest("Review", false, true)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(progress.getUuid()))
                     .andExpect(jsonPath("$.name").value("Review"))
-                    .andExpect(jsonPath("$.finalState").value(true));
+                    .andExpect(jsonPath("$.finalState").value(true))
+                    .andExpect(jsonPath("$.taskCount").value(1));
 
             assertThat(storedStates())
                     .extracting(WorkflowState::getName, WorkflowState::isFinalState)

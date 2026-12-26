@@ -58,6 +58,16 @@ describe('ProjectService', () => {
     expect(response.headers.get(HttpHeader.TotalCount)).toBe('1');
   });
 
+  it('should get a project', async () => {
+    const result = firstValueFrom(service.getProject(projectId));
+
+    const request = httpTesting.expectOne(`${apiUrl}/taskdule/projects/${projectId}`);
+    expect(request.request.method).toBe('GET');
+    request.flush(project);
+
+    expect(await result).toEqual(project);
+  });
+
   it('should create a project', async () => {
     const createRequest: ProjectCreateRequest = { name: 'ModularHub', code: 'MH' };
 

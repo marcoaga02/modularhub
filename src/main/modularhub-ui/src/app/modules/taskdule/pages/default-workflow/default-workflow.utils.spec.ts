@@ -35,12 +35,13 @@ describe('default workflow utils', () => {
   }
 
   describe('toLocalizedState', () => {
-    it('should keep the state with the name in the given language', () => {
+    it('should keep the state with the name in the given language and no tasks', () => {
       expect(toLocalizedState(todo, Language.It)).toEqual({
         id: todo.id,
         name: 'Da fare',
         initialState: true,
         finalState: false,
+        taskCount: 0,
       });
     });
 

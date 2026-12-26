@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.defaultState;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
@@ -29,19 +30,20 @@ class WorkflowMapperTest {
     class ToStateDto {
 
         @Test
-        void toStateDto_shouldExposeUuidAsIdAndCopyNameAndFlags() {
+        void toStateDto_shouldExposeUuidAsIdAndCopyNameFlagsAndTaskCount() {
             WorkflowState state = state(null, "To Do", 0);
             state.setInitialState(true);
 
-            assertThat(mapper.toStateDto(state))
+            assertThat(mapper.toStateDto(state, 4L))
                     .extracting(WorkflowStateResponseDTO::getId, WorkflowStateResponseDTO::getName,
-                            WorkflowStateResponseDTO::getInitialState, WorkflowStateResponseDTO::getFinalState)
-                    .containsExactly(state.getUuid(), "To Do", true, false);
+                            WorkflowStateResponseDTO::getInitialState, WorkflowStateResponseDTO::getFinalState,
+                            WorkflowStateResponseDTO::getTaskCount)
+                    .containsExactly(state.getUuid(), "To Do", true, false, 4L);
         }
 
         @Test
         void toStateDto_shouldReturnNull_whenStateIsNull() {
-            assertThat(mapper.toStateDto(null)).isNull();
+            assertThat(mapper.toStateDto(null, 0L)).isNull();
         }
     }
 
@@ -72,9 +74,19 @@ class WorkflowMapperTest {
             WorkflowState todo = state(null, "To Do", 0);
             WorkflowState done = state(null, "Done", 1);
 
-            WorkflowResponseDTO dto = mapper.toDto(List.of(done, todo));
+            WorkflowResponseDTO dto = mapper.toDto(List.of(done, todo), Map.of());
 
             assertThat(dto.getStates()).extracting(WorkflowStateResponseDTO::getName).containsExactly("Done", "To Do");
+        }
+
+        @Test
+        void toDto_shouldSetTheTaskCountOfEveryStateAndZeroForTheStatesWithoutTasks() {
+            WorkflowState todo = state(null, "To Do", 0);
+            WorkflowState done = state(null, "Done", 1);
+
+            WorkflowResponseDTO dto = mapper.toDto(List.of(todo, done), Map.of(todo.getUuid(), 5L));
+
+            assertThat(dto.getStates()).extracting(WorkflowStateResponseDTO::getTaskCount).containsExactly(5L, 0L);
         }
 
         @Test
@@ -85,7 +97,7 @@ class WorkflowMapperTest {
             todo.getTargets().addAll(List.of(done, progress));
             progress.getTargets().add(todo);
 
-            WorkflowResponseDTO dto = mapper.toDto(List.of(todo, progress, done));
+            WorkflowResponseDTO dto = mapper.toDto(List.of(todo, progress, done), Map.of());
 
             assertThat(dto.getTransitions())
                     .extracting(WorkflowTransitionDTO::getFrom, WorkflowTransitionDTO::getTo)
@@ -97,7 +109,7 @@ class WorkflowMapperTest {
 
         @Test
         void toDto_shouldReturnNoStatesAndNoTransitions_whenTheListIsEmpty() {
-            WorkflowResponseDTO dto = mapper.toDto(List.of());
+            WorkflowResponseDTO dto = mapper.toDto(List.of(), Map.of());
 
             assertThat(dto.getStates()).isEmpty();
             assertThat(dto.getTransitions()).isEmpty();

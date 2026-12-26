@@ -20,7 +20,7 @@ describe('WorkflowService', () => {
   const doneId = 'done-id' as UUID;
   const workflowUrl = `${apiUrl}/taskdule/projects/${projectId}/workflow`;
   const request: WorkflowStateRequest = { name: 'To do', initialState: true, finalState: false };
-  const state: WorkflowStateResponse = { id: todoId, ...request };
+  const state: WorkflowStateResponse = { id: todoId, ...request, taskCount: 0 };
   const transition: WorkflowTransition = { from: todoId, to: doneId };
 
   let service: WorkflowService;
@@ -76,6 +76,16 @@ describe('WorkflowService', () => {
     const result = firstValueFrom(service.deleteState(projectId, todoId));
 
     const call = httpTesting.expectOne(`${workflowUrl}/states/${todoId}`);
+    expect(call.request.method).toBe('DELETE');
+    call.flush(null);
+
+    await result;
+  });
+
+  it('should delete a state moving its tasks to the target state', async () => {
+    const result = firstValueFrom(service.deleteState(projectId, todoId, doneId));
+
+    const call = httpTesting.expectOne(`${workflowUrl}/states/${todoId}?targetStateUuid=${doneId}`);
     expect(call.request.method).toBe('DELETE');
     call.flush(null);
 

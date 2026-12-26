@@ -8,7 +8,7 @@ describe('workflow state view utils', () => {
     initialState = false,
     finalState = false,
   ): WorkflowStateResponse {
-    return { id: `${name}-id` as UUID, name, initialState, finalState };
+    return { id: `${name}-id` as UUID, name, initialState, finalState, taskCount: 0 };
   }
 
   const todo = stateWith('To do', true);

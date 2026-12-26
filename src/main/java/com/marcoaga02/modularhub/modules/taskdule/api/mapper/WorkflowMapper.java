@@ -15,18 +15,21 @@ import org.mapstruct.Mapping;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 @Mapper(componentModel = "spring")
 public interface WorkflowMapper {
 
-    default WorkflowResponseDTO toDto(List<WorkflowState> states) {
+    default WorkflowResponseDTO toDto(List<WorkflowState> states, Map<String, Long> taskCounts) {
         return new WorkflowResponseDTO()
-                .states(states.stream().map(this::toStateDto).toList())
+                .states(states.stream()
+                        .map(state -> toStateDto(state, taskCounts.getOrDefault(state.getUuid(), 0L)))
+                        .toList())
                 .transitions(toTransitionDtos(states));
     }
 
-    @Mapping(source = "uuid", target = "id")
-    WorkflowStateResponseDTO toStateDto(WorkflowState state);
+    @Mapping(source = "state.uuid", target = "id")
+    WorkflowStateResponseDTO toStateDto(WorkflowState state, long taskCount);
 
     default DefaultWorkflowResponseDTO toDefaultDto(List<DefaultWorkflowState> states) {
         return new DefaultWorkflowResponseDTO()

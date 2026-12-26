@@ -23,6 +23,16 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     boolean existsByState(WorkflowState state);
 
+    long countByState(WorkflowState state);
+
+    @Query("""
+            select t.state.uuid, count(t)
+            from Task t
+            where t.project = :project
+            group by t.state.uuid
+            """)
+    List<StateTaskCount> countTasksByState(Project project);
+
     @Modifying(flushAutomatically = true)
     @Query("update Task t set t.state = :target where t.state = :source")
     void moveToState(WorkflowState source, WorkflowState target);
