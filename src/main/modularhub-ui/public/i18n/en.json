@@ -152,6 +152,10 @@
         "invalid-order": "The given order does not match the workflow states",
         "last-final": "The workflow needs at least one final state",
         "not-found": "Workflow state not found",
+        "target": {
+          "invalid": "The tasks must be moved to another state of the project",
+          "required": "The state contains tasks: choose the state to move them to"
+        },
         "translations-duplicated": "The state has more than one translation for the languages: {{languages}}",
         "translations-missing": "The state name is missing for the languages: {{languages}}"
       },
@@ -242,6 +246,19 @@
       "code": "Code",
       "description": "Description",
       "name": "Name"
+    },
+    "task": {
+      "description": "Description",
+      "name": "Name",
+      "priority": "Priority",
+      "state": "State",
+      "priorities": {
+        "HIGHEST": "Highest",
+        "HIGH": "High",
+        "MEDIUM": "Medium",
+        "LOW": "Low",
+        "LOWEST": "Lowest"
+      }
     }
   },
   "modules": {
@@ -260,8 +277,7 @@
           "names": "State name"
         },
         "project-card": {
-          "no-description": "No description",
-          "workflow": "Workflow"
+          "no-description": "No description"
         },
         "project-delete": {
           "code-warning": "Deletion cannot be undone and the code {{code}} can no longer be used for a new project.",
@@ -292,6 +308,7 @@
           "task-keys": "Tasks will be"
         },
         "project-list": {
+          "all-projects": "All projects",
           "creation-message": "Project created successfully",
           "delete-message": "Project deleted successfully",
           "edit-message": "Project updated successfully",
@@ -311,7 +328,6 @@
           "title": "Projects"
         },
         "project-workflow": {
-          "back": "Back to projects",
           "delete-state": {
             "message": "The transitions from and to this state will be deleted too. Continue?",
             "title": "Delete state"
@@ -335,6 +351,29 @@
             "title": "Transitions"
           }
         },
+        "task-form": {
+          "create": "Create",
+          "errors": {
+            "required": "Required field"
+          },
+          "optional": "(optional)",
+          "title": "New task"
+        },
+        "task-list": {
+          "count": {
+            "one": "{{count}} task",
+            "other": "{{count}} tasks"
+          },
+          "creation-message": "Task created successfully",
+          "empty": {
+            "create": "Create the first task of this project.",
+            "read-only": "This project has no tasks yet.",
+            "title": "No tasks yet"
+          },
+          "loading": "Loading tasks…",
+          "new-task": "New task",
+          "title": "Tasks"
+        },
         "workflow-state-create": {
           "create": "Create state",
           "name": "State name",
@@ -345,6 +384,14 @@
         },
         "workflow-state-create-switches": {
           "initial-hint": "New tasks will start from this state instead of the current initial one"
+        },
+        "workflow-state-delete": {
+          "title": "Delete state",
+          "message": "\"{{name}}\" will be removed from the workflow, together with its transitions ({{count}}).",
+          "tasks": "Tasks in this state: {{count}}. Choose where to move them; they keep their order.",
+          "target": "Move tasks to",
+          "target-placeholder": "Select a state",
+          "delete": "Delete state"
         },
         "workflow-state-editor": {
           "delete-reasons": {
@@ -496,6 +543,7 @@
     "PROJECT_DELETE": "Project deletion",
     "PROJECT_WORKFLOW_MANAGE": "Project workflow management",
     "DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
+    "TASK_CREATE": "Task creation",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
     "USER_UPDATE": "Edit users",
@@ -515,6 +563,7 @@
       "PROJECT_DELETE": "Deletes projects (includes viewing)",
       "PROJECT_WORKFLOW_MANAGE": "Configures the states and transitions of project workflows (includes viewing)",
       "DEFAULT_WORKFLOW_MANAGE": "Configures the states and transitions of the default workflow, copied into new projects (includes viewing)",
+      "TASK_CREATE": "Creates tasks in the projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",
       "USER_UPDATE": "Edit the data of existing users (includes viewing)",

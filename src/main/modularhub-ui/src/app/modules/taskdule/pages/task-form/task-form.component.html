@@ -1,0 +1,89 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  <div class="flex min-w-0 flex-1 flex-col">
+    <h2 class="text-lg font-semibold">
+      {{ 'modules.taskdule.pages.task-form.title' | translate }}
+    </h2>
+    <span class="truncate text-sm text-muted">{{ project.code }} · {{ project.name }}</span>
+  </div>
+  <p-button
+    icon="pi pi-times"
+    severity="secondary"
+    [text]="true"
+    [rounded]="true"
+    [ariaLabel]="'general.button.label.close' | translate"
+    (onClick)="onCancelClick()"
+  />
+</header>
+
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <form class="flex flex-col gap-4 px-6 py-4" [formGroup]="taskForm">
+    <div class="flex flex-col gap-1.5">
+      <label for="name" class="text-sm font-medium">
+        {{ 'model.task.name' | translate }} <span class="text-danger">*</span>
+      </label>
+      @let nameInvalid = taskForm.controls.name.touched && taskForm.controls.name.invalid;
+      <input
+        id="name"
+        pInputText
+        formControlName="name"
+        [maxlength]="nameMaxLength"
+        [invalid]="nameInvalid"
+      />
+      @if (nameInvalid) {
+        <p-message severity="error" size="small" variant="simple">{{
+          'modules.taskdule.pages.task-form.errors.required' | translate
+        }}</p-message>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="description" class="text-sm font-medium">
+        {{ 'model.task.description' | translate }}
+        <span class="font-normal text-muted">{{
+          'modules.taskdule.pages.task-form.optional' | translate
+        }}</span>
+      </label>
+      <textarea
+        id="description"
+        pTextarea
+        formControlName="description"
+        rows="5"
+        class="resize-y"
+        [maxlength]="descriptionMaxLength"
+      ></textarea>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="priority" class="text-sm font-medium">
+        {{ 'model.task.priority' | translate }}
+      </label>
+      <p-select
+        inputId="priority"
+        formControlName="priority"
+        [options]="priorities"
+        appendTo="body"
+      >
+        <ng-template #selectedItem let-priority>
+          <app-task-priority [priority]="priority" />
+        </ng-template>
+        <ng-template #item let-priority>
+          <app-task-priority [priority]="priority" />
+        </ng-template>
+      </p-select>
+    </div>
+  </form>
+</div>
+
+<footer class="flex shrink-0 justify-end gap-3 border-t bg-content-hover px-6 py-3">
+  <p-button
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.cancel' | translate"
+    (onClick)="onCancelClick()"
+  />
+  <p-button
+    [label]="'modules.taskdule.pages.task-form.create' | translate"
+    [loading]="saving()"
+    (onClick)="onCreateClick()"
+  />
+</footer>

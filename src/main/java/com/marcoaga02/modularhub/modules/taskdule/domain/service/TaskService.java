@@ -1,0 +1,82 @@
+package com.marcoaga02.modularhub.modules.taskdule.domain.service;
+
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
+import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
+import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskConstants;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+@Service
+public class TaskService {
+
+    private static final LexoRank RANKS = new LexoRank(TaskConstants.RANK_WIDTH, TaskConstants.RANK_STEP,
+            TaskConstants.RANK_MAX_LENGTH);
+
+    private final TaskRepository taskRepository;
+
+    private final ProjectRepository projectRepository;
+
+    private final WorkflowStateRepository workflowStateRepository;
+
+    private final TaskMapper taskMapper;
+
+    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository,
+                       WorkflowStateRepository workflowStateRepository, TaskMapper taskMapper) {
+        this.taskRepository = taskRepository;
+        this.projectRepository = projectRepository;
+        this.workflowStateRepository = workflowStateRepository;
+        this.taskMapper = taskMapper;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskResponseDTO> getTasks(String projectUuid) {
+        Project project = projectRepository.findByUuidAndDeletedOnIsNull(projectUuid)
+                .orElseThrow(() -> new ProjectNotFoundException(projectUuid));
+
+        return taskRepository.findByProjectOrderByRank(project).stream().map(taskMapper::toDto).toList();
+    }
+
+    @Transactional
+    public TaskResponseDTO createTask(String projectUuid, TaskCreateRequestDTO dto) {
+        Project project = projectRepository.findWithLockByUuidAndDeletedOnIsNull(projectUuid)
+                .orElseThrow(() -> new ProjectNotFoundException(projectUuid));
+        dto.setName(dto.getName().strip());
+
+        Task task = taskMapper.toEntity(dto);
+        task.setProject(project);
+        task.setNumber(nextNumber(project));
+        task.setState(workflowStateRepository.findByProjectAndInitialStateTrue(project).orElseThrow());
+        task.setRank(nextRank(project));
+
+        return taskMapper.toDto(taskRepository.save(task));
+    }
+
+    private static int nextNumber(Project project) {
+        project.setLastTaskNumber(project.getLastTaskNumber() + 1);
+        return project.getLastTaskNumber();
+    }
+
+    private String nextRank(Project project) {
+        String rank = taskRepository.findLastRank(project).map(RANKS::after).orElseGet(RANKS::initial);
+
+        if (!RANKS.needsRebalance(rank)) {
+            return rank;
+        }
+
+        List<Task> tasks = taskRepository.findByProjectOrderByRank(project);
+        List<String> ranks = RANKS.rebalance(tasks.size() + 1);
+        IntStream.range(0, tasks.size()).forEach(index -> tasks.get(index).setRank(ranks.get(index)));
+
+        return ranks.getLast();
+    }
+}

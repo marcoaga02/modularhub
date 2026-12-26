@@ -13,8 +13,10 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.junit.jupiter.api.AfterEach;
@@ -33,6 +35,7 @@ import java.util.List;
 import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +62,9 @@ class WorkflowApiIT extends BaseApiIT {
 
     @Autowired
     private WorkflowStateRepository workflowStateRepository;
+
+    @Autowired
+    private TaskRepository taskRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -96,6 +102,7 @@ class WorkflowApiIT extends BaseApiIT {
 
     @AfterEach
     void cleanUp() {
+        taskRepository.deleteAll();
         workflowStateRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -144,12 +151,15 @@ class WorkflowApiIT extends BaseApiIT {
     class GetWorkflow {
 
         @Test
-        void getWorkflow_shouldReturnTheStatesInOrderWithTheirTransitions() throws Exception {
+        void getWorkflow_shouldReturnTheStatesInOrderWithTheirTaskCountsAndTransitions() throws Exception {
+            taskRepository.saveAll(List.of(task(done, 1, "001000"), task(done, 2, "002000"), task(todo, 3, "003000")));
+
             mockMvc.perform(get(WORKFLOW, alpha.getUuid()).with(asManager()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.states[*].name", contains("To Do", "In Progress", "Done")))
                     .andExpect(jsonPath("$.states[*].initialState", contains(true, false, false)))
                     .andExpect(jsonPath("$.states[*].finalState", contains(false, false, true)))
+                    .andExpect(jsonPath("$.states[*].taskCount", contains(1, 0, 2)))
                     .andExpect(jsonPath("$.transitions[*].from",
                             contains(todo.getUuid(), progress.getUuid(), progress.getUuid(), done.getUuid())))
                     .andExpect(jsonPath("$.transitions[*].to",
@@ -175,7 +185,8 @@ class WorkflowApiIT extends BaseApiIT {
             mockMvc.perform(json(post(STATES, alpha.getUuid()), stateRequest(" Backlog ", true, false)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.name").value("Backlog"))
-                    .andExpect(jsonPath("$.initialState").value(true));
+                    .andExpect(jsonPath("$.initialState").value(true))
+                    .andExpect(jsonPath("$.taskCount").value(0));
 
             assertThat(storedStates())
                     .extracting(WorkflowState::getName, WorkflowState::getPosition, WorkflowState::isInitialState)
@@ -200,12 +211,15 @@ class WorkflowApiIT extends BaseApiIT {
     class UpdateWorkflowState {
 
         @Test
-        void updateWorkflowState_shouldPersistTheNameAndTheFlags() throws Exception {
+        void updateWorkflowState_shouldPersistTheNameAndTheFlagsAndReturnTheTaskCount() throws Exception {
+            taskRepository.save(task(progress, 1, "001000"));
+
             mockMvc.perform(json(put(STATE, alpha.getUuid(), progress.getUuid()), stateRequest("Review", false, true)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(progress.getUuid()))
                     .andExpect(jsonPath("$.name").value("Review"))
-                    .andExpect(jsonPath("$.finalState").value(true));
+                    .andExpect(jsonPath("$.finalState").value(true))
+                    .andExpect(jsonPath("$.taskCount").value(1));
 
             assertThat(storedStates())
                     .extracting(WorkflowState::getName, WorkflowState::isFinalState)
@@ -252,6 +266,56 @@ class WorkflowApiIT extends BaseApiIT {
                             .value(TaskduleExceptionCodes.Model.WorkflowState.INITIAL_NOT_DELETABLE));
 
             assertThat(storedStates()).hasSize(3);
+        }
+
+        @Test
+        void deleteWorkflowState_shouldMoveTheTasksToTheTargetStateKeepingTheirRank() throws Exception {
+            taskRepository.saveAll(List.of(task(progress, 1, "001000"), task(todo, 2, "002000"),
+                    task(progress, 3, "003000")));
+
+            mockMvc.perform(delete(STATE, alpha.getUuid(), progress.getUuid())
+                            .param("targetStateUuid", done.getUuid())
+                            .with(asManager()))
+                    .andExpect(status().isNoContent());
+
+            assertThat(storedStates()).extracting(WorkflowState::getName).containsExactly("To Do", "Done");
+            assertThat(storedTasks())
+                    .extracting(Task::getNumber, task -> task.getState().getName(), Task::getRank)
+                    .containsExactly(
+                            tuple(1, "Done", "001000"),
+                            tuple(2, "To Do", "002000"),
+                            tuple(3, "Done", "003000"));
+        }
+
+        @Test
+        void deleteWorkflowState_shouldReturnBadRequestAndKeepTheState_whenTheStateHasTasksAndNoTargetIsGiven()
+                throws Exception {
+            taskRepository.save(task(progress, 1, "001000"));
+
+            mockMvc.perform(delete(STATE, alpha.getUuid(), progress.getUuid()).with(asManager()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.WorkflowState.TARGET_REQUIRED));
+
+            assertThat(storedStates()).hasSize(3);
+            assertThat(storedStates().get(1).getTargets()).hasSize(2);
+        }
+
+        @Test
+        void deleteWorkflowState_shouldReturnBadRequest_whenTheTargetStateBelongsToAnotherProject() throws Exception {
+            Project beta = projectRepository.save(project("BETA"));
+            WorkflowState betaState = workflowStateRepository.save(state(beta, "To Do", 0));
+            taskRepository.save(task(progress, 1, "001000"));
+
+            mockMvc.perform(delete(STATE, alpha.getUuid(), progress.getUuid())
+                            .param("targetStateUuid", betaState.getUuid())
+                            .with(asManager()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.WorkflowState.TARGET_INVALID));
+
+            assertThat(storedTasks().getFirst().getState().getName())
+                    .isEqualTo("In Progress");
         }
     }
 
@@ -307,6 +371,10 @@ class WorkflowApiIT extends BaseApiIT {
 
     private List<WorkflowState> storedStates() {
         return workflowStateRepository.findByProjectOrderByPosition(alpha);
+    }
+
+    private List<Task> storedTasks() {
+        return taskRepository.findByProjectOrderByRank(alpha);
     }
 
     private RequestPostProcessor asManager() {

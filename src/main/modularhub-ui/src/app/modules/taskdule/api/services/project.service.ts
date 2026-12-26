@@ -24,6 +24,10 @@ export class ProjectService {
     );
   }
 
+  getProject(id: UUID) {
+    return this.projectApi.getProjectByUuid(id);
+  }
+
   createProject(project: ProjectCreateRequest) {
     return this.projectApi.createProject(project);
   }

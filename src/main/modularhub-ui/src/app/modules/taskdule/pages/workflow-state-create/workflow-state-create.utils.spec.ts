@@ -8,6 +8,7 @@ describe('workflow-state-create utils', () => {
     name: 'Doing',
     initialState: false,
     finalState: false,
+    taskCount: 0,
   };
 
   describe('stateNameError', () => {

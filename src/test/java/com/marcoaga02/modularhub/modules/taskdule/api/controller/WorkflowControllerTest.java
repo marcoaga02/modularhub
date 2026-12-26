@@ -16,6 +16,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.Initial
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InvalidStateOrderException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InvalidTransitionException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.TargetStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.WorkflowStateAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.WorkflowStateNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.WorkflowService;
@@ -83,6 +84,7 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.states[0].name").value("To Do"))
                     .andExpect(jsonPath("$.states[0].initialState").value(true))
                     .andExpect(jsonPath("$.states[0].finalState").value(false))
+                    .andExpect(jsonPath("$.states[0].taskCount").value(2))
                     .andExpect(jsonPath("$.transitions[0].from").value(STATE_ID))
                     .andExpect(jsonPath("$.transitions[0].to").value(OTHER_STATE_ID));
 
@@ -113,7 +115,8 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.id").value(STATE_ID))
                     .andExpect(jsonPath("$.name").value("To Do"))
                     .andExpect(jsonPath("$.initialState").value(true))
-                    .andExpect(jsonPath("$.finalState").value(false));
+                    .andExpect(jsonPath("$.finalState").value(false))
+                    .andExpect(jsonPath("$.taskCount").value(2));
 
             verify(workflowService).createState(PROJECT_ID, request);
         }
@@ -244,12 +247,31 @@ class WorkflowControllerTest extends BaseControllerTest {
                     .andExpect(status().isNoContent())
                     .andExpect(content().string(""));
 
-            verify(workflowService).deleteState(PROJECT_ID, STATE_ID);
+            verify(workflowService).deleteState(PROJECT_ID, STATE_ID, null);
+        }
+
+        @Test
+        void deleteWorkflowState_shouldPassTheTargetStateToTheService() throws Exception {
+            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID).param("targetStateUuid", OTHER_STATE_ID),
+                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isNoContent());
+
+            verify(workflowService).deleteState(PROJECT_ID, STATE_ID, OTHER_STATE_ID);
+        }
+
+        @Test
+        void deleteWorkflowState_shouldReturnBadRequest_whenTheStateHasTasksAndNoTargetIsGiven() throws Exception {
+            doThrow(TargetStateException.required()).when(workflowService).deleteState(PROJECT_ID, STATE_ID, null);
+
+            performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.WorkflowState.TARGET_REQUIRED));
         }
 
         @Test
         void deleteWorkflowState_shouldReturnConflict_whenTheStateIsInitial() throws Exception {
-            doThrow(InitialStateException.notDeletable()).when(workflowService).deleteState(PROJECT_ID, STATE_ID);
+            doThrow(InitialStateException.notDeletable()).when(workflowService).deleteState(PROJECT_ID, STATE_ID, null);
 
             performWithPermissions(delete(STATE, PROJECT_ID, STATE_ID), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
                     .andExpect(status().isConflict())
@@ -344,7 +366,7 @@ class WorkflowControllerTest extends BaseControllerTest {
     }
 
     private static WorkflowStateResponseDTO state() {
-        return new WorkflowStateResponseDTO().id(STATE_ID).name("To Do").initialState(true).finalState(false);
+        return new WorkflowStateResponseDTO().id(STATE_ID).name("To Do").initialState(true).finalState(false).taskCount(2L);
     }
 
     private static WorkflowTransitionDTO transition() {

@@ -1,0 +1,89 @@
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold">
+      {{ 'modules.taskdule.pages.task-list.title' | translate }}
+    </h1>
+    <span class="text-sm text-muted">
+      @if (showSkeleton()) {
+        {{ 'modules.taskdule.pages.task-list.loading' | translate }}
+      } @else {
+        {{ countKey() | translate: { count: tasks().length } }}
+      }
+    </span>
+  </div>
+  @if (canCreate()) {
+    <p-button
+      icon="pi pi-plus"
+      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+      (onClick)="onAddClick()"
+    />
+  }
+</div>
+
+@if (isEmpty()) {
+  <app-empty-state
+    icon="pi pi-file"
+    heading="modules.taskdule.pages.task-list.empty.title"
+    [message]="
+      canCreate()
+        ? 'modules.taskdule.pages.task-list.empty.create'
+        : 'modules.taskdule.pages.task-list.empty.read-only'
+    "
+  >
+    @if (canCreate()) {
+      <p-button
+        icon="pi pi-plus"
+        [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+        (onClick)="onAddClick()"
+      />
+    }
+  </app-empty-state>
+} @else {
+  <div
+    class="overflow-hidden rounded-xl border bg-content transition-opacity"
+    [class.opacity-60]="loading() && !showSkeleton()"
+  >
+    <p-table [value]="tasks()" dataKey="id">
+      <ng-template #header>
+        <tr>
+          <th scope="col" class="w-8"></th>
+          <th scope="col">{{ 'model.task.name' | translate }}</th>
+          <th scope="col" class="w-36">{{ 'model.task.priority' | translate }}</th>
+          <th scope="col" class="w-40">{{ 'model.task.state' | translate }}</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-task>
+        <tr>
+          <td></td>
+          <td class="max-w-0">
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="shrink-0 font-mono text-sm font-semibold text-primary">
+                {{ task.key }}
+              </span>
+              <span class="truncate" [title]="task.name">{{ task.name }}</span>
+            </div>
+          </td>
+          <td><app-task-priority class="text-sm" [priority]="task.priority" /></td>
+          <td><p-tag severity="secondary" [value]="task.state.name" /></td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        @if (showSkeleton()) {
+          @for (row of skeletonRows; track row) {
+            <tr>
+              <td></td>
+              <td>
+                <div class="flex items-center gap-3">
+                  <p-skeleton width="3rem" />
+                  <p-skeleton class="flex-1" />
+                </div>
+              </td>
+              <td><p-skeleton width="4rem" /></td>
+              <td><p-skeleton width="5rem" height="1.5rem" /></td>
+            </tr>
+          }
+        }
+      </ng-template>
+    </p-table>
+  </div>
+}

@@ -14,6 +14,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.Initial
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InvalidStateOrderException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InvalidTransitionException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.TargetStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.WorkflowStateAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.WorkflowStateNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.WorkflowMapper;
@@ -22,6 +23,8 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.StateTaskCount;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -49,6 +53,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -70,6 +76,9 @@ class WorkflowServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+
+    @Mock
+    private TaskRepository taskRepository;
 
     @Mock
     private WorkflowMapper workflowMapper;
@@ -148,9 +157,12 @@ class WorkflowServiceTest {
     class GetWorkflow {
 
         @Test
-        void getWorkflow_shouldMapTheStatesOfTheProjectInOrder() {
+        void getWorkflow_shouldMapTheStatesOfTheProjectInOrderWithTheirTaskCounts() {
             givenWorkflow(todo, progress, done);
-            when(workflowMapper.toDto(List.of(todo, progress, done))).thenReturn(RESPONSE);
+            when(taskRepository.countTasksByState(project)).thenReturn(List.of(
+                    new StateTaskCount(todo.getUuid(), 3), new StateTaskCount(done.getUuid(), 1)));
+            when(workflowMapper.toDto(List.of(todo, progress, done), Map.of(todo.getUuid(), 3L, done.getUuid(), 1L)))
+                    .thenReturn(RESPONSE);
 
             assertThat(workflowService.getWorkflow(PROJECT_UUID)).isSameAs(RESPONSE);
 
@@ -163,7 +175,7 @@ class WorkflowServiceTest {
 
             assertError(() -> workflowService.getWorkflow(PROJECT_UUID), ProjectNotFoundException.class,
                     TaskduleExceptionCodes.Model.Project.NOT_FOUND);
-            verifyNoInteractions(workflowStateRepository, workflowMapper);
+            verifyNoInteractions(workflowStateRepository, taskRepository, workflowMapper);
         }
     }
 
@@ -174,7 +186,7 @@ class WorkflowServiceTest {
         void createState_shouldAppendTheStateWithTheStrippedNameAndFlagsAndReturnIt() {
             givenWorkflow(todo, progress, done);
             givenSaveReturnsTheState();
-            when(workflowMapper.toStateDto(any())).thenReturn(STATE_RESPONSE);
+            when(workflowMapper.toStateDto(any(), eq(0L))).thenReturn(STATE_RESPONSE);
 
             assertThat(workflowService.createState(PROJECT_UUID, request(" Review ", false, true)))
                     .isSameAs(STATE_RESPONSE);
@@ -185,7 +197,8 @@ class WorkflowServiceTest {
                             WorkflowState::isInitialState, WorkflowState::isFinalState)
                     .containsExactly(project, "Review", 3, false, true);
             assertThat(created.getTargets()).isEmpty();
-            verify(workflowMapper).toStateDto(created);
+            verify(workflowMapper).toStateDto(created, 0L);
+            verifyNoInteractions(taskRepository);
         }
 
         @Test
@@ -221,9 +234,10 @@ class WorkflowServiceTest {
     class UpdateState {
 
         @Test
-        void updateState_shouldRenameTheStateAndSetItsFlagsAndReturnIt() {
+        void updateState_shouldRenameTheStateAndSetItsFlagsAndReturnItWithItsTaskCount() {
             givenWorkflow(todo, progress, done);
-            when(workflowMapper.toStateDto(progress)).thenReturn(STATE_RESPONSE);
+            when(taskRepository.countByState(progress)).thenReturn(2L);
+            when(workflowMapper.toStateDto(progress, 2L)).thenReturn(STATE_RESPONSE);
 
             assertThat(workflowService.updateState(PROJECT_UUID, progress.getUuid(), request(" Review ", false, true)))
                     .isSameAs(STATE_RESPONSE);
@@ -280,17 +294,70 @@ class WorkflowServiceTest {
         void deleteState_shouldDeleteTheStateWithItsTransitions() {
             givenWorkflow(todo, progress, done);
 
-            workflowService.deleteState(PROJECT_UUID, progress.getUuid());
+            workflowService.deleteState(PROJECT_UUID, progress.getUuid(), null);
 
             verify(workflowStateRepository).delete(progress);
             assertThat(todo.getTargets()).isEmpty();
+            verify(taskRepository, never()).moveToState(any(), any());
+        }
+
+        @Test
+        void deleteState_shouldIgnoreTheTargetState_whenTheStateHasNoTasks() {
+            givenWorkflow(todo, progress, done);
+
+            workflowService.deleteState(PROJECT_UUID, progress.getUuid(), UNKNOWN_UUID);
+
+            verify(workflowStateRepository).delete(progress);
+            verify(taskRepository, never()).moveToState(any(), any());
+        }
+
+        @Test
+        void deleteState_shouldMoveTheTasksToTheTargetStateBeforeDeletingTheState_whenTheStateHasTasks() {
+            givenWorkflow(todo, progress, done);
+            when(taskRepository.existsByState(progress)).thenReturn(true);
+
+            workflowService.deleteState(PROJECT_UUID, progress.getUuid(), done.getUuid());
+
+            InOrder inOrder = inOrder(taskRepository, workflowStateRepository);
+            inOrder.verify(taskRepository).moveToState(progress, done);
+            inOrder.verify(workflowStateRepository).delete(progress);
+        }
+
+        @Test
+        void deleteState_shouldThrowTargetStateException_whenTheStateHasTasksAndNoTargetIsGiven() {
+            givenWorkflow(todo, progress, done);
+            when(taskRepository.existsByState(progress)).thenReturn(true);
+
+            assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), null),
+                    TargetStateException.class, TaskduleExceptionCodes.Model.WorkflowState.TARGET_REQUIRED);
+            verifyNothingMovedOrDeleted();
+        }
+
+        @Test
+        void deleteState_shouldThrowTargetStateException_whenTheTargetIsNotInTheProject() {
+            givenWorkflow(todo, progress, done);
+            when(taskRepository.existsByState(progress)).thenReturn(true);
+
+            assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), UNKNOWN_UUID),
+                    TargetStateException.class, TaskduleExceptionCodes.Model.WorkflowState.TARGET_INVALID);
+            verifyNothingMovedOrDeleted();
+        }
+
+        @Test
+        void deleteState_shouldThrowTargetStateException_whenTheTargetIsTheDeletedState() {
+            givenWorkflow(todo, progress, done);
+            when(taskRepository.existsByState(progress)).thenReturn(true);
+
+            assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), progress.getUuid()),
+                    TargetStateException.class, TaskduleExceptionCodes.Model.WorkflowState.TARGET_INVALID);
+            verifyNothingMovedOrDeleted();
         }
 
         @Test
         void deleteState_shouldThrowInitialStateException_whenTheStateIsInitial() {
             givenWorkflow(todo, progress, done);
 
-            assertError(() -> workflowService.deleteState(PROJECT_UUID, todo.getUuid()),
+            assertError(() -> workflowService.deleteState(PROJECT_UUID, todo.getUuid(), progress.getUuid()),
                     InitialStateException.class, TaskduleExceptionCodes.Model.WorkflowState.INITIAL_NOT_DELETABLE);
             verifyNothingDeleted();
         }
@@ -299,7 +366,7 @@ class WorkflowServiceTest {
         void deleteState_shouldThrowWorkflowStateNotFoundException_whenTheStateIsNotInTheProject() {
             givenWorkflow(todo, progress, done);
 
-            assertError(() -> workflowService.deleteState(PROJECT_UUID, UNKNOWN_UUID),
+            assertError(() -> workflowService.deleteState(PROJECT_UUID, UNKNOWN_UUID, null),
                     WorkflowStateNotFoundException.class, TaskduleExceptionCodes.Model.WorkflowState.NOT_FOUND);
             verifyNothingDeleted();
         }
@@ -377,6 +444,11 @@ class WorkflowServiceTest {
     private void verifyNothingDeleted() {
         verify(workflowStateRepository, never()).delete(any());
         verifyNothingSaved();
+    }
+
+    private void verifyNothingMovedOrDeleted() {
+        verify(taskRepository, never()).moveToState(any(), any());
+        verifyNothingDeleted();
     }
 
     private static void assertError(ThrowingCallable call, Class<? extends ApplicationException> type,

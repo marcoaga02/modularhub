@@ -35,13 +35,16 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 | `PROJECT_DELETE`          | Deleting projects                                              | `DELETE /taskdule/projects/{uuid}`                                 |
 | `PROJECT_WORKFLOW_MANAGE` | Configuring the states and transitions of project workflows    | `POST`, `PUT`, `DELETE` under `/taskdule/projects/{uuid}/workflow` |
 | `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow`         |
+| `TASK_CREATE`             | Creating tasks in the projects                                 | `POST /taskdule/projects/{uuid}/tasks`                             |
 
-Any Taskdule permission also allows viewing the projects, their workflows and the default workflow
-(`GET /taskdule/default-workflow`). The project code cannot be changed after creation, and the code of a deleted
-project stays taken. A new project starts with a copy of the default workflow, in the language of its creator: the
-default workflow has a state name for every language, and changing it does not touch the existing projects. In a
-workflow exactly one state is initial, at least one is final and the initial state cannot be final. Taskdule has no
-sample roles yet.
+Any Taskdule permission also allows viewing the projects, their workflows, their tasks
+(`GET /taskdule/projects/{uuid}/tasks`) and the default workflow (`GET /taskdule/default-workflow`). The project code cannot
+be changed after creation, and the code of a deleted project stays taken. A new project starts with a copy of the
+default workflow, in the language of its creator: the default workflow has a state name for every language, and changing
+it does not touch the existing projects. In a workflow exactly one state is initial, at least one is final and the
+initial state cannot be final. A new task gets the key `<project code>-<n>` from a counter of the project and starts at
+the end of the list, in the initial state; deleting a state that contains tasks moves them to another state of the
+project, chosen by the user. Taskdule has no sample roles yet.
 
 ### User Management (`USER_MANAGEMENT`)
 

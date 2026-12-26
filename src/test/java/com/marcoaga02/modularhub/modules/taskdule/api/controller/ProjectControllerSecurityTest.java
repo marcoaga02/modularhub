@@ -62,7 +62,8 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
                 TaskdulePermissions.PROJECT_UPDATE,
                 TaskdulePermissions.PROJECT_DELETE,
                 TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
-                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
+                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE,
+                TaskdulePermissions.TASK_CREATE
         })
         void getAllProjects_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             when(projectService.getAllProjects(any(), any())).thenReturn(Page.empty());
@@ -79,6 +80,42 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void getAllProjects_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(projectService);
+        }
+    }
+
+    @Nested
+    class GetProjectByUuid {
+
+        private MockHttpServletRequestBuilder request() {
+            return get(PROJECT_URL);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                TaskdulePermissions.PROJECT_READ,
+                TaskdulePermissions.PROJECT_CREATE,
+                TaskdulePermissions.PROJECT_UPDATE,
+                TaskdulePermissions.PROJECT_DELETE,
+                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
+                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE,
+                TaskdulePermissions.TASK_CREATE
+        })
+        void getProjectByUuid_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
+            performWithPermissions(request(), permission).andExpect(status().isOk());
+        }
+
+        @Test
+        void getProjectByUuid_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(projectService);
+        }
+
+        @Test
+        void getProjectByUuid_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
             assertUnauthorized(request());
 
             verifyNoInteractions(projectService);

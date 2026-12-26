@@ -162,6 +162,29 @@ class ProjectApiIT extends BaseApiIT {
     }
 
     @Nested
+    class GetProjectByUuid {
+
+        @Test
+        void getProjectByUuid_shouldReturnTheProject_whenProjectExists() throws Exception {
+            mockMvc.perform(get(PROJECT, alpha.getUuid()).with(asManager()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(alpha.getUuid()))
+                    .andExpect(jsonPath("$.name").value(alpha.getName()))
+                    .andExpect(jsonPath("$.code").value("ALPHA"));
+        }
+
+        @Test
+        void getProjectByUuid_shouldReturnNotFound_whenProjectIsDeleted() throws Exception {
+            mockMvc.perform(delete(PROJECT, alpha.getUuid()).with(asManager()))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(get(PROJECT, alpha.getUuid()).with(asManager()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
+        }
+    }
+
+    @Nested
     class CreateProject {
 
         @Test

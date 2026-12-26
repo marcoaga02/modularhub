@@ -103,6 +103,32 @@ class ProjectControllerTest extends BaseControllerTest {
     }
 
     @Nested
+    class GetProjectByUuid {
+
+        @Test
+        void getProjectByUuid_shouldReturnTheProject_whenProjectExists() throws Exception {
+            when(projectService.getProject(PROJECT_ID)).thenReturn(project());
+
+            performWithPermissions(get(PROJECT, PROJECT_ID), TaskdulePermissions.PROJECT_READ)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(PROJECT_ID))
+                    .andExpect(jsonPath("$.name").value("Alpha"))
+                    .andExpect(jsonPath("$.code").value("ALPHA"));
+
+            verify(projectService).getProject(PROJECT_ID);
+        }
+
+        @Test
+        void getProjectByUuid_shouldReturnNotFound_whenProjectDoesNotExist() throws Exception {
+            when(projectService.getProject(PROJECT_ID)).thenThrow(new ProjectNotFoundException(PROJECT_ID));
+
+            performWithPermissions(get(PROJECT, PROJECT_ID), TaskdulePermissions.PROJECT_READ)
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
+        }
+    }
+
+    @Nested
     class CreateProject {
 
         @Test

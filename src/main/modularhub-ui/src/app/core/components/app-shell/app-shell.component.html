@@ -49,10 +49,11 @@
     </div>
 
     <ul class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2">
-      @for (item of app.navItems; track item.path) {
+      @for (item of navItems(); track item.path) {
         <li>
           <a
             [routerLink]="item.path || '.'"
+            [relativeTo]="navRoute()"
             routerLinkActive="bg-highlight text-on-highlight"
             [routerLinkActiveOptions]="{ exact: !item.path }"
             #link="routerLinkActive"
@@ -72,14 +73,13 @@
 
     <div class="border-t p-2">
       <a
-        routerLink="/"
+        [routerLink]="back().path"
+        [relativeTo]="navRoute()"
         class="flex h-10 items-center gap-3 rounded-lg px-3.5 text-muted hover:bg-content-hover"
       >
-        <i class="pi pi-th-large shrink-0 text-lg"></i>
+        <i class="shrink-0 text-lg" [class]="back().icon"></i>
         @if (isExpanded()) {
-          <span class="truncate text-sm">{{
-            'core.components.app-shell.all-apps' | translate
-          }}</span>
+          <span class="truncate text-sm">{{ back().labelKey | translate }}</span>
         }
       </a>
     </div>

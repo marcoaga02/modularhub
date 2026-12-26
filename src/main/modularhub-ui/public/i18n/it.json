@@ -152,6 +152,10 @@
         "invalid-order": "L'ordine indicato non corrisponde agli stati del workflow",
         "last-final": "Il workflow deve avere almeno uno stato finale",
         "not-found": "Stato del workflow non trovato",
+        "target": {
+          "invalid": "I task vanno spostati in un altro stato del progetto",
+          "required": "Lo stato contiene dei task: scegli lo stato in cui spostarli"
+        },
         "translations-duplicated": "Lo stato ha più traduzioni per le lingue: {{languages}}",
         "translations-missing": "Manca il nome dello stato per le lingue: {{languages}}"
       },
@@ -242,6 +246,19 @@
       "code": "Codice",
       "description": "Descrizione",
       "name": "Nome"
+    },
+    "task": {
+      "description": "Descrizione",
+      "name": "Nome",
+      "priority": "Priorità",
+      "state": "Stato",
+      "priorities": {
+        "HIGHEST": "Massima",
+        "HIGH": "Alta",
+        "MEDIUM": "Media",
+        "LOW": "Bassa",
+        "LOWEST": "Minima"
+      }
     }
   },
   "modules": {
@@ -260,8 +277,7 @@
           "names": "Nome dello stato"
         },
         "project-card": {
-          "no-description": "Nessuna descrizione",
-          "workflow": "Workflow"
+          "no-description": "Nessuna descrizione"
         },
         "project-delete": {
           "code-warning": "L'eliminazione non si può annullare e il codice {{code}} non potrà più essere usato per un nuovo progetto.",
@@ -292,6 +308,7 @@
           "task-keys": "I task saranno"
         },
         "project-list": {
+          "all-projects": "Tutti i progetti",
           "creation-message": "Progetto creato con successo",
           "delete-message": "Progetto eliminato con successo",
           "edit-message": "Progetto modificato con successo",
@@ -311,7 +328,6 @@
           "title": "Progetti"
         },
         "project-workflow": {
-          "back": "Torna ai progetti",
           "delete-state": {
             "message": "Verranno eliminate anche le transizioni da e verso questo stato. Continuare?",
             "title": "Elimina stato"
@@ -335,6 +351,29 @@
             "title": "Transizioni"
           }
         },
+        "task-form": {
+          "create": "Crea",
+          "errors": {
+            "required": "Campo obbligatorio"
+          },
+          "optional": "(facoltativa)",
+          "title": "Nuovo task"
+        },
+        "task-list": {
+          "count": {
+            "one": "{{count}} task",
+            "other": "{{count}} task"
+          },
+          "creation-message": "Task creato con successo",
+          "empty": {
+            "create": "Crea il primo task di questo progetto.",
+            "read-only": "Questo progetto non ha ancora task.",
+            "title": "Nessun task"
+          },
+          "loading": "Caricamento dei task…",
+          "new-task": "Nuovo task",
+          "title": "Task"
+        },
         "workflow-state-create": {
           "create": "Crea stato",
           "name": "Nome dello stato",
@@ -345,6 +384,14 @@
         },
         "workflow-state-create-switches": {
           "initial-hint": "I nuovi task partiranno da questo stato invece che da quello iniziale attuale"
+        },
+        "workflow-state-delete": {
+          "title": "Elimina stato",
+          "message": "\"{{name}}\" verrà rimosso dal workflow, insieme alle sue transizioni ({{count}}).",
+          "tasks": "Task in questo stato: {{count}}. Scegli dove spostarli; manterranno il loro ordine.",
+          "target": "Sposta i task in",
+          "target-placeholder": "Seleziona uno stato",
+          "delete": "Elimina stato"
         },
         "workflow-state-editor": {
           "delete-reasons": {
@@ -496,6 +543,7 @@
     "PROJECT_DELETE": "Eliminazione progetti",
     "PROJECT_WORKFLOW_MANAGE": "Gestione workflow dei progetti",
     "DEFAULT_WORKFLOW_MANAGE": "Gestione workflow di default",
+    "TASK_CREATE": "Creazione task",
     "USER_READ": "Consultazione utenti",
     "USER_CREATE": "Creazione utenti",
     "USER_UPDATE": "Modifica utenti",
@@ -515,6 +563,7 @@
       "PROJECT_DELETE": "Elimina i progetti (include la consultazione)",
       "PROJECT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow dei progetti (include la consultazione)",
       "DEFAULT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow di default, copiato nei nuovi progetti (include la consultazione)",
+      "TASK_CREATE": "Crea task nei progetti (include la consultazione)",
       "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
       "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
       "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",

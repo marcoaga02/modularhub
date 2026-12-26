@@ -58,6 +58,25 @@ class WorkflowStateRepositoryTest extends BaseRepositoryTest {
         }
     }
 
+    @Nested
+    class FindByProjectAndInitialStateTrue {
+
+        @Test
+        void findByProjectAndInitialStateTrue_shouldReturnTheInitialStateOfTheProject() {
+            Project alpha = projectRepository.save(project("ALPHA"));
+            Project beta = projectRepository.save(project("BETA"));
+            WorkflowState alphaInitial = state(alpha, "Backlog", 1);
+            alphaInitial.setInitialState(true);
+            WorkflowState betaInitial = state(beta, "To Do", 0);
+            betaInitial.setInitialState(true);
+            workflowStateRepository.saveAll(List.of(state(alpha, "To Do", 0), alphaInitial, betaInitial));
+            flushAndClear();
+
+            assertThat(workflowStateRepository.findByProjectAndInitialStateTrue(alpha))
+                    .hasValueSatisfying(found -> assertThat(found.getName()).isEqualTo("Backlog"));
+        }
+    }
+
     private void flushAndClear() {
         entityManager.flush();
         entityManager.clear();

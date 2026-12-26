@@ -10,6 +10,7 @@ tags:
   - name: Project
   - name: Workflow
   - name: DefaultWorkflow
+  - name: Task
 paths:
   /taskdule/projects:
     get:
@@ -83,6 +84,25 @@ paths:
   /taskdule/projects/{uuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
+    get:
+      tags:
+        - Project
+      operationId: getProjectByUuid
+      responses:
+        '200':
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
     put:
       tags:
         - Project
@@ -246,9 +266,19 @@ paths:
         - Workflow
       operationId: deleteWorkflowState
       description: Deletes the state together with its incoming and outgoing transitions
+      parameters:
+        - name: targetStateUuid
+          in: query
+          required: false
+          description: State of the project that receives the tasks of the deleted state, keeping their rank; required only when the state has tasks
+          schema:
+            type: string
+            format: uuid
       responses:
         '204':
           description: State deleted
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
         '401':
           $ref: 'common.yaml#/components/responses/Unauthorized'
         '403':
@@ -276,6 +306,59 @@ paths:
       responses:
         '204':
           description: Transitions replaced
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/projects/{uuid}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/ProjectUuid'
+    get:
+      tags:
+        - Task
+      operationId: getProjectTasks
+      description: All the tasks of the project, ordered by rank
+      responses:
+        '200':
+          description: Tasks of the project
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskResponse'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Task
+      operationId: createTask
+      description: Adds the task at the end of the list, in the initial state of the workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateRequest'
+      responses:
+        '201':
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
         '400':
           $ref: 'common.yaml#/components/responses/BadRequest'
         '401':
@@ -560,6 +643,7 @@ components:
         - name
         - initialState
         - finalState
+        - taskCount
       properties:
         id:
           type: string
@@ -570,6 +654,10 @@ components:
           type: boolean
         finalState:
           type: boolean
+        taskCount:
+          type: integer
+          format: int64
+          description: Number of tasks in the state
     WorkflowResponse:
       type: object
       required:
@@ -650,3 +738,59 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WorkflowTransition'
+    TaskPriority:
+      type: string
+      enum:
+        - LOWEST
+        - LOW
+        - MEDIUM
+        - HIGH
+        - HIGHEST
+    TaskCreateRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+        description:
+          type: string
+          maxLength: 5000
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+    TaskStateResponse:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    TaskResponse:
+      type: object
+      required:
+        - id
+        - key
+        - name
+        - priority
+        - state
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: Project code and task number, e.g. ALPHA-12
+        name:
+          type: string
+        description:
+          type: string
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        state:
+          $ref: '#/components/schemas/TaskStateResponse'

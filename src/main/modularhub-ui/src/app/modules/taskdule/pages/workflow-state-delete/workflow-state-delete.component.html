@@ -1,0 +1,67 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  <i class="pi pi-trash text-xl text-danger"></i>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <h2 class="text-lg font-semibold">
+      {{ 'modules.taskdule.pages.workflow-state-delete.title' | translate }}
+    </h2>
+    <span class="truncate text-sm text-muted" [title]="state.name">{{ state.name }}</span>
+  </div>
+  <p-button
+    icon="pi pi-times"
+    severity="secondary"
+    [text]="true"
+    [rounded]="true"
+    [ariaLabel]="'general.button.label.close' | translate"
+    (onClick)="onCancelClick()"
+  />
+</header>
+
+<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
+  <p>
+    {{
+      'modules.taskdule.pages.workflow-state-delete.message'
+        | translate: { name: state.name, count: transitionCount }
+    }}
+  </p>
+  <div class="flex flex-col gap-3 rounded-lg border bg-content-hover p-4">
+    <p class="text-sm">
+      {{
+        'modules.taskdule.pages.workflow-state-delete.tasks' | translate: { count: state.taskCount }
+      }}
+    </p>
+    <div class="flex flex-col gap-1.5">
+      <label for="target-state" class="text-sm font-semibold">
+        {{ 'modules.taskdule.pages.workflow-state-delete.target' | translate }}
+        <span class="text-danger">*</span>
+      </label>
+      <p-select
+        inputId="target-state"
+        class="w-full"
+        appendTo="body"
+        optionLabel="name"
+        optionValue="id"
+        [options]="targets"
+        [placeholder]="
+          'modules.taskdule.pages.workflow-state-delete.target-placeholder' | translate
+        "
+        [ngModel]="targetId()"
+        (ngModelChange)="targetId.set($event)"
+      />
+    </div>
+  </div>
+</div>
+
+<footer class="flex shrink-0 justify-end gap-3 border-t bg-content-hover px-6 py-3">
+  <p-button
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.cancel' | translate"
+    (onClick)="onCancelClick()"
+  />
+  <p-button
+    severity="danger"
+    [label]="'modules.taskdule.pages.workflow-state-delete.delete' | translate"
+    [disabled]="!targetId()"
+    (onClick)="onDeleteClick()"
+  />
+</footer>

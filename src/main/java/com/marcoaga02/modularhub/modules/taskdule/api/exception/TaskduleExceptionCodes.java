@@ -33,6 +33,8 @@ public final class TaskduleExceptionCodes {
             public static final String TRANSLATIONS_MISSING = "exception.model.workflow-state.translations-missing";
             public static final String TRANSLATIONS_DUPLICATED =
                     "exception.model.workflow-state.translations-duplicated";
+            public static final String TARGET_REQUIRED = "exception.model.workflow-state.target.required";
+            public static final String TARGET_INVALID = "exception.model.workflow-state.target.invalid";
 
             private WorkflowState() {
             }

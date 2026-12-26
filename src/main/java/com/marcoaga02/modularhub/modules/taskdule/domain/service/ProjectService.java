@@ -43,6 +43,11 @@ public class ProjectService {
                 .map(projectMapper::toDto);
     }
 
+    @Transactional(readOnly = true)
+    public ProjectResponseDTO getProject(String uuid) {
+        return projectMapper.toDto(findProjectOrElseThrow(uuid));
+    }
+
     @Transactional
     public ProjectResponseDTO createProject(ProjectCreateRequestDTO dto) {
         dto.setName(dto.getName().strip());

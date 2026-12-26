@@ -44,8 +44,8 @@ public class WorkflowController implements WorkflowApi {
 
     @Override
     @PreAuthorize("@workflowPermissions.canManageWorkflow()")
-    public ResponseEntity<Void> deleteWorkflowState(String uuid, String stateUuid) {
-        workflowService.deleteState(uuid, stateUuid);
+    public ResponseEntity<Void> deleteWorkflowState(String uuid, String stateUuid, String targetStateUuid) {
+        workflowService.deleteState(uuid, stateUuid, targetStateUuid);
 
         return ResponseEntity.noContent().build();
     }

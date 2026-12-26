@@ -1,0 +1,37 @@
+package com.marcoaga02.modularhub.modules.taskdule.api.controller;
+
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.openapi.TaskApi;
+import com.marcoaga02.modularhub.modules.taskdule.domain.service.TaskService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+public class TaskController implements TaskApi {
+
+    private final TaskService taskService;
+
+    public TaskController(TaskService taskService) {
+        this.taskService = taskService;
+    }
+
+    @Override
+    @PreAuthorize("@taskPermissions.canReadTasks()")
+    public ResponseEntity<List<TaskResponseDTO>> getProjectTasks(String uuid) {
+        return ResponseEntity.ok(taskService.getTasks(uuid));
+    }
+
+    @Override
+    @PreAuthorize("@taskPermissions.canCreateTasks()")
+    public ResponseEntity<TaskResponseDTO> createTask(String uuid, TaskCreateRequestDTO task) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(taskService.createTask(uuid, task));
+    }
+
+}

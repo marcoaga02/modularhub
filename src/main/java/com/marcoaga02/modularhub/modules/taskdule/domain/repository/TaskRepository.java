@@ -1,0 +1,40 @@
+package com.marcoaga02.modularhub.modules.taskdule.domain.repository;
+
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface TaskRepository extends JpaRepository<Task, Long> {
+
+    @Query("select max(t.rank) from Task t where t.project = :project")
+    Optional<String> findLastRank(Project project);
+
+    @EntityGraph(attributePaths = {"project", "state"})
+    List<Task> findByProjectOrderByRank(Project project);
+
+    boolean existsByState(WorkflowState state);
+
+    long countByState(WorkflowState state);
+
+    @Query("""
+            select t.state.uuid, count(t)
+            from Task t
+            where t.project = :project
+            group by t.state.uuid
+            """)
+    List<StateTaskCount> countTasksByState(Project project);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update Task t set t.state = :target where t.state = :source")
+    void moveToState(WorkflowState source, WorkflowState target);
+
+}

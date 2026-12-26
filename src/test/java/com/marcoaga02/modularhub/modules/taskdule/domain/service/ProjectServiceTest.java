@@ -99,6 +99,29 @@ class ProjectServiceTest {
     }
 
     @Nested
+    class GetProject {
+
+        @Test
+        void getProject_shouldReturnTheMappedProject_whenProjectExists() {
+            mockExistingProject();
+            ProjectResponseDTO responseDto = new ProjectResponseDTO().id("existing");
+            when(projectMapper.toDto(existingProject)).thenReturn(responseDto);
+
+            ProjectResponseDTO result = projectService.getProject(existingProject.getUuid());
+
+            assertThat(result).isSameAs(responseDto);
+            verify(projectRepository).findByUuidAndDeletedOnIsNull(existingProject.getUuid());
+        }
+
+        @Test
+        void getProject_shouldThrowNotFound_whenProjectDoesNotExist() {
+            assertNotFound(() -> projectService.getProject(UNKNOWN_UUID));
+
+            verifyNoInteractions(projectMapper);
+        }
+    }
+
+    @Nested
     class CreateProject {
 
         @Test
