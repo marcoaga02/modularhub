@@ -3,8 +3,11 @@ package com.marcoaga02.modularhub.modules.taskdule.domain.repository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -13,15 +16,21 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface TaskRepository extends JpaRepository<Task, Long> {
+public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificationExecutor<Task> {
 
     @Query("select max(t.rank) from Task t where t.project = :project")
     Optional<String> findLastRank(Project project);
+
+    @Override
+    @EntityGraph(attributePaths = {"project", "state"})
+    List<Task> findAll(Specification<Task> specification, Sort sort);
 
     @EntityGraph(attributePaths = {"project", "state"})
     List<Task> findByProjectOrderByRank(Project project);
 
     boolean existsByState(WorkflowState state);
+
+    long countByProject(Project project);
 
     long countByState(WorkflowState state);
 

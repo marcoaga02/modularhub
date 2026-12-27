@@ -351,6 +351,13 @@
             "title": "Transizioni"
           }
         },
+        "task-filters": {
+          "clear": "Azzera",
+          "clear-all": "Azzera tutto",
+          "done": "Fatto",
+          "filters": "Filtri",
+          "search": "Cerca per nome o chiave"
+        },
         "task-form": {
           "create": "Crea",
           "errors": {
@@ -367,8 +374,16 @@
           "creation-message": "Task creato con successo",
           "empty": {
             "create": "Crea il primo task di questo progetto.",
+            "filtered": {
+              "message": "Nessun task corrisponde alla ricerca o ai filtri.",
+              "title": "Nessun task trovato"
+            },
             "read-only": "Questo progetto non ha ancora task.",
             "title": "Nessun task"
+          },
+          "filtered-count": {
+            "one": "{{count}} di {{total}} task",
+            "other": "{{count}} di {{total}} task"
           },
           "loading": "Caricamento dei task…",
           "new-task": "Nuovo task",

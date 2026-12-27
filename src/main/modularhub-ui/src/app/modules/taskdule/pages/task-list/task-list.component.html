@@ -7,7 +7,7 @@
       @if (showSkeleton()) {
         {{ 'modules.taskdule.pages.task-list.loading' | translate }}
       } @else {
-        {{ countKey() | translate: { count: tasks().length } }}
+        {{ countKey() | translate: { count: tasks().length, total: total() ?? 0 } }}
       }
     </span>
   </div>
@@ -20,7 +20,7 @@
   }
 </div>
 
-@if (isEmpty()) {
+@if (isProjectEmpty()) {
   <app-empty-state
     icon="pi pi-file"
     heading="modules.taskdule.pages.task-list.empty.title"
@@ -39,6 +39,11 @@
     }
   </app-empty-state>
 } @else {
+  <app-task-filters
+    [states]="states()"
+    [criteria]="criteria()"
+    (criteriaChange)="onCriteriaChange($event)"
+  />
   <div
     class="overflow-hidden rounded-xl border bg-content transition-opacity"
     [class.opacity-60]="loading() && !showSkeleton()"
@@ -82,6 +87,19 @@
               <td><p-skeleton width="5rem" height="1.5rem" /></td>
             </tr>
           }
+        } @else {
+          <tr>
+            <td colspan="4" class="p-0">
+              <app-empty-state
+                class="border-0!"
+                icon="pi pi-search-minus"
+                heading="modules.taskdule.pages.task-list.empty.filtered.title"
+                message="modules.taskdule.pages.task-list.empty.filtered.message"
+                [filtered]="true"
+                (clearFilters)="onCriteriaChange(noCriteria)"
+              />
+            </td>
+          </tr>
         }
       </ng-template>
     </p-table>

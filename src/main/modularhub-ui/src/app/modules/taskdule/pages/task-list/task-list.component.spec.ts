@@ -11,9 +11,19 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { ProjectResponse, TaskPriority, TaskResponse } from 'app/modules/taskdule/api/generated';
+import {
+  ProjectResponse,
+  TaskListResponse,
+  TaskPriority,
+  TaskResponse,
+  WorkflowStateResponse,
+} from 'app/modules/taskdule/api/generated';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
+import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
+import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
+import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 import {
   TaskFormComponent,
   TaskFormConfig,
@@ -22,11 +32,28 @@ import { TaskListComponent } from 'app/modules/taskdule/pages/task-list/task-lis
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 describe('TaskListComponent', () => {
+  const DEBOUNCE_MS = 200;
   const NEW_TASK = 'modules.taskdule.pages.task-list.new-task';
 
   const project: ProjectResponse = { id: 'project-id' as UUID, name: 'Website', code: 'WEB' };
   const banner = taskWith('banner-id', 'WEB-1', 'Cookie banner');
   const footer = taskWith('footer-id', 'WEB-2', 'Footer links');
+
+  const states: WorkflowStateResponse[] = [
+    {
+      id: 'todo-id' as UUID,
+      name: 'To Do',
+      initialState: true,
+      finalState: false,
+      taskCount: 2,
+    },
+  ];
+  const loginCriteria: TaskCriteria = { ...NO_TASK_CRITERIA, text: 'login' };
+  const footerCriteria: TaskCriteria = { ...NO_TASK_CRITERIA, text: 'footer' };
+
+  function listOf(tasks: TaskResponse[], total = 2): TaskListResponse {
+    return { total, tasks };
+  }
 
   function taskWith(id: string, key: string, name: string): TaskResponse {
     return {
@@ -39,7 +66,9 @@ describe('TaskListComponent', () => {
   }
 
   let fixture: ComponentFixture<TaskListComponent>;
-  let taskService: { getTasks: Mock<(projectId: UUID) => Observable<TaskResponse[]>> };
+  let taskService: {
+    getTasks: Mock<(projectId: UUID, criteria: TaskCriteria) => Observable<TaskListResponse>>;
+  };
   let granted: string[];
   let dialogService: {
     open: Mock<
@@ -53,7 +82,9 @@ describe('TaskListComponent', () => {
   let messages: ToastMessageOptions[];
 
   beforeEach(() => {
-    taskService = { getTasks: vi.fn().mockReturnValue(of([banner, footer])) };
+    taskService = {
+      getTasks: vi.fn().mockReturnValue(of(listOf([banner, footer]))),
+    };
     granted = Object.values(TaskdulePermissions);
     dialogService = {
       open: vi.fn(() => {
@@ -75,6 +106,10 @@ describe('TaskListComponent', () => {
         MessageService,
         { provide: ActivatedRoute, useValue: { snapshot: { data: { project } } } },
         { provide: TaskService, useValue: taskService },
+        {
+          provide: WorkflowService,
+          useValue: { getWorkflow: () => of({ states, transitions: [] }) },
+        },
         {
           provide: AccountService,
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
@@ -100,6 +135,16 @@ describe('TaskListComponent', () => {
     return fixture.debugElement.query(By.directive(Table))?.componentInstance.value;
   }
 
+  function filters(): TaskFiltersComponent | undefined {
+    return fixture.debugElement.query(By.directive(TaskFiltersComponent))?.componentInstance;
+  }
+
+  function filterBy(criteria: TaskCriteria) {
+    filters()!.criteria.set(criteria);
+    vi.advanceTimersByTime(DEBOUNCE_MS);
+    fixture.detectChanges();
+  }
+
   function button(label: string): Button | undefined {
     return fixture.debugElement
       .queryAll(By.directive(Button))
@@ -111,8 +156,9 @@ describe('TaskListComponent', () => {
     it('should load and show the tasks of the project', async () => {
       await setUp();
 
-      expect(taskService.getTasks).toHaveBeenCalledWith(project.id);
+      expect(taskService.getTasks).toHaveBeenCalledWith(project.id, NO_TASK_CRITERIA);
       expect(shownTasks()).toEqual([banner, footer]);
+      expect(filters()!.states()).toEqual(states);
     });
 
     it('should stop loading when the tasks cannot be loaded', async () => {
@@ -125,6 +171,93 @@ describe('TaskListComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.debugElement.query(By.directive(Skeleton))).toBeNull();
+      expect(shownTasks()).toBeUndefined();
+    });
+  });
+
+  describe('filters', () => {
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      await createComponent();
+      fixture.detectChanges();
+    });
+
+    it('should load the tasks that match the criteria', () => {
+      taskService.getTasks.mockReturnValue(of(listOf([banner])));
+
+      filterBy(loginCriteria);
+
+      expect(taskService.getTasks).toHaveBeenLastCalledWith(project.id, loginCriteria);
+      expect(shownTasks()).toEqual([banner]);
+    });
+
+    it('should load the tasks once when the criteria change quickly', () => {
+      taskService.getTasks.mockClear();
+
+      filters()!.criteria.set(loginCriteria);
+      filterBy(footerCriteria);
+
+      expect(taskService.getTasks).toHaveBeenCalledExactlyOnceWith(project.id, footerCriteria);
+    });
+
+    it('should ignore the response of the previous criteria when it arrives late', () => {
+      const loginTasks = new Subject<TaskListResponse>();
+      taskService.getTasks
+        .mockReturnValueOnce(loginTasks)
+        .mockReturnValueOnce(of(listOf([footer])));
+
+      filterBy(loginCriteria);
+      filterBy(footerCriteria);
+      loginTasks.next(listOf([banner]));
+      loginTasks.complete();
+      fixture.detectChanges();
+
+      expect(shownTasks()).toEqual([footer]);
+    });
+
+    it('should keep the filters working after a failed load', () => {
+      taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
+      filterBy(loginCriteria);
+      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
+
+      taskService.getTasks.mockReturnValue(of(listOf([footer])));
+      filterBy(footerCriteria);
+
+      expect(shownTasks()).toEqual([footer]);
+    });
+
+    it('should clear the filters from the empty state when no task matches', () => {
+      taskService.getTasks.mockReturnValue(of(listOf([])));
+      filterBy(loginCriteria);
+      taskService.getTasks.mockReturnValue(of(listOf([banner, footer])));
+
+      fixture.debugElement
+        .query(By.directive(EmptyStateComponent))
+        .componentInstance.clearFilters.emit();
+      vi.advanceTimersByTime(DEBOUNCE_MS);
+      fixture.detectChanges();
+
+      expect(taskService.getTasks).toHaveBeenLastCalledWith(project.id, NO_TASK_CRITERIA);
+      expect(shownTasks()).toEqual([banner, footer]);
+    });
+
+    it('should keep the filters when a task is created', () => {
+      filterBy(loginCriteria);
+      button(NEW_TASK)!.onClick.emit(new MouseEvent('click'));
+
+      formDialogClose.next(banner);
+
+      expect(taskService.getTasks).toHaveBeenLastCalledWith(project.id, loginCriteria);
+    });
+  });
+
+  describe('empty project', () => {
+    it('should not show the filters when the project has no tasks', async () => {
+      taskService.getTasks.mockReturnValue(of(listOf([], 0)));
+
+      await setUp();
+
+      expect(filters()).toBeUndefined();
       expect(shownTasks()).toBeUndefined();
     });
   });
@@ -151,7 +284,7 @@ describe('TaskListComponent', () => {
       await setUp();
       button(NEW_TASK)!.onClick.emit(new MouseEvent('click'));
       const created = taskWith('newsletter-id', 'WEB-3', 'Newsletter');
-      taskService.getTasks.mockReturnValue(of([banner, footer, created]));
+      taskService.getTasks.mockReturnValue(of(listOf([banner, footer, created], 3)));
 
       formDialogClose.next(created);
       await fixture.whenStable();

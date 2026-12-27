@@ -7,9 +7,11 @@ import { UUID } from 'app/core/api/models/uuid';
 import {
   provideApi,
   TaskCreateRequest,
+  TaskListResponse,
   TaskPriority,
   TaskResponse,
 } from 'app/modules/taskdule/api/generated';
+import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 
 describe('TaskService', () => {
@@ -23,6 +25,12 @@ describe('TaskService', () => {
     name: 'Login page',
     priority: TaskPriority.High,
     state: { id: 'todo-id' as UUID, name: 'To do' },
+  };
+  const response: TaskListResponse = { total: 12, tasks: [task] };
+  const criteria: TaskCriteria = {
+    stateIds: ['todo-id' as UUID, 'done-id' as UUID],
+    priorities: [TaskPriority.High, TaskPriority.Low],
+    text: 'login',
   };
 
   let service: TaskService;
@@ -41,13 +49,27 @@ describe('TaskService', () => {
   });
 
   it('should get the tasks of the project', async () => {
-    const result = firstValueFrom(service.getTasks(projectId));
+    const result = firstValueFrom(service.getTasks(projectId, NO_TASK_CRITERIA));
 
-    const call = httpTesting.expectOne(tasksUrl);
+    const call = httpTesting.expectOne((r) => r.url === tasksUrl);
     expect(call.request.method).toBe('GET');
-    call.flush([task]);
+    expect(call.request.params.has('state')).toBe(false);
+    expect(call.request.params.has('priority')).toBe(false);
+    call.flush(response);
 
-    expect(await result).toEqual([task]);
+    expect(await result).toEqual(response);
+  });
+
+  it('should send the criteria as query params when getting the tasks', async () => {
+    const result = firstValueFrom(service.getTasks(projectId, criteria));
+
+    const call = httpTesting.expectOne((r) => r.url === tasksUrl);
+    expect(call.request.params.toString()).toBe(
+      'state=todo-id&state=done-id&priority=HIGH&priority=LOW&text=login',
+    );
+    call.flush(response);
+
+    await result;
   });
 
   it('should create a task in the project', async () => {

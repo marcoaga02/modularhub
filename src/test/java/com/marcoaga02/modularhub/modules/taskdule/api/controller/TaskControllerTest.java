@@ -4,6 +4,8 @@ import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateResponseDTO;
@@ -55,25 +57,54 @@ class TaskControllerTest extends BaseControllerTest {
 
         @Test
         void getProjectTasks_shouldReturnTheTasksOfTheProject() throws Exception {
-            when(taskService.getTasks(PROJECT_ID)).thenReturn(List.of(task()));
+            when(taskService.getTasks(PROJECT_ID, new TaskCriteriaDTO()))
+                    .thenReturn(new TaskListResponseDTO().total(12L).addTasksItem(task()));
 
             performWithPermissions(get(TASKS, PROJECT_ID), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].id").value(TASK_ID))
-                    .andExpect(jsonPath("$[0].key").value("ALPHA-1"))
-                    .andExpect(jsonPath("$[0].name").value("Login page"))
-                    .andExpect(jsonPath("$[0].priority").value("MEDIUM"))
-                    .andExpect(jsonPath("$[0].state.id").value(STATE_ID))
-                    .andExpect(jsonPath("$[0].state.name").value("To Do"));
+                    .andExpect(jsonPath("$.tasks.length()").value(1))
+                    .andExpect(jsonPath("$.total").value(12))
+                    .andExpect(jsonPath("$.tasks[0].id").value(TASK_ID))
+                    .andExpect(jsonPath("$.tasks[0].key").value("ALPHA-1"))
+                    .andExpect(jsonPath("$.tasks[0].name").value("Login page"))
+                    .andExpect(jsonPath("$.tasks[0].priority").value("MEDIUM"))
+                    .andExpect(jsonPath("$.tasks[0].state.id").value(STATE_ID))
+                    .andExpect(jsonPath("$.tasks[0].state.name").value("To Do"));
 
-            verify(taskService).getTasks(PROJECT_ID);
+            verify(taskService).getTasks(PROJECT_ID, new TaskCriteriaDTO());
+        }
+
+        @Test
+        void getProjectTasks_shouldPassTheFiltersToTheService() throws Exception {
+            TaskCriteriaDTO criteria = new TaskCriteriaDTO(List.of(STATE_ID, "other-state-id"),
+                    List.of(TaskPriorityDTO.HIGH, TaskPriorityDTO.LOW), "login");
+            when(taskService.getTasks(PROJECT_ID, criteria)).thenReturn(new TaskListResponseDTO().total(12L).addTasksItem(task()));
+
+            performWithPermissions(get(TASKS, PROJECT_ID)
+                            .queryParam("state", STATE_ID, "other-state-id")
+                            .queryParam("priority", "HIGH", "LOW")
+                            .queryParam("text", "login"),
+                    TaskdulePermissions.PROJECT_READ)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.tasks[0].id").value(TASK_ID));
+
+            verify(taskService).getTasks(PROJECT_ID, criteria);
+        }
+
+        @Test
+        void getProjectTasks_shouldReturnBadRequest_whenAPriorityIsUnknown() throws Exception {
+            performWithPermissions(get(TASKS, PROJECT_ID).queryParam("priority", "URGENT"),
+                    TaskdulePermissions.PROJECT_READ)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_REQUEST));
+
+            verifyNoInteractions(taskService);
         }
 
         @Test
         void getProjectTasks_shouldReturnNotFound_whenTheProjectDoesNotExist() throws Exception {
-            when(taskService.getTasks(PROJECT_ID)).thenThrow(new ProjectNotFoundException(PROJECT_ID));
+            when(taskService.getTasks(PROJECT_ID, new TaskCriteriaDTO())).thenThrow(new ProjectNotFoundException(PROJECT_ID));
 
             performWithPermissions(get(TASKS, PROJECT_ID), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNotFound())

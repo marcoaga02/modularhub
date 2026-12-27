@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 
@@ -99,6 +101,22 @@ class TaskRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class FindAll {
+
+        @Test
+        void findAll_shouldLoadTheProjectAndTheStateOfTheTasks() {
+            taskRepository.save(task(done, 1, "001000"));
+            flushAndClear();
+
+            List<Task> tasks = taskRepository.findAll(Specification.unrestricted(), Sort.by("rank"));
+            entityManager.clear();
+
+            assertThat(tasks).extracting(task -> task.getProject().getCode(), task -> task.getState().getName())
+                    .containsExactly(tuple("ALPHA", "Done"));
+        }
+    }
+
+    @Nested
     class ExistsByState {
 
         @Test
@@ -115,6 +133,18 @@ class TaskRepositoryTest extends BaseRepositoryTest {
             flushAndClear();
 
             assertThat(taskRepository.existsByState(todo)).isFalse();
+        }
+    }
+
+    @Nested
+    class CountByProject {
+
+        @Test
+        void countByProject_shouldCountOnlyTheTasksOfTheProject() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(done, 2, "002000"), task(beta, 1, "001000")));
+            flushAndClear();
+
+            assertThat(taskRepository.countByProject(alpha)).isEqualTo(2);
         }
     }
 
