@@ -152,8 +152,27 @@ class TaskApiIT extends BaseApiIT {
 
             mockMvc.perform(get(TASKS, alpha.getUuid()).with(jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_READ)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].key", contains("ALPHA-2", "ALPHA-4", "ALPHA-3", "ALPHA-1")))
-                    .andExpect(jsonPath("$[*].state.name", contains("Backlog", "To Do", "To Do", "To Do")));
+                    .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2", "ALPHA-4", "ALPHA-3", "ALPHA-1")))
+                    .andExpect(jsonPath("$.tasks[*].state.name", contains("Backlog", "To Do", "To Do", "To Do")));
+        }
+
+        @Test
+        void getProjectTasks_shouldReturnTheTasksThatMatchAllTheFiltersOrderedByRank() throws Exception {
+            Task last = task(todo, 1, "Login page", TaskPriority.HIGH);
+            last.setRank("009000");
+            taskRepository.saveAll(List.of(last,
+                    task(backlog, 2, "Login API", TaskPriority.LOW),
+                    task(backlog, 3, "Login form", TaskPriority.MEDIUM),
+                    task(backlog, 4, "Footer", TaskPriority.HIGH)));
+
+            mockMvc.perform(get(TASKS, alpha.getUuid())
+                            .queryParam("state", todo.getUuid(), backlog.getUuid())
+                            .queryParam("priority", "HIGH", "LOW")
+                            .queryParam("text", "login")
+                            .with(jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_READ)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.total").value(4))
+                    .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2", "ALPHA-1")));
         }
 
         @Test

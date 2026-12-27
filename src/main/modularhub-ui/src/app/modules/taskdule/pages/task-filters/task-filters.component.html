@@ -1,0 +1,94 @@
+<p-iconfield class="w-full sm:w-80">
+  <p-inputicon class="pi pi-search" />
+  <input
+    pInputText
+    class="w-full"
+    [ngModel]="criteria().text"
+    (ngModelChange)="onChange({ text: $event })"
+    [placeholder]="'modules.taskdule.pages.task-filters.search' | translate"
+    [attr.aria-label]="'modules.taskdule.pages.task-filters.search' | translate"
+  />
+</p-iconfield>
+<p-button
+  icon="pi pi-filter"
+  badgeSeverity="primary"
+  [outlined]="true"
+  [class.bg-primary-subtle]="selectedCount()"
+  class="rounded-md"
+  [severity]="selectedCount() ? 'primary' : 'secondary'"
+  [badge]="selectedCount() ? selectedCount().toString() : undefined"
+  [label]="'modules.taskdule.pages.task-filters.filters' | translate"
+  (onClick)="panel.toggle($event)"
+/>
+<p-popover #panel>
+  <div class="flex flex-wrap gap-8">
+    <section class="flex min-w-44 flex-1 flex-col gap-3">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-xs font-semibold text-muted uppercase">
+          {{ 'model.task.priority' | translate }}
+        </h2>
+        @if (criteria().priorities.length) {
+          <button
+            type="button"
+            class="cursor-pointer text-xs font-medium text-primary"
+            (click)="onChange({ priorities: [] })"
+          >
+            {{ 'modules.taskdule.pages.task-filters.clear' | translate }}
+          </button>
+        }
+      </div>
+      @for (priority of priorities; track priority) {
+        <div class="flex items-center gap-2.5">
+          <p-checkbox
+            [inputId]="'priority-' + priority"
+            [value]="priority"
+            [ngModel]="criteria().priorities"
+            (ngModelChange)="onChange({ priorities: $event })"
+          />
+          <label class="min-w-0 flex-1 cursor-pointer" [for]="'priority-' + priority">
+            <app-task-priority [priority]="priority" />
+          </label>
+        </div>
+      }
+    </section>
+    <section class="flex min-w-44 flex-1 flex-col gap-3">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-xs font-semibold text-muted uppercase">
+          {{ 'model.task.state' | translate }}
+        </h2>
+        @if (criteria().stateIds.length) {
+          <button
+            type="button"
+            class="cursor-pointer text-xs font-medium text-primary"
+            (click)="onChange({ stateIds: [] })"
+          >
+            {{ 'modules.taskdule.pages.task-filters.clear' | translate }}
+          </button>
+        }
+      </div>
+      @for (state of states(); track state.id) {
+        <div class="flex items-center gap-2.5">
+          <p-checkbox
+            [inputId]="'state-' + state.id"
+            [value]="state.id"
+            [ngModel]="criteria().stateIds"
+            (ngModelChange)="onChange({ stateIds: $event })"
+          />
+          <label class="min-w-0 flex-1 cursor-pointer" [for]="'state-' + state.id">
+            {{ state.name }}
+          </label>
+        </div>
+      }
+    </section>
+  </div>
+  <div class="mt-4 flex items-center justify-between border-t pt-3">
+    <button type="button" class="cursor-pointer text-sm text-primary" (click)="onClearAllClick()">
+      {{ 'modules.taskdule.pages.task-filters.clear-all' | translate }}
+    </button>
+    <p-button
+      size="small"
+      [label]="'modules.taskdule.pages.task-filters.done' | translate"
+      (onClick)="panel.hide()"
+    />
+  </div>
+</p-popover>

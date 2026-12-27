@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
@@ -7,13 +8,20 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { retry } from 'rxjs';
+import { catchError, debounceTime, EMPTY, merge, retry, Subject, switchMap } from 'rxjs';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { ProjectResponse, TaskResponse } from 'app/modules/taskdule/api/generated';
+import {
+  ProjectResponse,
+  TaskResponse,
+  WorkflowStateResponse,
+} from 'app/modules/taskdule/api/generated';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
+import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
+import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
+import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 import {
   TaskFormComponent,
   TaskFormConfig,
@@ -22,6 +30,7 @@ import { TaskPriorityComponent } from 'app/modules/taskdule/pages/task-priority/
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 const SKELETON_ROWS = 8;
+const FILTER_DEBOUNCE_MS = 200;
 
 @Component({
   selector: 'app-task-list',
@@ -32,6 +41,7 @@ const SKELETON_ROWS = 8;
     TableModule,
     Tag,
     EmptyStateComponent,
+    TaskFiltersComponent,
     TaskPriorityComponent,
   ],
   templateUrl: './task-list.component.html',
@@ -42,25 +52,45 @@ export class TaskListComponent {
   private readonly translateService = inject(TranslateService);
   private readonly messageService = inject(MessageService);
   private readonly taskService = inject(TaskService);
+  private readonly workflowService = inject(WorkflowService);
   private readonly accountService = inject(AccountService);
 
   private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
   protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
+  protected readonly noCriteria = NO_TASK_CRITERIA;
 
   protected readonly loading = signal(true);
   protected readonly tasks = signal<TaskResponse[]>([]);
+  protected readonly total = signal<number | undefined>(undefined);
+  protected readonly states = signal<WorkflowStateResponse[]>([]);
+  protected readonly criteria = signal(NO_TASK_CRITERIA);
+  private readonly filterSubject = new Subject<void>();
+  private readonly reloadSubject = new Subject<void>();
 
-  protected readonly isEmpty = computed(() => !this.loading() && !this.tasks().length);
-  protected readonly showSkeleton = computed(() => this.loading() && !this.tasks().length);
-  protected readonly countKey = computed(
-    () => `modules.taskdule.pages.task-list.count.${this.tasks().length === 1 ? 'one' : 'other'}`,
-  );
+  protected readonly showSkeleton = computed(() => this.loading() && this.total() === undefined);
+  protected readonly isProjectEmpty = computed(() => !this.showSkeleton() && !this.total());
+  protected readonly countKey = computed(() => {
+    const count = this.tasks().length < (this.total() ?? 0) ? 'filtered-count' : 'count';
+    return `modules.taskdule.pages.task-list.${count}.${this.total() === 1 ? 'one' : 'other'}`;
+  });
   protected readonly canCreate = computed(() =>
     this.accountService.hasPermission(TaskdulePermissions.TASK_CREATE),
   );
 
   constructor() {
-    this.loadTasks();
+    merge(this.filterSubject.pipe(debounceTime(FILTER_DEBOUNCE_MS)), this.reloadSubject)
+      .pipe(
+        switchMap(() => this.loadTasks()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ tasks, total }) => {
+        this.tasks.set(tasks);
+        this.total.set(total);
+        this.loading.set(false);
+      });
+
+    this.reloadSubject.next();
+    this.loadStates();
   }
 
   protected onAddClick() {
@@ -78,23 +108,32 @@ export class TaskListComponent {
               'modules.taskdule.pages.task-list.creation-message',
             ),
           });
-          this.loadTasks();
+          this.reloadSubject.next();
         }
       });
+  }
+
+  protected onCriteriaChange(criteria: TaskCriteria) {
+    this.criteria.set(criteria);
+    this.filterSubject.next();
+  }
+
+  private loadStates() {
+    this.workflowService
+      .getWorkflow(this.project.id)
+      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .subscribe(({ states }) => this.states.set(states));
   }
 
   private loadTasks() {
     this.loading.set(true);
 
-    this.taskService
-      .getTasks(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (tasks) => {
-          this.tasks.set(tasks);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+    return this.taskService.getTasks(this.project.id, this.criteria()).pipe(
+      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
+      catchError(() => {
+        this.loading.set(false);
+        return EMPTY;
+      }),
+    );
   }
 }

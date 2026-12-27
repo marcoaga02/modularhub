@@ -21,4 +21,11 @@ public final class TaskFixtures {
         task.setRank(rank);
         return task;
     }
+
+    public static Task task(WorkflowState state, int number, String name, TaskPriority priority) {
+        Task task = task(state, number, "%06d".formatted(number));
+        task.setName(name);
+        task.setPriority(priority);
+        return task;
+    }
 }

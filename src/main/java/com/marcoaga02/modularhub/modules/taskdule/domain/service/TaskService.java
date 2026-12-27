@@ -1,6 +1,8 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.service;
 
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
@@ -9,7 +11,9 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.specification.TaskSpecification;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskConstants;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,11 +43,17 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponseDTO> getTasks(String projectUuid) {
+    public TaskListResponseDTO getTasks(String projectUuid, TaskCriteriaDTO criteria) {
         Project project = projectRepository.findByUuidAndDeletedOnIsNull(projectUuid)
                 .orElseThrow(() -> new ProjectNotFoundException(projectUuid));
 
-        return taskRepository.findByProjectOrderByRank(project).stream().map(taskMapper::toDto).toList();
+        List<TaskResponseDTO> tasks = taskRepository
+                .findAll(TaskSpecification.byCriteria(project, criteria), Sort.by("rank"))
+                .stream()
+                .map(taskMapper::toDto)
+                .toList();
+
+        return new TaskListResponseDTO().total(taskRepository.countByProject(project)).tasks(tasks);
     }
 
     @Transactional

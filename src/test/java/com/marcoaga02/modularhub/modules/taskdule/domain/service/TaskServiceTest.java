@@ -1,6 +1,8 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.service;
 
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
@@ -16,9 +18,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -40,6 +46,7 @@ class TaskServiceTest {
 
     private static final String PROJECT_UUID = "project-uuid";
     private static final TaskResponseDTO RESPONSE = new TaskResponseDTO();
+    private static final Sort BY_RANK = Sort.by("rank");
 
     @Mock
     private TaskRepository taskRepository;
@@ -71,24 +78,28 @@ class TaskServiceTest {
     class GetTasks {
 
         @Test
-        void getTasks_shouldReturnAllTheTasksOfTheProjectOrderedByRank() {
+        void getTasks_shouldReturnTheTasksFoundOrderedByRankAndTheTotalOfTheProject() {
             Task first = task(todo, 2, "001000");
             Task second = task(todo, 1, "002000");
             TaskResponseDTO secondResponse = new TaskResponseDTO();
             when(projectRepository.findByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.of(project));
-            when(taskRepository.findByProjectOrderByRank(project)).thenReturn(List.of(first, second));
+            when(taskRepository.findAll(ArgumentMatchers.<Specification<Task>>any(), eq(BY_RANK))).thenReturn(List.of(first, second));
+            when(taskRepository.countByProject(project)).thenReturn(12L);
             when(taskMapper.toDto(first)).thenReturn(RESPONSE);
             when(taskMapper.toDto(second)).thenReturn(secondResponse);
 
-            assertThat(taskService.getTasks(PROJECT_UUID)).containsExactly(RESPONSE, secondResponse);
-            verify(taskRepository).findByProjectOrderByRank(project);
+            assertThat(taskService.getTasks(PROJECT_UUID, new TaskCriteriaDTO()))
+                    .extracting(TaskListResponseDTO::getTotal, TaskListResponseDTO::getTasks)
+                    .containsExactly(12L, List.of(RESPONSE, secondResponse));
+            verify(taskRepository).countByProject(project);
+            verify(taskRepository).findAll(ArgumentMatchers.<Specification<Task>>any(), eq(BY_RANK));
         }
 
         @Test
         void getTasks_shouldThrowProjectNotFoundException_whenTheProjectDoesNotExist() {
             when(projectRepository.findByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> taskService.getTasks(PROJECT_UUID))
+            assertThatThrownBy(() -> taskService.getTasks(PROJECT_UUID, new TaskCriteriaDTO()))
                     .isInstanceOfSatisfying(ProjectNotFoundException.class, ex -> assertThat(ex.getErrorCode())
                             .isEqualTo(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
             verifyNoInteractions(taskRepository, taskMapper);

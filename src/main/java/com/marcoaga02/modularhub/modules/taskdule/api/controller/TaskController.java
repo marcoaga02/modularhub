@@ -1,6 +1,9 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.openapi.TaskApi;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.TaskService;
@@ -22,8 +25,9 @@ public class TaskController implements TaskApi {
 
     @Override
     @PreAuthorize("@taskPermissions.canReadTasks()")
-    public ResponseEntity<List<TaskResponseDTO>> getProjectTasks(String uuid) {
-        return ResponseEntity.ok(taskService.getTasks(uuid));
+    public ResponseEntity<TaskListResponseDTO> getProjectTasks(String uuid, List<String> state,
+                                                               List<TaskPriorityDTO> priority, String text) {
+        return ResponseEntity.ok(taskService.getTasks(uuid, new TaskCriteriaDTO(state, priority, text)));
     }
 
     @Override

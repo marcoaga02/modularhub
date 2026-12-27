@@ -351,6 +351,13 @@
             "title": "Transitions"
           }
         },
+        "task-filters": {
+          "clear": "Clear",
+          "clear-all": "Clear all",
+          "done": "Done",
+          "filters": "Filters",
+          "search": "Search by name or key"
+        },
         "task-form": {
           "create": "Create",
           "errors": {
@@ -367,8 +374,16 @@
           "creation-message": "Task created successfully",
           "empty": {
             "create": "Create the first task of this project.",
+            "filtered": {
+              "message": "No task matches the search or the filters.",
+              "title": "No tasks found"
+            },
             "read-only": "This project has no tasks yet.",
             "title": "No tasks yet"
+          },
+          "filtered-count": {
+            "one": "{{count}} of {{total}} task",
+            "other": "{{count}} of {{total}} tasks"
           },
           "loading": "Loading tasks…",
           "new-task": "New task",
