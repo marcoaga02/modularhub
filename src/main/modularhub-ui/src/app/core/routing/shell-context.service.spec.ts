@@ -15,7 +15,7 @@ describe('ShellContextService', () => {
     labelKey: 'settings',
     icon: 'pi pi-cog',
     path: 'settings',
-    permission: 'PROJECT_UPDATE',
+    permission: 'PROJECT_CREATE',
   };
   const context: ShellContext = {
     navItems: [tasks, settings],

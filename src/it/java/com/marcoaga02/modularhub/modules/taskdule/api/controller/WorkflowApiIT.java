@@ -1,7 +1,6 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseApiIT;
-import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.config.PermissionAuthoritiesConverter;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.User;
@@ -110,26 +109,6 @@ class WorkflowApiIT extends BaseApiIT {
 
     @Nested
     class Security {
-
-        @Test
-        void getWorkflow_shouldReturnOk_whenUserHasOnlyTheProjectReadPermission() throws Exception {
-            mockMvc.perform(get(WORKFLOW, alpha.getUuid()).with(jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_READ)))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
-        void createWorkflowState_shouldReturnForbiddenAndKeepTheWorkflow_whenUserHasOnlyTheProjectReadPermission()
-                throws Exception {
-            mockMvc.perform(post(STATES, alpha.getUuid())
-                            .with(jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_READ))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(stateRequest("Review", false, false))))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
-
-            assertThat(storedStates()).extracting(WorkflowState::getName)
-                    .containsExactly("To Do", "In Progress", "Done");
-        }
 
         @Test
         void createWorkflowState_shouldReturnCreated_whenPermissionComesFromTheTaskduleSystemRole() throws Exception {
@@ -378,7 +357,7 @@ class WorkflowApiIT extends BaseApiIT {
     }
 
     private RequestPostProcessor asManager() {
-        return jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
+        return jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_MANAGE_ALL);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {

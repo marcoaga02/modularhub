@@ -59,11 +59,8 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
-                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE,
-                TaskdulePermissions.TASK_CREATE
+                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getAllProjects_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             when(projectService.getAllProjects(any(), any())).thenReturn(Page.empty());
@@ -97,11 +94,8 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
-                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE,
-                TaskdulePermissions.TASK_CREATE
+                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getProjectByUuid_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             performWithPermissions(request(), permission).andExpect(status().isOk());
@@ -140,9 +134,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         void createProject_shouldReturnForbidden_whenUserHasOnlyOtherTaskdulePermissions() throws Exception {
             assertForbidden(request(),
                     TaskdulePermissions.PROJECT_READ,
-                    TaskdulePermissions.PROJECT_UPDATE,
-                    TaskdulePermissions.PROJECT_DELETE,
-                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
+                    TaskdulePermissions.PROJECT_MANAGE_ALL);
 
             verifyNoInteractions(projectService);
         }
@@ -165,17 +157,13 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void updateProject_shouldReturnOk_whenUserHasUpdatePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.PROJECT_UPDATE).andExpect(status().isOk());
+        void updateProject_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
         }
 
         @Test
-        void updateProject_shouldReturnForbidden_whenUserHasOnlyOtherTaskdulePermissions() throws Exception {
-            assertForbidden(request(),
-                    TaskdulePermissions.PROJECT_READ,
-                    TaskdulePermissions.PROJECT_CREATE,
-                    TaskdulePermissions.PROJECT_DELETE,
-                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
+        void updateProject_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
 
             verifyNoInteractions(projectService);
         }
@@ -196,17 +184,13 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void deleteProjectByUuid_shouldReturnNoContent_whenUserHasDeletePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.PROJECT_DELETE).andExpect(status().isNoContent());
+        void deleteProjectByUuid_shouldReturnNoContent_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isNoContent());
         }
 
         @Test
-        void deleteProjectByUuid_shouldReturnForbidden_whenUserHasOnlyOtherTaskdulePermissions() throws Exception {
-            assertForbidden(request(),
-                    TaskdulePermissions.PROJECT_READ,
-                    TaskdulePermissions.PROJECT_CREATE,
-                    TaskdulePermissions.PROJECT_UPDATE,
-                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
+        void deleteProjectByUuid_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
 
             verifyNoInteractions(projectService);
         }

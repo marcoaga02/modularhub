@@ -14,6 +14,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDT
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
@@ -45,10 +46,13 @@ class ProjectApiIT extends BaseApiIT {
 
     private static final String PROJECTS = "/taskdule/projects";
     private static final String PROJECT = "/taskdule/projects/{uuid}";
-    private static final String MANAGER_IDENTITY_ID = "manager-identity-id";
+    private static final String MANAGER_IDENTITY_ID = "identity-project-manager";
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private ProjectMemberRepository projectMemberRepository;
 
     @Autowired
     private WorkflowStateRepository workflowStateRepository;
@@ -69,11 +73,13 @@ class ProjectApiIT extends BaseApiIT {
 
     @BeforeEach
     void setUp() {
+        userRepository.save(user("project-manager", Language.IT));
         alpha = projectRepository.save(project("ALPHA"));
     }
 
     @AfterEach
     void cleanUp() {
+        projectMemberRepository.deleteAll();
         workflowStateRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -321,10 +327,8 @@ class ProjectApiIT extends BaseApiIT {
 
     private RequestPostProcessor asManager() {
         return jwtOf(MANAGER_IDENTITY_ID,
-                TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE);
+                TaskdulePermissions.PROJECT_MANAGE_ALL);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {

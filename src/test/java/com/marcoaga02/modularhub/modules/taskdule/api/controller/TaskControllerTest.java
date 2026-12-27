@@ -12,7 +12,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.TaskService;
-import com.marcoaga02.modularhub.modules.taskdule.security.TaskPermissions;
+import com.marcoaga02.modularhub.modules.taskdule.security.ProjectPermissions;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TaskController.class)
-@Import(TaskPermissions.class)
+@Import(ProjectPermissions.class)
 class TaskControllerTest extends BaseControllerTest {
 
     private static final String PROJECT_ID = "project-id";
@@ -120,7 +120,7 @@ class TaskControllerTest extends BaseControllerTest {
             TaskCreateRequestDTO request = createRequest();
             when(taskService.createTask(PROJECT_ID, request)).thenReturn(task());
 
-            performWithPermissions(json(post(TASKS, PROJECT_ID), request), TaskdulePermissions.TASK_CREATE)
+            performWithPermissions(json(post(TASKS, PROJECT_ID), request), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isCreated())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.id").value(TASK_ID))
@@ -131,8 +131,7 @@ class TaskControllerTest extends BaseControllerTest {
 
         @Test
         void createTask_shouldReturnBadRequestWithInvalidFields_whenNameIsBlank() throws Exception {
-            performWithPermissions(json(post(TASKS, PROJECT_ID), createRequest().name(" ")),
-                    TaskdulePermissions.TASK_CREATE)
+            performWithPermissions(json(post(TASKS, PROJECT_ID), createRequest().name(" ")))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder("name")));
@@ -143,8 +142,7 @@ class TaskControllerTest extends BaseControllerTest {
         @Test
         void createTask_shouldReturnBadRequestWithInvalidFields_whenNameAndDescriptionAreTooLong() throws Exception {
             performWithPermissions(json(post(TASKS, PROJECT_ID),
-                            createRequest().name("N".repeat(256)).description("D".repeat(5001))),
-                    TaskdulePermissions.TASK_CREATE)
+                            createRequest().name("N".repeat(256)).description("D".repeat(5001))))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder("name", "description")));
 
@@ -156,7 +154,7 @@ class TaskControllerTest extends BaseControllerTest {
             TaskCreateRequestDTO request = createRequest().name("N".repeat(255)).description("D".repeat(5000));
             when(taskService.createTask(PROJECT_ID, request)).thenReturn(task());
 
-            performWithPermissions(json(post(TASKS, PROJECT_ID), request), TaskdulePermissions.TASK_CREATE)
+            performWithPermissions(json(post(TASKS, PROJECT_ID), request), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isCreated());
         }
 
@@ -166,8 +164,7 @@ class TaskControllerTest extends BaseControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"name": "Login page", "priority": "URGENT"}
-                                    """),
-                    TaskdulePermissions.TASK_CREATE)
+                                    """))
                     .andExpect(status().isBadRequest());
 
             verifyNoInteractions(taskService);
@@ -178,7 +175,7 @@ class TaskControllerTest extends BaseControllerTest {
             TaskCreateRequestDTO request = createRequest();
             when(taskService.createTask(PROJECT_ID, request)).thenThrow(new ProjectNotFoundException(PROJECT_ID));
 
-            performWithPermissions(json(post(TASKS, PROJECT_ID), request), TaskdulePermissions.TASK_CREATE)
+            performWithPermissions(json(post(TASKS, PROJECT_ID), request), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
         }

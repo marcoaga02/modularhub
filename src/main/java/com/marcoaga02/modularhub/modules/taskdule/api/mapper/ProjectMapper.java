@@ -4,6 +4,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDT
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -11,8 +12,8 @@ import org.mapstruct.MappingTarget;
 @Mapper(componentModel = "spring")
 public interface ProjectMapper {
 
-    @Mapping(source = "uuid", target = "id")
-    ProjectResponseDTO toDto(Project project);
+    @Mapping(source = "project.uuid", target = "id")
+    ProjectResponseDTO toDto(Project project, ProjectRole role);
 
     @Mapping(target = "createdOn", ignore = true)
     @Mapping(target = "updatedOn", ignore = true)

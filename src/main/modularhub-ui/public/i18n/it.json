@@ -116,11 +116,18 @@
         "self-deletion": "Impossibile eliminare l'utente corrente"
       },
       "project": {
+        "admin-required": "Solo un admin del progetto può eseguire questa operazione",
         "already-exists": {
           "code": "Il codice {{value}} è già stato usato da un progetto esistente o eliminato",
           "name": "Esiste già un progetto con nome {{value}}"
         },
         "not-found": "Progetto non trovato"
+      },
+      "project-member": {
+        "already-exists": "L'utente è già membro del progetto",
+        "last-admin": "Il progetto deve avere almeno un admin attivo",
+        "not-eligible": "L'utente non è attivo o non ha accesso a Taskdule",
+        "not-found": "Membro del progetto non trovato"
       },
       "role": {
         "already-exists": "Esiste già un ruolo con nome {{name}} ({{language}})",
@@ -319,7 +326,7 @@
             },
             "no-projects": {
               "create": "Crea il primo progetto per organizzare i task del team.",
-              "read-only": "I progetti compariranno qui quando verranno creati.",
+              "read-only": "I progetti compariranno qui quando ne diventerai membro.",
               "title": "Nessun progetto, per ora"
             }
           },
@@ -378,7 +385,6 @@
               "message": "Nessun task corrisponde alla ricerca o ai filtri.",
               "title": "Nessun task trovato"
             },
-            "read-only": "Questo progetto non ha ancora task.",
             "title": "Nessun task"
           },
           "filtered-count": {
@@ -554,11 +560,8 @@
     "ROLE_MANAGEMENT": "Gestione ruoli e permessi",
     "PROJECT_READ": "Consultazione progetti",
     "PROJECT_CREATE": "Creazione progetti",
-    "PROJECT_UPDATE": "Modifica progetti",
-    "PROJECT_DELETE": "Eliminazione progetti",
-    "PROJECT_WORKFLOW_MANAGE": "Gestione workflow dei progetti",
+    "PROJECT_MANAGE_ALL": "Gestione di tutti i progetti",
     "DEFAULT_WORKFLOW_MANAGE": "Gestione workflow di default",
-    "TASK_CREATE": "Creazione task",
     "USER_READ": "Consultazione utenti",
     "USER_CREATE": "Creazione utenti",
     "USER_UPDATE": "Modifica utenti",
@@ -572,13 +575,10 @@
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Crea ruoli e sceglie i loro permessi",
-      "PROJECT_READ": "Consulta l'elenco dei progetti",
-      "PROJECT_CREATE": "Crea nuovi progetti (include la consultazione)",
-      "PROJECT_UPDATE": "Modifica nome e descrizione dei progetti (include la consultazione)",
-      "PROJECT_DELETE": "Elimina i progetti (include la consultazione)",
-      "PROJECT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow dei progetti (include la consultazione)",
+      "PROJECT_READ": "Consulta i progetti di cui si è membri",
+      "PROJECT_CREATE": "Crea nuovi progetti, di cui si diventa admin (include la consultazione)",
+      "PROJECT_MANAGE_ALL": "Vede e gestisce tutti i progetti come admin, anche senza esserne membro (include la consultazione)",
       "DEFAULT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow di default, copiato nei nuovi progetti (include la consultazione)",
-      "TASK_CREATE": "Crea task nei progetti (include la consultazione)",
       "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
       "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
       "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",

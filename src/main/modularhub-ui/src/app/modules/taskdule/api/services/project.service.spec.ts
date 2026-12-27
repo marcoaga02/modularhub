@@ -8,6 +8,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import {
   ProjectCreateRequest,
   ProjectResponse,
+  ProjectRole,
   ProjectSortField,
   ProjectUpdateRequest,
   provideApi,
@@ -23,6 +24,7 @@ describe('ProjectService', () => {
     name: 'ModularHub',
     description: 'Modular platform',
     code: 'MH',
+    role: ProjectRole.Admin,
   };
 
   let service: ProjectService;

@@ -23,28 +23,26 @@ class ProjectPermissionsTest {
     }
 
     @Nested
-    class CanReadProjects {
+    class CanAccessProjects {
 
         @ParameterizedTest
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
+                TaskdulePermissions.PROJECT_MANAGE_ALL,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
-        void canReadProjects_shouldReturnTrue_whenAuthenticationHasAnyTaskdulePermission(String permission) {
+        void canAccessProjects_shouldReturnTrue_whenAuthenticationHasAnyTaskdulePermission(String permission) {
             authenticateWith(permission);
 
-            assertThat(projectPermissions.canReadProjects()).isTrue();
+            assertThat(projectPermissions.canAccessProjects()).isTrue();
         }
 
         @Test
-        void canReadProjects_shouldReturnFalse_whenAuthenticationHasNoTaskdulePermission() {
+        void canAccessProjects_shouldReturnFalse_whenAuthenticationHasNoTaskdulePermission() {
             authenticateWith(UserManagementPermissions.USER_READ);
 
-            assertThat(projectPermissions.canReadProjects()).isFalse();
+            assertThat(projectPermissions.canAccessProjects()).isFalse();
         }
     }
 
@@ -59,46 +57,28 @@ class ProjectPermissionsTest {
         }
 
         @Test
-        void canCreateProjects_shouldReturnFalse_whenAuthenticationHasOnlyUpdatePermission() {
-            authenticateWith(TaskdulePermissions.PROJECT_UPDATE);
+        void canCreateProjects_shouldReturnFalse_whenAuthenticationHasOnlyManageAllPermission() {
+            authenticateWith(TaskdulePermissions.PROJECT_MANAGE_ALL);
 
             assertThat(projectPermissions.canCreateProjects()).isFalse();
         }
     }
 
     @Nested
-    class CanUpdateProjects {
+    class CanManageAllProjects {
 
         @Test
-        void canUpdateProjects_shouldReturnTrue_whenAuthenticationHasUpdatePermission() {
-            authenticateWith(TaskdulePermissions.PROJECT_UPDATE);
+        void canManageAllProjects_shouldReturnTrue_whenAuthenticationHasManageAllPermission() {
+            authenticateWith(TaskdulePermissions.PROJECT_MANAGE_ALL);
 
-            assertThat(projectPermissions.canUpdateProjects()).isTrue();
+            assertThat(projectPermissions.canManageAllProjects()).isTrue();
         }
 
         @Test
-        void canUpdateProjects_shouldReturnFalse_whenAuthenticationHasOnlyCreatePermission() {
+        void canManageAllProjects_shouldReturnFalse_whenAuthenticationHasOnlyCreatePermission() {
             authenticateWith(TaskdulePermissions.PROJECT_CREATE);
 
-            assertThat(projectPermissions.canUpdateProjects()).isFalse();
-        }
-    }
-
-    @Nested
-    class CanDeleteProjects {
-
-        @Test
-        void canDeleteProjects_shouldReturnTrue_whenAuthenticationHasDeletePermission() {
-            authenticateWith(TaskdulePermissions.PROJECT_DELETE);
-
-            assertThat(projectPermissions.canDeleteProjects()).isTrue();
-        }
-
-        @Test
-        void canDeleteProjects_shouldReturnFalse_whenAuthenticationHasOnlyUpdatePermission() {
-            authenticateWith(TaskdulePermissions.PROJECT_UPDATE);
-
-            assertThat(projectPermissions.canDeleteProjects()).isFalse();
+            assertThat(projectPermissions.canManageAllProjects()).isFalse();
         }
     }
 

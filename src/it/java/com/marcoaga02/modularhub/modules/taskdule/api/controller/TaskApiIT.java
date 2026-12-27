@@ -1,7 +1,6 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseApiIT;
-import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
@@ -125,19 +124,6 @@ class TaskApiIT extends BaseApiIT {
 
             assertThat(taskRepository.count()).isZero();
         }
-
-        @Test
-        void createTask_shouldReturnForbiddenAndCreateNothing_whenUserHasOnlyTheProjectReadPermission()
-                throws Exception {
-            mockMvc.perform(post(TASKS, alpha.getUuid())
-                            .with(jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_READ))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(new TaskCreateRequestDTO().name("Login page"))))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Access.DENIED));
-
-            assertThat(taskRepository.count()).isZero();
-        }
     }
 
     @Nested
@@ -150,7 +136,7 @@ class TaskApiIT extends BaseApiIT {
             taskRepository.saveAll(List.of(task(todo, 1, "003000"), task(backlog, 2, "001000"),
                     task(betaTodo, 1, "000500"), task(todo, 3, "002000"), task(todo, 4, "001000i")));
 
-            mockMvc.perform(get(TASKS, alpha.getUuid()).with(jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_READ)))
+            mockMvc.perform(get(TASKS, alpha.getUuid()).with(asCreator()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2", "ALPHA-4", "ALPHA-3", "ALPHA-1")))
                     .andExpect(jsonPath("$.tasks[*].state.name", contains("Backlog", "To Do", "To Do", "To Do")));
@@ -169,7 +155,7 @@ class TaskApiIT extends BaseApiIT {
                             .queryParam("state", todo.getUuid(), backlog.getUuid())
                             .queryParam("priority", "HIGH", "LOW")
                             .queryParam("text", "login")
-                            .with(jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_READ)))
+                            .with(asCreator()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.total").value(4))
                     .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2", "ALPHA-1")));
@@ -177,14 +163,14 @@ class TaskApiIT extends BaseApiIT {
 
         @Test
         void getProjectTasks_shouldReturnNotFound_whenTheProjectDoesNotExist() throws Exception {
-            mockMvc.perform(get(TASKS, "unknown-uuid").with(jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_READ)))
+            mockMvc.perform(get(TASKS, "unknown-uuid").with(asCreator()))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
         }
     }
 
     private RequestPostProcessor asCreator() {
-        return jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.TASK_CREATE);
+        return jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_MANAGE_ALL);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {

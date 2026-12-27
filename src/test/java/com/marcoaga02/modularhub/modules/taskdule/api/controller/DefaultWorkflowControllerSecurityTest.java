@@ -50,9 +50,7 @@ class DefaultWorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
+                TaskdulePermissions.PROJECT_MANAGE_ALL,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getDefaultWorkflow_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
@@ -215,9 +213,7 @@ class DefaultWorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         assertForbidden(request,
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE);
+                TaskdulePermissions.PROJECT_MANAGE_ALL);
 
         verifyNoInteractions(defaultWorkflowService);
     }

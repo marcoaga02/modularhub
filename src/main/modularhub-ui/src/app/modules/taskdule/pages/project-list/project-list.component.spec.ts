@@ -18,7 +18,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { ProjectResponse } from 'app/modules/taskdule/api/generated';
+import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { ProjectCardComponent } from 'app/modules/taskdule/pages/project-card/project-card.component';
@@ -43,8 +43,13 @@ describe('ProjectListComponent', () => {
   const modularHub = projectWith('mh-id', 'ModularHub', 'MH');
   const homelab = projectWith('hl-id', 'Homelab', 'HL');
 
-  function projectWith(id: string, name: string, code: string): ProjectResponse {
-    return { id: id as UUID, name, code };
+  function projectWith(
+    id: string,
+    name: string,
+    code: string,
+    role: ProjectRole = ProjectRole.Admin,
+  ): ProjectResponse {
+    return { id: id as UUID, name, code, role };
   }
 
   function page(projects: ProjectResponse[] | null, total = projects?.length ?? 0) {
@@ -274,8 +279,7 @@ describe('ProjectListComponent', () => {
   });
 
   describe('tasks', () => {
-    it('should open the tasks of the project of the card, even with only the read permission', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ];
+    it('should open the tasks of the project of the card', async () => {
       await setUp();
 
       const link = fixture.debugElement
@@ -287,15 +291,21 @@ describe('ProjectListComponent', () => {
     });
   });
 
-  describe('edit', () => {
-    it('should not allow to edit without the update permission', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ];
+  describe('member', () => {
+    it('should not allow a member to edit or delete the project', async () => {
+      projectService.getProjects.mockReturnValue(
+        page([projectWith('web-id', 'Website', 'WEB', ProjectRole.Member)]),
+      );
 
       await setUp();
 
+      expect(shownProjects()).toHaveLength(1);
       expect(menuItem(EDIT)).toBeUndefined();
+      expect(menuItem(DELETE)).toBeUndefined();
     });
+  });
 
+  describe('edit', () => {
     it('should open the project form with the project of the card', async () => {
       await setUp();
 
@@ -325,14 +335,6 @@ describe('ProjectListComponent', () => {
   });
 
   describe('delete', () => {
-    it('should not allow to delete without the delete permission', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ, TaskdulePermissions.PROJECT_UPDATE];
-
-      await setUp();
-
-      expect(menuItem(DELETE)).toBeUndefined();
-    });
-
     it('should open the delete dialog with the project of the card', async () => {
       await setUp();
 

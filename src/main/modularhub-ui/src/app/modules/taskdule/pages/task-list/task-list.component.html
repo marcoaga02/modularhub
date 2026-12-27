@@ -11,32 +11,24 @@
       }
     </span>
   </div>
-  @if (canCreate()) {
-    <p-button
-      icon="pi pi-plus"
-      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-      (onClick)="onAddClick()"
-    />
-  }
+  <p-button
+    icon="pi pi-plus"
+    [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+    (onClick)="onAddClick()"
+  />
 </div>
 
 @if (isProjectEmpty()) {
   <app-empty-state
     icon="pi pi-file"
     heading="modules.taskdule.pages.task-list.empty.title"
-    [message]="
-      canCreate()
-        ? 'modules.taskdule.pages.task-list.empty.create'
-        : 'modules.taskdule.pages.task-list.empty.read-only'
-    "
+    message="modules.taskdule.pages.task-list.empty.create"
   >
-    @if (canCreate()) {
-      <p-button
-        icon="pi pi-plus"
-        [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-        (onClick)="onAddClick()"
-      />
-    }
+    <p-button
+      icon="pi pi-plus"
+      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+      (onClick)="onAddClick()"
+    />
   </app-empty-state>
 } @else {
   <app-task-filters

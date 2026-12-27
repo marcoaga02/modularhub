@@ -4,11 +4,9 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
-import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.specification.TaskSpecification;
@@ -28,24 +26,23 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
 
-    private final ProjectRepository projectRepository;
+    private final ProjectAccessService projectAccessService;
 
     private final WorkflowStateRepository workflowStateRepository;
 
     private final TaskMapper taskMapper;
 
-    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository,
+    public TaskService(TaskRepository taskRepository, ProjectAccessService projectAccessService,
                        WorkflowStateRepository workflowStateRepository, TaskMapper taskMapper) {
         this.taskRepository = taskRepository;
-        this.projectRepository = projectRepository;
+        this.projectAccessService = projectAccessService;
         this.workflowStateRepository = workflowStateRepository;
         this.taskMapper = taskMapper;
     }
 
     @Transactional(readOnly = true)
     public TaskListResponseDTO getTasks(String projectUuid, TaskCriteriaDTO criteria) {
-        Project project = projectRepository.findByUuidAndDeletedOnIsNull(projectUuid)
-                .orElseThrow(() -> new ProjectNotFoundException(projectUuid));
+        Project project = projectAccessService.getVisibleProject(projectUuid);
 
         List<TaskResponseDTO> tasks = taskRepository
                 .findAll(TaskSpecification.byCriteria(project, criteria), Sort.by("rank"))
@@ -58,8 +55,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponseDTO createTask(String projectUuid, TaskCreateRequestDTO dto) {
-        Project project = projectRepository.findWithLockByUuidAndDeletedOnIsNull(projectUuid)
-                .orElseThrow(() -> new ProjectNotFoundException(projectUuid));
+        Project project = projectAccessService.getVisibleProjectWithLock(projectUuid);
         dto.setName(dto.getName().strip());
 
         Task task = taskMapper.toEntity(dto);

@@ -7,6 +7,7 @@ import com.marcoaga02.modularhub.core.util.constant.PaginationHeaders;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAlreadyExistsException;
@@ -113,7 +114,8 @@ class ProjectControllerTest extends BaseControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(PROJECT_ID))
                     .andExpect(jsonPath("$.name").value("Alpha"))
-                    .andExpect(jsonPath("$.code").value("ALPHA"));
+                    .andExpect(jsonPath("$.code").value("ALPHA"))
+                    .andExpect(jsonPath("$.role").value("ADMIN"));
 
             verify(projectService).getProject(PROJECT_ID);
         }
@@ -218,7 +220,7 @@ class ProjectControllerTest extends BaseControllerTest {
             ProjectUpdateRequestDTO request = updateRequest();
             when(projectService.updateProject(PROJECT_ID, request)).thenReturn(project());
 
-            performWithPermissions(json(put(PROJECT, PROJECT_ID), request), TaskdulePermissions.PROJECT_UPDATE)
+            performWithPermissions(json(put(PROJECT, PROJECT_ID), request), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(PROJECT_ID));
 
@@ -228,7 +230,7 @@ class ProjectControllerTest extends BaseControllerTest {
         @Test
         void updateProject_shouldReturnBadRequestWithInvalidFields_whenNameIsBlank() throws Exception {
             performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest().name(" ")),
-                    TaskdulePermissions.PROJECT_UPDATE)
+                    TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
                     .andExpect(jsonPath(FIELDS).value("name"));
@@ -239,7 +241,7 @@ class ProjectControllerTest extends BaseControllerTest {
         @Test
         void updateProject_shouldReturnBadRequestWithInvalidFields_whenTextsAreTooLong() throws Exception {
             performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest().name("N".repeat(101)).description("D".repeat(501))),
-                    TaskdulePermissions.PROJECT_UPDATE)
+                    TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder("name", "description")));
 
@@ -251,7 +253,7 @@ class ProjectControllerTest extends BaseControllerTest {
             ProjectUpdateRequestDTO request = updateRequest().name("N".repeat(100)).description("D".repeat(500));
             when(projectService.updateProject(PROJECT_ID, request)).thenReturn(project());
 
-            performWithPermissions(json(put(PROJECT, PROJECT_ID), request), TaskdulePermissions.PROJECT_UPDATE)
+            performWithPermissions(json(put(PROJECT, PROJECT_ID), request), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isOk());
 
             verify(projectService).updateProject(PROJECT_ID, request);
@@ -261,7 +263,7 @@ class ProjectControllerTest extends BaseControllerTest {
         void updateProject_shouldReturnNotFound_whenProjectDoesNotExist() throws Exception {
             when(projectService.updateProject(eq(PROJECT_ID), any())).thenThrow(new ProjectNotFoundException(PROJECT_ID));
 
-            performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest()), TaskdulePermissions.PROJECT_UPDATE)
+            performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest()), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
         }
@@ -270,7 +272,7 @@ class ProjectControllerTest extends BaseControllerTest {
         void updateProject_shouldReturnConflictWithValue_whenNameIsTaken() throws Exception {
             when(projectService.updateProject(eq(PROJECT_ID), any())).thenThrow(ProjectAlreadyExistsException.name("Alpha"));
 
-            performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest()), TaskdulePermissions.PROJECT_UPDATE)
+            performWithPermissions(json(put(PROJECT, PROJECT_ID), updateRequest()), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.ALREADY_EXISTS_NAME))
                     .andExpect(jsonPath("$.params.value").value("Alpha"));
@@ -282,7 +284,7 @@ class ProjectControllerTest extends BaseControllerTest {
 
         @Test
         void deleteProjectByUuid_shouldReturnNoContent_whenProjectIsDeleted() throws Exception {
-            performWithPermissions(delete(PROJECT, PROJECT_ID), TaskdulePermissions.PROJECT_DELETE)
+            performWithPermissions(delete(PROJECT, PROJECT_ID), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNoContent());
 
             verify(projectService).deleteProject(PROJECT_ID);
@@ -292,7 +294,7 @@ class ProjectControllerTest extends BaseControllerTest {
         void deleteProjectByUuid_shouldReturnNotFound_whenProjectDoesNotExist() throws Exception {
             doThrow(new ProjectNotFoundException(PROJECT_ID)).when(projectService).deleteProject(PROJECT_ID);
 
-            performWithPermissions(delete(PROJECT, PROJECT_ID), TaskdulePermissions.PROJECT_DELETE)
+            performWithPermissions(delete(PROJECT, PROJECT_ID), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
         }
@@ -303,7 +305,7 @@ class ProjectControllerTest extends BaseControllerTest {
     }
 
     private static ProjectResponseDTO project() {
-        return new ProjectResponseDTO().id(PROJECT_ID).name("Alpha").code("ALPHA");
+        return new ProjectResponseDTO().id(PROJECT_ID).name("Alpha").code("ALPHA").role(ProjectRoleDTO.ADMIN);
     }
 
     private static ProjectCreateRequestDTO createRequest() {

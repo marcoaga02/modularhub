@@ -2,6 +2,9 @@ package com.marcoaga02.modularhub.modules.taskdule.domain.repository.specificati
 
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
@@ -22,6 +25,17 @@ public class ProjectSpecification {
         }
 
         return spec;
+    }
+
+    public static Specification<Project> hasMember(String identityId) {
+        return (root, query, cb) -> {
+            Subquery<Integer> memberships = query.subquery(Integer.class);
+            Root<ProjectMember> member = memberships.from(ProjectMember.class);
+
+            return cb.exists(memberships.select(cb.literal(1)).where(
+                    cb.equal(member.get("project"), root),
+                    cb.equal(member.get("user").get("identityId"), identityId)));
+        };
     }
 
     private static Specification<Project> notDeleted() {

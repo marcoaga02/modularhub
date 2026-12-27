@@ -8,13 +8,18 @@ import {
 } from '@angular/router';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectResponse } from 'app/modules/taskdule/api/generated';
+import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { projectResolver } from 'app/modules/taskdule/routing/project.resolver';
 
 describe('projectResolver', () => {
   const projectId = 'project-id' as UUID;
-  const project: ProjectResponse = { id: projectId, name: 'ModularHub', code: 'MH' };
+  const project: ProjectResponse = {
+    id: projectId,
+    name: 'ModularHub',
+    code: 'MH',
+    role: ProjectRole.Member,
+  };
 
   let projectService: { getProject: ReturnType<typeof vi.fn> };
 

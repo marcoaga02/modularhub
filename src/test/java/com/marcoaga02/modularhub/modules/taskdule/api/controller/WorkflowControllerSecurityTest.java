@@ -2,7 +2,7 @@ package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseControllerSecurityTest;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.WorkflowService;
-import com.marcoaga02.modularhub.modules.taskdule.security.WorkflowPermissions;
+import com.marcoaga02.modularhub.modules.taskdule.security.ProjectPermissions;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WorkflowController.class)
-@Import(WorkflowPermissions.class)
+@Import(ProjectPermissions.class)
 class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
 
     private static final String WORKFLOW_URL = "/taskdule/projects/project-uuid/workflow";
@@ -50,9 +50,7 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
+                TaskdulePermissions.PROJECT_MANAGE_ALL,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getWorkflow_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
@@ -82,14 +80,16 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void createWorkflowState_shouldReturnCreated_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+        void createWorkflowState_shouldReturnCreated_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isCreated());
         }
 
         @Test
-        void createWorkflowState_shouldReturnForbidden_whenUserHasOnlyProjectPermissions() throws Exception {
-            assertForbiddenWithProjectPermissions(request());
+        void createWorkflowState_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(workflowService);
         }
 
         @Test
@@ -108,13 +108,15 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void updateWorkflowState_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE).andExpect(status().isOk());
+        void updateWorkflowState_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
         }
 
         @Test
-        void updateWorkflowState_shouldReturnForbidden_whenUserHasOnlyProjectPermissions() throws Exception {
-            assertForbiddenWithProjectPermissions(request());
+        void updateWorkflowState_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(workflowService);
         }
 
         @Test
@@ -133,14 +135,16 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void deleteWorkflowState_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+        void deleteWorkflowState_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNoContent());
         }
 
         @Test
-        void deleteWorkflowState_shouldReturnForbidden_whenUserHasOnlyProjectPermissions() throws Exception {
-            assertForbiddenWithProjectPermissions(request());
+        void deleteWorkflowState_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(workflowService);
         }
 
         @Test
@@ -163,14 +167,16 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void reorderWorkflowStates_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+        void reorderWorkflowStates_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNoContent());
         }
 
         @Test
-        void reorderWorkflowStates_shouldReturnForbidden_whenUserHasOnlyProjectPermissions() throws Exception {
-            assertForbiddenWithProjectPermissions(request());
+        void reorderWorkflowStates_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(workflowService);
         }
 
         @Test
@@ -193,14 +199,16 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void updateWorkflowTransitions_shouldReturnOk_whenUserHasManagePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.PROJECT_WORKFLOW_MANAGE)
+        void updateWorkflowTransitions_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isNoContent());
         }
 
         @Test
-        void updateWorkflowTransitions_shouldReturnForbidden_whenUserHasOnlyProjectPermissions() throws Exception {
-            assertForbiddenWithProjectPermissions(request());
+        void updateWorkflowTransitions_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(workflowService);
         }
 
         @Test
@@ -209,15 +217,5 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
 
             verifyNoInteractions(workflowService);
         }
-    }
-
-    private void assertForbiddenWithProjectPermissions(MockHttpServletRequestBuilder request) throws Exception {
-        assertForbidden(request,
-                TaskdulePermissions.PROJECT_READ,
-                TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE);
-
-        verifyNoInteractions(workflowService);
     }
 }

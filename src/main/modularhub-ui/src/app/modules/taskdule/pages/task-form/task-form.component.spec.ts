@@ -6,7 +6,12 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectResponse, TaskPriority, TaskResponse } from 'app/modules/taskdule/api/generated';
+import {
+  ProjectResponse,
+  ProjectRole,
+  TaskPriority,
+  TaskResponse,
+} from 'app/modules/taskdule/api/generated';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import {
   TaskFormComponent,
@@ -17,7 +22,12 @@ describe('TaskFormComponent', () => {
   const CREATE = 'modules.taskdule.pages.task-form.create';
   const CANCEL = 'general.button.label.cancel';
 
-  const project: ProjectResponse = { id: 'project-id' as UUID, name: 'Website', code: 'WEB' };
+  const project: ProjectResponse = {
+    id: 'project-id' as UUID,
+    name: 'Website',
+    code: 'WEB',
+    role: ProjectRole.Member,
+  };
   const task: TaskResponse = {
     id: 'task-id' as UUID,
     key: 'WEB-1',
