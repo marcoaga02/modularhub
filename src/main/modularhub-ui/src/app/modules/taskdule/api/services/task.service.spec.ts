@@ -31,6 +31,8 @@ describe('TaskService', () => {
     stateIds: ['todo-id' as UUID, 'done-id' as UUID],
     priorities: [TaskPriority.High, TaskPriority.Low],
     text: 'login',
+    assigneeIds: ['mario-id' as UUID, 'luisa-id' as UUID],
+    unassigned: true,
   };
 
   let service: TaskService;
@@ -55,6 +57,7 @@ describe('TaskService', () => {
     expect(call.request.method).toBe('GET');
     expect(call.request.params.has('state')).toBe(false);
     expect(call.request.params.has('priority')).toBe(false);
+    expect(call.request.params.has('assignee')).toBe(false);
     call.flush(response);
 
     expect(await result).toEqual(response);
@@ -65,7 +68,7 @@ describe('TaskService', () => {
 
     const call = httpTesting.expectOne((r) => r.url === tasksUrl);
     expect(call.request.params.toString()).toBe(
-      'state=todo-id&state=done-id&priority=HIGH&priority=LOW&text=login',
+      'state=todo-id&state=done-id&priority=HIGH&priority=LOW&text=login&assignee=mario-id&assignee=luisa-id&unassigned=true',
     );
     call.flush(response);
 

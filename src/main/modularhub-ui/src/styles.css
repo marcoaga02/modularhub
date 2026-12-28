@@ -4,6 +4,7 @@
 @import 'primeicons/primeicons.css';
 
 @theme inline {
+  --text-2xs: 0.625rem;
   --color-primary: var(--p-primary-color);
   --color-on-primary: var(--p-primary-contrast-color);
   --color-primary-subtle: var(--p-primary-50);

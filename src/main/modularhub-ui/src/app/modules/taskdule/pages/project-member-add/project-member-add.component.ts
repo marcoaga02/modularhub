@@ -17,8 +17,8 @@ import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/ret
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { ProjectMemberCandidateResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
-import { filterCandidates } from 'app/modules/taskdule/pages/project-member-add/project-member-add.utils';
 import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
+import { filterPeople } from 'app/modules/taskdule/utils/functions/people.utils';
 
 export interface ProjectMemberAddConfig {
   projectId: UUID;
@@ -63,7 +63,7 @@ export class ProjectMemberAddComponent {
   protected readonly searchText = signal('');
 
   protected readonly shownCandidates = computed(() =>
-    filterCandidates(this.candidates() ?? [], this.searchText()),
+    filterPeople(this.candidates() ?? [], this.searchText()),
   );
 
   constructor() {

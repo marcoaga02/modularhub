@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
@@ -10,9 +11,11 @@ import { Table } from 'primeng/table';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
+  ProjectMemberResponse,
   ProjectResponse,
   ProjectRole,
   TaskListResponse,
@@ -20,6 +23,7 @@ import {
   TaskResponse,
   WorkflowStateResponse,
 } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
@@ -43,6 +47,20 @@ describe('TaskListComponent', () => {
   const banner = taskWith('banner-id', 'WEB-1', 'Cookie banner');
   const footer = taskWith('footer-id', 'WEB-2', 'Footer links');
 
+  const anna: ProjectMemberResponse = {
+    userId: 'anna-id' as UUID,
+    firstname: 'Anna',
+    lastname: 'Neri',
+    username: 'anna',
+    role: ProjectRole.Admin,
+  };
+  const mario: ProjectMemberResponse = {
+    userId: 'mario-id' as UUID,
+    firstname: 'Mario',
+    lastname: 'Rossi',
+    username: 'mario',
+    role: ProjectRole.Member,
+  };
   const states: WorkflowStateResponse[] = [
     {
       id: 'todo-id' as UUID,
@@ -112,6 +130,8 @@ describe('TaskListComponent', () => {
           provide: WorkflowService,
           useValue: { getWorkflow: () => of({ states, transitions: [] }) },
         },
+        { provide: ProjectMemberService, useValue: { getMembers: () => of([anna, mario]) } },
+        { provide: AccountService, useValue: { account: signal({ username: 'mario' }) } },
         { provide: DialogService, useValue: dialogService },
       ],
     }).compileComponents();
@@ -157,6 +177,12 @@ describe('TaskListComponent', () => {
       expect(taskService.getTasks).toHaveBeenCalledWith(project.id, NO_TASK_CRITERIA);
       expect(shownTasks()).toEqual([banner, footer]);
       expect(filters()!.states()).toEqual(states);
+    });
+
+    it('should offer the members in the filters, the current user first', async () => {
+      await setUp();
+
+      expect(filters()!.people()).toEqual([mario, anna]);
     });
 
     it('should stop loading when the tasks cannot be loaded', async () => {
