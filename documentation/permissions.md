@@ -45,7 +45,7 @@ What a user can do inside a project depends only on their role in that project, 
 | Action                                                       | `ADMIN` | `MEMBER` |
 |--------------------------------------------------------------|---------|----------|
 | Viewing the project, its members, its workflow and its tasks | yes     | yes      |
-| Creating tasks                                               | yes     | yes      |
+| Creating tasks, assigned to any member or to nobody          | yes     | yes      |
 | Editing and deleting the project                             | yes     | no       |
 | Configuring the states and transitions of its workflow       | yes     | no       |
 | Adding and removing members, changing their role             | yes     | no       |
@@ -53,9 +53,12 @@ What a user can do inside a project depends only on their role in that project, 
 - A user who is not a member does not see the project: it is not in the list and its endpoints answer 404. A member
   without the required role gets 403.
 - Whoever creates a project becomes its `ADMIN`. Adding, removing or demoting members always leaves at least one active
-  admin (not disabled nor deleted). If the only admin is disabled or deleted from User Management, a user with
+  admin (not disabled). If the only admin is disabled or deleted from User Management, a user with
   `PROJECT_MANAGE_ALL` can appoint another one.
 - Only active users with at least one Taskdule permission can be added.
+- Only members can be assigned a task, so a user with `PROJECT_MANAGE_ALL` must be added to the project first. Removing a
+  member leaves their tasks unassigned; deleting a user from User Management does the same in every project and removes
+  their memberships.
 - The name and the code are unique among all the projects, so the error on a duplicate can refer to a project the user
   does not see.
 

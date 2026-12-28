@@ -140,6 +140,9 @@
         "unknown-namespace": "Invalid role scope: {{namespace}}",
         "unknown-permission": "Unknown permissions: {{permissions}}"
       },
+      "task": {
+        "assignee-not-member": "The assignee is no longer a member of the project"
+      },
       "user": {
         "already-exists": {
           "email": "A user with the same email already exists",

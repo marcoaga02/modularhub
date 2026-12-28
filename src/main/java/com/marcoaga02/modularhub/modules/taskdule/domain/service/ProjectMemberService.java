@@ -16,6 +16,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.specification.ProjectCandidateSpecification;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,8 @@ public class ProjectMemberService {
 
     private final ProjectMemberRepository projectMemberRepository;
 
+    private final TaskRepository taskRepository;
+
     private final UserRepository userRepository;
 
     private final ProjectMemberMapper projectMemberMapper;
@@ -39,10 +42,11 @@ public class ProjectMemberService {
 
     private final AccountService accountService;
 
-    public ProjectMemberService(ProjectMemberRepository projectMemberRepository, UserRepository userRepository,
-                                ProjectMemberMapper projectMemberMapper, ProjectAccessService projectAccessService,
-                                AccountService accountService) {
+    public ProjectMemberService(ProjectMemberRepository projectMemberRepository, TaskRepository taskRepository,
+                                UserRepository userRepository, ProjectMemberMapper projectMemberMapper,
+                                ProjectAccessService projectAccessService, AccountService accountService) {
         this.projectMemberRepository = projectMemberRepository;
+        this.taskRepository = taskRepository;
         this.userRepository = userRepository;
         this.projectMemberMapper = projectMemberMapper;
         this.projectAccessService = projectAccessService;
@@ -115,13 +119,14 @@ public class ProjectMemberService {
 
         requireAnotherActiveAdminIfAdmin(member);
 
+        taskRepository.unassign(member.getProject(), member.getUser());
         projectMemberRepository.delete(member);
     }
 
     private ProjectMember findMemberForChange(String projectUuid, String userUuid) {
         Project project = projectAccessService.getManageableProjectWithLock(projectUuid);
 
-        return projectMemberRepository.findByProjectAndUser_UuidAndUser_DeletedOnIsNull(project, userUuid)
+        return projectMemberRepository.findByProjectAndUser_Uuid(project, userUuid)
                 .orElseThrow(() -> new ProjectMemberNotFoundException(userUuid));
     }
 

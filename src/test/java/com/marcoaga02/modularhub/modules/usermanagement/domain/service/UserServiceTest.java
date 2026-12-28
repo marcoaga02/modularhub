@@ -7,6 +7,7 @@ import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.LanguageDTO;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
+import com.marcoaga02.modularhub.core.domain.event.UserDeletedEvent;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
@@ -34,7 +35,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InOrder;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -46,6 +46,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -99,7 +100,8 @@ class UserServiceTest {
     @Mock
     private RoleRepository roleRepository;
 
-    @InjectMocks
+    private final List<Object> events = new ArrayList<>();
+
     private UserService userService;
 
     private User existingUser;
@@ -107,6 +109,8 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         TransactionSynchronizationManager.initSynchronization();
+        userService = new UserService(userRepository, userMapper, identityService, accountService, userAccountService,
+                roleRepository, events::add);
         existingUser = user("existing", Language.EN);
         existingUser.setIdentityId(IDENTITY_ID);
     }
@@ -644,6 +648,7 @@ class UserServiceTest {
             assertThat(existingUser.getDeletedBy()).isEqualTo(CURRENT_IDENTITY_ID);
             assertThat(existingUser.getDeletedOn()).isBetween(before, OffsetDateTime.now());
             assertThat(existingUser.getRoles()).isEmpty();
+            assertThat(events).containsExactly(new UserDeletedEvent(existingUser));
             InOrder inOrder = inOrder(userRepository, identityService);
             inOrder.verify(userRepository).flush();
             inOrder.verify(identityService).deleteUser(IDENTITY_ID);
@@ -659,6 +664,7 @@ class UserServiceTest {
             assertLastAdmin(() -> userService.deleteUser(existingUser.getUuid()));
 
             assertThat(existingUser.getDeletedOn()).isNull();
+            assertThat(events).isEmpty();
             verify(userRepository, never()).flush();
             verifyNoInteractions(identityService);
         }
@@ -679,13 +685,14 @@ class UserServiceTest {
         }
 
         @Test
-        void deleteUser_shouldPropagateError_whenIdentityDeletionFails() {
+        void deleteUser_shouldPropagateErrorAfterPublishingTheEvent_whenIdentityDeletionFails() {
             RuntimeException identityError = new RuntimeException("identity error");
             mockExistingUser();
             when(accountService.getCurrentIdentityId()).thenReturn(CURRENT_IDENTITY_ID);
             doThrow(identityError).when(identityService).deleteUser(IDENTITY_ID);
 
             assertThatThrownBy(() -> userService.deleteUser(existingUser.getUuid())).isSameAs(identityError);
+            assertThat(events).containsExactly(new UserDeletedEvent(existingUser));
         }
 
         @Test

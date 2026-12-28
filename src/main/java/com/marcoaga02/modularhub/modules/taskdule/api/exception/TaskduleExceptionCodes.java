@@ -33,6 +33,14 @@ public final class TaskduleExceptionCodes {
             }
         }
 
+        public static final class Task {
+
+            public static final String ASSIGNEE_NOT_MEMBER = "exception.model.task.assignee-not-member";
+
+            private Task() {
+            }
+        }
+
         public static final class WorkflowState {
 
             public static final String NOT_FOUND = "exception.model.workflow-state.not-found";

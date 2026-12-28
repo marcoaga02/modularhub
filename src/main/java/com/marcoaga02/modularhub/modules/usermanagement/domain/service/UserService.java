@@ -4,6 +4,7 @@ import com.marcoaga02.modularhub.core.api.dto.AuditDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.IdentityUserUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
+import com.marcoaga02.modularhub.core.domain.event.UserDeletedEvent;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
@@ -22,6 +23,7 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserA
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.mapper.UserMapper;
 import com.marcoaga02.modularhub.modules.usermanagement.domain.repository.specification.UserSpecification;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,15 +55,18 @@ public class UserService {
 
     private final RoleRepository roleRepository;
 
+    private final ApplicationEventPublisher eventPublisher;
+
     public UserService(UserRepository userRepository, UserMapper userMapper, IdentityService identityService,
                        AccountService accountService, UserAccountService userAccountService,
-                       RoleRepository roleRepository) {
+                       RoleRepository roleRepository, ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.identityService = identityService;
         this.accountService = accountService;
         this.userAccountService = userAccountService;
         this.roleRepository = roleRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -195,6 +200,7 @@ public class UserService {
         user.getRoles().clear();
         user.setDeletedBy(accountService.getCurrentIdentityId());
         user.setDeletedOn(OffsetDateTime.now());
+        eventPublisher.publishEvent(new UserDeletedEvent(user));
         userRepository.flush();
 
         identityService.deleteUser(user.getIdentityId());

@@ -458,6 +458,8 @@ paths:
         - $ref: '#/components/parameters/TaskStateFilter'
         - $ref: '#/components/parameters/TaskPriorityFilter'
         - $ref: '#/components/parameters/TaskTextFilter'
+        - $ref: '#/components/parameters/TaskAssigneeFilter'
+        - $ref: '#/components/parameters/TaskUnassignedFilter'
       responses:
         '200':
           description: Tasks of the project
@@ -697,6 +699,23 @@ components:
       description: Free text searched in name and key
       schema:
         type: string
+    TaskAssigneeFilter:
+      name: assignee
+      in: query
+      required: false
+      description: Users, the tasks assigned to any of them match
+      schema:
+        type: array
+        items:
+          type: string
+          format: uuid
+    TaskUnassignedFilter:
+      name: unassigned
+      in: query
+      required: false
+      description: When true the tasks without an assignee match, in addition to those of the given assignees
+      schema:
+        type: boolean
   schemas:
     ProjectSortField:
       type: string
@@ -995,6 +1014,27 @@ components:
           maxLength: 5000
         priority:
           $ref: '#/components/schemas/TaskPriority'
+        assigneeId:
+          type: string
+          format: uuid
+          description: User the task is assigned to, a member of the project; without it the task is unassigned
+    TaskAssigneeResponse:
+      type: object
+      required:
+        - userId
+        - firstname
+        - lastname
+        - username
+      properties:
+        userId:
+          type: string
+          format: uuid
+        firstname:
+          type: string
+        lastname:
+          type: string
+        username:
+          type: string
     TaskStateResponse:
       type: object
       required:
@@ -1029,6 +1069,8 @@ components:
           $ref: '#/components/schemas/TaskPriority'
         state:
           $ref: '#/components/schemas/TaskStateResponse'
+        assignee:
+          $ref: '#/components/schemas/TaskAssigneeResponse'
     TaskListResponse:
       type: object
       required:

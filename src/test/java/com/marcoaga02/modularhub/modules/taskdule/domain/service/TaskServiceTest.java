@@ -1,15 +1,20 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.service;
 
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskAssigneeNotMemberException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,8 +32,10 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.List;
 import java.util.Optional;
 
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,6 +62,9 @@ class TaskServiceTest {
 
     @Mock
     private WorkflowStateRepository workflowStateRepository;
+
+    @Mock
+    private ProjectMemberRepository projectMemberRepository;
 
     @Mock
     private TaskMapper taskMapper;
@@ -129,6 +139,47 @@ class TaskServiceTest {
                     .containsExactly(project, 5, todo, "005000");
             verify(taskMapper).toDto(saved);
             verify(taskRepository, never()).findByProjectOrderByRank(any());
+        }
+
+        @Test
+        void createTask_shouldLeaveTheTaskUnassigned_whenTheAssigneeIsMissing() {
+            TaskCreateRequestDTO request = request("Login page");
+            givenProjectWithInitialState();
+            when(taskMapper.toEntity(request)).thenReturn(new Task());
+            when(taskRepository.save(any())).then(returnsFirstArg());
+
+            taskService.createTask(PROJECT_UUID, request);
+
+            assertThat(saved().getAssignee()).isNull();
+            verifyNoInteractions(projectMemberRepository);
+        }
+
+        @Test
+        void createTask_shouldAssignTheTask_whenTheAssigneeIsAMemberOfTheProject() {
+            User mario = user("mario", Language.IT);
+            TaskCreateRequestDTO request = request("Login page").assigneeId(mario.getUuid());
+            givenProjectWithInitialState();
+            when(taskMapper.toEntity(request)).thenReturn(new Task());
+            when(projectMemberRepository.findByProjectAndUser_Uuid(project, mario.getUuid()))
+                    .thenReturn(Optional.of(member(project, mario, ProjectRole.MEMBER)));
+            when(taskRepository.save(any())).then(returnsFirstArg());
+
+            taskService.createTask(PROJECT_UUID, request);
+
+            assertThat(saved().getAssignee()).isSameAs(mario);
+        }
+
+        @Test
+        void createTask_shouldThrowBadRequestAndSaveNothing_whenTheAssigneeIsNotAMemberOfTheProject() {
+            TaskCreateRequestDTO request = request("Login page").assigneeId("user-uuid");
+            givenProjectWithInitialState();
+            when(taskMapper.toEntity(request)).thenReturn(new Task());
+            when(projectMemberRepository.findByProjectAndUser_Uuid(project, "user-uuid")).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> taskService.createTask(PROJECT_UUID, request))
+                    .isInstanceOfSatisfying(TaskAssigneeNotMemberException.class, ex -> assertThat(ex.getErrorCode())
+                            .isEqualTo(TaskduleExceptionCodes.Model.Task.ASSIGNEE_NOT_MEMBER));
+            verify(taskRepository, never()).save(any());
         }
 
         @Test

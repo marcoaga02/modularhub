@@ -1,5 +1,8 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.mapper;
 
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskAssigneeResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
@@ -12,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,6 +56,23 @@ class TaskMapperTest {
             assertThat(mapper.toDto(task).getState())
                     .extracting(TaskStateResponseDTO::getId, TaskStateResponseDTO::getName)
                     .containsExactly(task.getState().getUuid(), "To Do");
+        }
+
+        @Test
+        void toDto_shouldExposeTheAssigneeWithItsUuidAndNames() {
+            User mario = user("mario", Language.IT);
+            Task task = alphaTask();
+            task.setAssignee(mario);
+
+            assertThat(mapper.toDto(task).getAssignee())
+                    .extracting(TaskAssigneeResponseDTO::getUserId, TaskAssigneeResponseDTO::getFirstname,
+                            TaskAssigneeResponseDTO::getLastname, TaskAssigneeResponseDTO::getUsername)
+                    .containsExactly(mario.getUuid(), "firstname-mario", "lastname-mario", "username-mario");
+        }
+
+        @Test
+        void toDto_shouldLeaveTheAssigneeEmpty_whenTheTaskIsUnassigned() {
+            assertThat(mapper.toDto(alphaTask()).getAssignee()).isNull();
         }
 
         @Test

@@ -1,10 +1,15 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.repository;
 
 import com.marcoaga02.modularhub.config.BaseRepositoryTest;
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import jakarta.persistence.EntityManager;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,7 +21,9 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.List;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.assigned;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,6 +41,9 @@ class TaskRepositoryTest extends BaseRepositoryTest {
     private WorkflowStateRepository workflowStateRepository;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     private Project alpha;
@@ -44,6 +54,10 @@ class TaskRepositoryTest extends BaseRepositoryTest {
 
     private WorkflowState beta;
 
+    private User mario;
+
+    private User luisa;
+
     @BeforeEach
     void setUp() {
         alpha = projectRepository.save(project("ALPHA"));
@@ -51,6 +65,8 @@ class TaskRepositoryTest extends BaseRepositoryTest {
         done = state(alpha, "Done", 1);
         beta = state(projectRepository.save(project("BETA")), "To Do", 0);
         workflowStateRepository.saveAll(List.of(todo, done, beta));
+        mario = userRepository.save(user("mario", Language.IT));
+        luisa = userRepository.save(user("luisa", Language.IT));
     }
 
     @Nested
@@ -113,6 +129,22 @@ class TaskRepositoryTest extends BaseRepositoryTest {
 
             assertThat(tasks).extracting(task -> task.getProject().getCode(), task -> task.getState().getName())
                     .containsExactly(tuple("ALPHA", "Done"));
+        }
+
+        @Test
+        void findAll_shouldLoadTheAssigneesWithASingleQuery() {
+            taskRepository.saveAll(List.of(assigned(task(todo, 1, "001000"), mario),
+                    assigned(task(todo, 2, "002000"), luisa), task(todo, 3, "003000")));
+            flushAndClear();
+            Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class)
+                    .getStatistics();
+            statistics.setStatisticsEnabled(true);
+            statistics.clear();
+
+            List<Task> tasks = taskRepository.findAll(Specification.unrestricted(), Sort.by("rank"));
+
+            assertThat(tasks).extracting(Task::getAssignee).containsExactly(mario, luisa, null);
+            assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
         }
     }
 
@@ -187,6 +219,44 @@ class TaskRepositoryTest extends BaseRepositoryTest {
             assertThat(taskRepository.findByProjectOrderByRank(alpha))
                     .extracting(Task::getNumber, task -> task.getState().getName(), Task::getRank)
                     .containsExactly(tuple(1, "Done", "001000"), tuple(2, "Done", "002000"), tuple(3, "Done", "003000"));
+        }
+    }
+
+    @Nested
+    class Unassign {
+
+        @Test
+        void unassign_shouldClearTheAssigneeOnlyOfTheTasksOfTheUserInTheProject() {
+            Task ofMario = assigned(task(todo, 1, "001000"), mario);
+            Task ofLuisa = assigned(task(todo, 2, "002000"), luisa);
+            Task inBeta = assigned(task(beta, 1, "001000"), mario);
+            taskRepository.saveAll(List.of(ofMario, ofLuisa, inBeta));
+
+            taskRepository.unassign(alpha, mario);
+            entityManager.clear();
+
+            assertThat(taskRepository.findAll()).extracting(Task::getUuid, Task::getAssignee)
+                    .containsExactlyInAnyOrder(tuple(ofMario.getUuid(), null), tuple(ofLuisa.getUuid(), luisa),
+                            tuple(inBeta.getUuid(), mario));
+        }
+    }
+
+    @Nested
+    class UnassignFromAllProjects {
+
+        @Test
+        void unassignFromAllProjects_shouldClearTheAssigneeOnlyOfTheTasksOfTheUser() {
+            Task ofMario = assigned(task(todo, 1, "001000"), mario);
+            Task ofLuisa = assigned(task(todo, 2, "002000"), luisa);
+            Task inBeta = assigned(task(beta, 1, "001000"), mario);
+            taskRepository.saveAll(List.of(ofMario, ofLuisa, inBeta));
+
+            taskRepository.unassignFromAllProjects(mario);
+            entityManager.clear();
+
+            assertThat(taskRepository.findAll()).extracting(Task::getUuid, Task::getAssignee)
+                    .containsExactlyInAnyOrder(tuple(ofMario.getUuid(), null), tuple(ofLuisa.getUuid(), luisa),
+                            tuple(inBeta.getUuid(), null));
         }
     }
 

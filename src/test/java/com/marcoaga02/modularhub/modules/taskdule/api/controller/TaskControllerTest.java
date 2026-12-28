@@ -3,6 +3,7 @@ package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskAssigneeResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
@@ -43,6 +44,7 @@ class TaskControllerTest extends BaseControllerTest {
     private static final String PROJECT_ID = "project-id";
     private static final String TASK_ID = "task-id";
     private static final String STATE_ID = "state-id";
+    private static final String USER_ID = "user-id";
     private static final String TASKS = "/taskdule/projects/{uuid}/tasks";
     private static final String FIELDS = "$.params." + GlobalExceptionHandler.FIELDS_PARAM;
 
@@ -70,7 +72,9 @@ class TaskControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.tasks[0].name").value("Login page"))
                     .andExpect(jsonPath("$.tasks[0].priority").value("MEDIUM"))
                     .andExpect(jsonPath("$.tasks[0].state.id").value(STATE_ID))
-                    .andExpect(jsonPath("$.tasks[0].state.name").value("To Do"));
+                    .andExpect(jsonPath("$.tasks[0].state.name").value("To Do"))
+                    .andExpect(jsonPath("$.tasks[0].assignee.userId").value(USER_ID))
+                    .andExpect(jsonPath("$.tasks[0].assignee.username").value("mario"));
 
             verify(taskService).getTasks(PROJECT_ID, new TaskCriteriaDTO());
         }
@@ -78,13 +82,16 @@ class TaskControllerTest extends BaseControllerTest {
         @Test
         void getProjectTasks_shouldPassTheFiltersToTheService() throws Exception {
             TaskCriteriaDTO criteria = new TaskCriteriaDTO(List.of(STATE_ID, "other-state-id"),
-                    List.of(TaskPriorityDTO.HIGH, TaskPriorityDTO.LOW), "login");
+                    List.of(TaskPriorityDTO.HIGH, TaskPriorityDTO.LOW), "login",
+                    List.of(USER_ID, "other-user-id"), true);
             when(taskService.getTasks(PROJECT_ID, criteria)).thenReturn(new TaskListResponseDTO().total(12L).addTasksItem(task()));
 
             performWithPermissions(get(TASKS, PROJECT_ID)
                             .queryParam("state", STATE_ID, "other-state-id")
                             .queryParam("priority", "HIGH", "LOW")
-                            .queryParam("text", "login"),
+                            .queryParam("text", "login")
+                            .queryParam("assignee", USER_ID, "other-user-id")
+                            .queryParam("unassigned", "true"),
                     TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.tasks[0].id").value(TASK_ID));
@@ -187,10 +194,13 @@ class TaskControllerTest extends BaseControllerTest {
 
     private static TaskResponseDTO task() {
         return new TaskResponseDTO().id(TASK_ID).key("ALPHA-1").name("Login page").priority(TaskPriorityDTO.MEDIUM)
-                .state(new TaskStateResponseDTO().id(STATE_ID).name("To Do"));
+                .state(new TaskStateResponseDTO().id(STATE_ID).name("To Do"))
+                .assignee(new TaskAssigneeResponseDTO().userId(USER_ID).firstname("Mario").lastname("Rossi")
+                        .username("mario"));
     }
 
     private static TaskCreateRequestDTO createRequest() {
-        return new TaskCreateRequestDTO().name("Login page").description("Sign in form").priority(TaskPriorityDTO.HIGH);
+        return new TaskCreateRequestDTO().name("Login page").description("Sign in form").priority(TaskPriorityDTO.HIGH)
+                .assigneeId(USER_ID);
     }
 }

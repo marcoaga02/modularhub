@@ -1,13 +1,18 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseApiIT;
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.TaskPriority;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
@@ -17,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -25,8 +32,11 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.assigned;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -51,6 +61,12 @@ class TaskApiIT extends BaseApiIT {
     private TaskRepository taskRepository;
 
     @Autowired
+    private ProjectMemberRepository projectMemberRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     private Project alpha;
@@ -58,6 +74,8 @@ class TaskApiIT extends BaseApiIT {
     private WorkflowState backlog;
 
     private WorkflowState todo;
+
+    private User mario;
 
     @BeforeEach
     void setUp() {
@@ -68,13 +86,17 @@ class TaskApiIT extends BaseApiIT {
         WorkflowState done = state(alpha, "Done", 2);
         done.setFinalState(true);
         workflowStateRepository.saveAll(List.of(backlog, todo, done));
+        mario = userRepository.save(user("mario", Language.IT));
+        projectMemberRepository.save(member(alpha, mario, ProjectRole.MEMBER));
     }
 
     @AfterEach
     void cleanUp() {
         taskRepository.deleteAll();
+        projectMemberRepository.deleteAll();
         workflowStateRepository.deleteAll();
         projectRepository.deleteAll();
+        userRepository.deleteAll();
     }
 
     @Nested
@@ -111,6 +133,30 @@ class TaskApiIT extends BaseApiIT {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.key").value("ALPHA-1"))
                     .andExpect(jsonPath("$.priority").value("MEDIUM"));
+        }
+
+        @Test
+        void createTask_shouldAssignTheTaskToTheMember() throws Exception {
+            mockMvc.perform(json(post(TASKS, alpha.getUuid()),
+                            new TaskCreateRequestDTO().name("Login page").assigneeId(mario.getUuid())))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.assignee.userId").value(mario.getUuid()))
+                    .andExpect(jsonPath("$.assignee.username").value("username-mario"));
+
+            assertThat(taskRepository.findAll(Specification.unrestricted(), Sort.by("rank")))
+                    .extracting(Task::getAssignee).containsExactly(mario);
+        }
+
+        @Test
+        void createTask_shouldReturnBadRequestAndCreateNothing_whenTheAssigneeIsNotAMember() throws Exception {
+            User luisa = userRepository.save(user("luisa", Language.IT));
+
+            mockMvc.perform(json(post(TASKS, alpha.getUuid()),
+                            new TaskCreateRequestDTO().name("Login page").assigneeId(luisa.getUuid())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Task.ASSIGNEE_NOT_MEMBER));
+
+            assertThat(taskRepository.count()).isZero();
         }
 
         @Test
@@ -159,6 +205,21 @@ class TaskApiIT extends BaseApiIT {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.total").value(4))
                     .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2", "ALPHA-1")));
+        }
+
+        @Test
+        void getProjectTasks_shouldReturnTheTasksOfTheAssigneeAndTheUnassignedOnes() throws Exception {
+            User luisa = userRepository.save(user("luisa", Language.IT));
+            taskRepository.saveAll(List.of(assigned(task(todo, 1, "001000"), mario),
+                    assigned(task(todo, 2, "002000"), luisa), task(todo, 3, "003000")));
+
+            mockMvc.perform(get(TASKS, alpha.getUuid())
+                            .queryParam("assignee", mario.getUuid())
+                            .queryParam("unassigned", "true")
+                            .with(asCreator()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-1", "ALPHA-3")))
+                    .andExpect(jsonPath("$.tasks[*].assignee.userId", contains(mario.getUuid())));
         }
 
         @Test

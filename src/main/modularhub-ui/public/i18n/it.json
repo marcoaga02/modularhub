@@ -140,6 +140,9 @@
         "unknown-namespace": "Ambito del ruolo non valido: {{namespace}}",
         "unknown-permission": "Permessi non validi: {{permissions}}"
       },
+      "task": {
+        "assignee-not-member": "L'assegnatario non è più membro del progetto"
+      },
       "user": {
         "already-exists": {
           "email": "Esiste già un utente con la stessa email",

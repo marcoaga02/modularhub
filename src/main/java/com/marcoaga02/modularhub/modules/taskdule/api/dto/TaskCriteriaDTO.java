@@ -21,4 +21,8 @@ public class TaskCriteriaDTO {
 
     private String text;
 
+    private List<String> assigneeIds;
+
+    private Boolean unassigned;
+
 }

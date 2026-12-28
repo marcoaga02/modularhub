@@ -1,5 +1,7 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.mapper;
 
+import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskAssigneeResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateResponseDTO;
@@ -19,10 +21,14 @@ public interface TaskMapper {
     @Mapping(source = "uuid", target = "id")
     TaskStateResponseDTO toStateDto(WorkflowState state);
 
+    @Mapping(source = "uuid", target = "userId")
+    TaskAssigneeResponseDTO toAssigneeDto(User user);
+
     @Mapping(target = "priority", defaultValue = "MEDIUM")
     @Mapping(target = "project", ignore = true)
     @Mapping(target = "number", ignore = true)
     @Mapping(target = "state", ignore = true)
+    @Mapping(target = "assignee", ignore = true)
     @Mapping(target = "rank", ignore = true)
     @Mapping(target = "createdOn", ignore = true)
     @Mapping(target = "updatedOn", ignore = true)

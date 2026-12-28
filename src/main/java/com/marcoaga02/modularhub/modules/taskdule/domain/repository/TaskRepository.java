@@ -1,5 +1,6 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.repository;
 
+import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
@@ -22,7 +23,7 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     Optional<String> findLastRank(Project project);
 
     @Override
-    @EntityGraph(attributePaths = {"project", "state"})
+    @EntityGraph(attributePaths = {"project", "state", "assignee", "assignee.preferences"})
     List<Task> findAll(Specification<Task> specification, Sort sort);
 
     @EntityGraph(attributePaths = {"project", "state"})
@@ -45,5 +46,13 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     @Modifying(flushAutomatically = true)
     @Query("update Task t set t.state = :target where t.state = :source")
     void moveToState(WorkflowState source, WorkflowState target);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update Task t set t.assignee = null where t.project = :project and t.assignee = :user")
+    void unassign(Project project, User user);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update Task t set t.assignee = null where t.assignee = :user")
+    void unassignFromAllProjects(User user);
 
 }

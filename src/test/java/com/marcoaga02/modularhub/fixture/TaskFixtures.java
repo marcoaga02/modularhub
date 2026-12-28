@@ -1,5 +1,6 @@
 package com.marcoaga02.modularhub.fixture;
 
+import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.TaskPriority;
@@ -26,6 +27,11 @@ public final class TaskFixtures {
         Task task = task(state, number, "%06d".formatted(number));
         task.setName(name);
         task.setPriority(priority);
+        return task;
+    }
+
+    public static Task assigned(Task task, User assignee) {
+        task.setAssignee(assignee);
         return task;
     }
 }
