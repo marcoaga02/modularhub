@@ -9,6 +9,7 @@
       class="mt-0.5"
       [formControl]="control()"
       [value]="role"
+      [invalid]="control().touched && control().invalid"
       [inputId]="'role-' + role"
     />
     <span class="flex min-w-0 flex-col">

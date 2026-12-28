@@ -54,7 +54,7 @@ export class ProjectMemberAddComponent {
   protected readonly getInitials = getInitials;
   protected readonly membersForm = inject(FormBuilder).nonNullable.group({
     userIds: [[] as UUID[], Validators.required],
-    role: [ProjectRole.Member as ProjectRole],
+    role: [null as ProjectRole | null, Validators.required],
   });
 
   protected readonly loading = signal(true);
@@ -89,8 +89,9 @@ export class ProjectMemberAddComponent {
       return;
     }
 
+    const { userIds, role } = this.membersForm.getRawValue();
     this.saving.set(true);
-    this.projectMemberService.addMembers(this.projectId, this.membersForm.getRawValue()).subscribe({
+    this.projectMemberService.addMembers(this.projectId, { userIds, role: role! }).subscribe({
       next: (added) => this.ref.close(added),
       error: () => this.saving.set(false),
     });

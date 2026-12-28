@@ -11,7 +11,7 @@ import { ProjectRole } from 'app/modules/taskdule/api/generated';
   host: { class: 'flex flex-col divide-y overflow-hidden rounded-lg border bg-content' },
 })
 export class ProjectRoleOptionsComponent {
-  readonly control = input.required<FormControl<ProjectRole>>();
+  readonly control = input.required<FormControl<ProjectRole> | FormControl<ProjectRole | null>>();
 
   protected readonly roles = Object.values(ProjectRole);
 }

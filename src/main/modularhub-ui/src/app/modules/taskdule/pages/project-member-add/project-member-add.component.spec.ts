@@ -93,12 +93,12 @@ describe('ProjectMemberAddComponent', () => {
     await fixture.whenStable();
   }
 
-  it('should start with nobody selected and the member role', async () => {
+  it('should start with nobody and no role selected', async () => {
     await setUp();
 
     expect(projectMemberService.getCandidates).toHaveBeenCalledWith(projectId);
     expect(shownIds()).toEqual([luisa.userId, mario.userId]);
-    expect(form().value).toEqual({ userIds: [], role: ProjectRole.Member });
+    expect(form().value).toEqual({ userIds: [], role: null });
   });
 
   it('should keep the selected people while searching for others', async () => {
@@ -124,6 +124,7 @@ describe('ProjectMemberAddComponent', () => {
 
   it('should show the error instead of adding when nobody is selected', async () => {
     await setUp();
+    form().patchValue({ role: ProjectRole.Member });
 
     await click(ADD);
 
@@ -132,10 +133,21 @@ describe('ProjectMemberAddComponent', () => {
     expect(closedWith).toEqual([]);
   });
 
+  it('should show the error instead of adding when no role is selected', async () => {
+    await setUp();
+    form().patchValue({ userIds: [mario.userId] });
+
+    await click(ADD);
+
+    expect(projectMemberService.addMembers).not.toHaveBeenCalled();
+    expect(form().controls['role'].touched).toBe(true);
+    expect(closedWith).toEqual([]);
+  });
+
   it('should stay open and allow to add again when the people cannot be added', async () => {
     projectMemberService.addMembers.mockReturnValue(throwError(() => new Error('conflict')));
     await setUp();
-    form().patchValue({ userIds: [mario.userId] });
+    form().setValue({ userIds: [mario.userId], role: ProjectRole.Member });
 
     await click(ADD);
 

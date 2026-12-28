@@ -361,7 +361,10 @@
             "no-candidates": "Tutte le persone con accesso a Taskdule sono già membri"
           },
           "people": "Persone",
-          "required": "Scegli almeno una persona",
+          "required": {
+            "people": "Scegli almeno una persona",
+            "role": "Scegli un ruolo"
+          },
           "search": "Cerca persone",
           "selected": {
             "one": "{{count}} persona selezionata",
