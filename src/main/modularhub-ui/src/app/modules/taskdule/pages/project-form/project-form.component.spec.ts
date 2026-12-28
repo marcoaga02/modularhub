@@ -6,7 +6,7 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectResponse } from 'app/modules/taskdule/api/generated';
+import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import {
   ProjectFormComponent,
@@ -22,6 +22,7 @@ describe('ProjectFormComponent', () => {
     id: 'project-id' as UUID,
     name: 'Sito personale',
     code: 'SP',
+    role: ProjectRole.Admin,
   };
   const edited: ProjectResponse = { ...project, description: 'Portfolio' };
 

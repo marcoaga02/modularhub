@@ -24,14 +24,14 @@ public class TaskController implements TaskApi {
     }
 
     @Override
-    @PreAuthorize("@taskPermissions.canReadTasks()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<TaskListResponseDTO> getProjectTasks(String uuid, List<String> state,
                                                                List<TaskPriorityDTO> priority, String text) {
         return ResponseEntity.ok(taskService.getTasks(uuid, new TaskCriteriaDTO(state, priority, text)));
     }
 
     @Override
-    @PreAuthorize("@taskPermissions.canCreateTasks()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<TaskResponseDTO> createTask(String uuid, TaskCreateRequestDTO task) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)

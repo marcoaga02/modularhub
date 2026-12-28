@@ -9,7 +9,6 @@ import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { catchError, debounceTime, EMPTY, merge, retry, Subject, switchMap } from 'rxjs';
-import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
@@ -27,7 +26,6 @@ import {
   TaskFormConfig,
 } from 'app/modules/taskdule/pages/task-form/task-form.component';
 import { TaskPriorityComponent } from 'app/modules/taskdule/pages/task-priority/task-priority.component';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 const SKELETON_ROWS = 8;
 const FILTER_DEBOUNCE_MS = 200;
@@ -45,7 +43,7 @@ const FILTER_DEBOUNCE_MS = 200;
     TaskPriorityComponent,
   ],
   templateUrl: './task-list.component.html',
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'flex h-full flex-col gap-6' },
 })
 export class TaskListComponent {
   private readonly dialogService = inject(DialogService);
@@ -53,7 +51,6 @@ export class TaskListComponent {
   private readonly messageService = inject(MessageService);
   private readonly taskService = inject(TaskService);
   private readonly workflowService = inject(WorkflowService);
-  private readonly accountService = inject(AccountService);
 
   private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
   protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
@@ -73,9 +70,6 @@ export class TaskListComponent {
     const count = this.tasks().length < (this.total() ?? 0) ? 'filtered-count' : 'count';
     return `modules.taskdule.pages.task-list.${count}.${this.total() === 1 ? 'one' : 'other'}`;
   });
-  protected readonly canCreate = computed(() =>
-    this.accountService.hasPermission(TaskdulePermissions.TASK_CREATE),
-  );
 
   constructor() {
     merge(this.filterSubject.pipe(debounceTime(FILTER_DEBOUNCE_MS)), this.reloadSubject)

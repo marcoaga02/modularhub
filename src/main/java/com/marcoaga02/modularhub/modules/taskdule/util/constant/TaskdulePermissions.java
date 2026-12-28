@@ -14,23 +14,14 @@ public final class TaskdulePermissions {
 
     public static final String PROJECT_CREATE = "PROJECT_CREATE";
 
-    public static final String PROJECT_UPDATE = "PROJECT_UPDATE";
-
-    public static final String PROJECT_DELETE = "PROJECT_DELETE";
-
-    public static final String PROJECT_WORKFLOW_MANAGE = "PROJECT_WORKFLOW_MANAGE";
+    public static final String PROJECT_MANAGE_ALL = "PROJECT_MANAGE_ALL";
 
     public static final String DEFAULT_WORKFLOW_MANAGE = "DEFAULT_WORKFLOW_MANAGE";
-
-    public static final String TASK_CREATE = "TASK_CREATE";
 
     public static final List<String> ALL = List.of(
             PROJECT_READ,
             PROJECT_CREATE,
-            PROJECT_UPDATE,
-            PROJECT_DELETE,
-            PROJECT_WORKFLOW_MANAGE,
-            DEFAULT_WORKFLOW_MANAGE,
-            TASK_CREATE
+            PROJECT_MANAGE_ALL,
+            DEFAULT_WORKFLOW_MANAGE
     );
 }

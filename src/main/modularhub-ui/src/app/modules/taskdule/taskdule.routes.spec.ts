@@ -1,7 +1,18 @@
-import { Route } from '@angular/router';
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Route, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { of } from 'rxjs';
+import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
+import { ShellContextService } from 'app/core/routing/shell-context.service';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
+import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { DefaultWorkflowComponent } from 'app/modules/taskdule/pages/default-workflow/default-workflow.component';
+import { ProjectGeneralComponent } from 'app/modules/taskdule/pages/project-general/project-general.component';
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
+import { ProjectMembersComponent } from 'app/modules/taskdule/pages/project-members/project-members.component';
 import { ProjectWorkflowComponent } from 'app/modules/taskdule/pages/project-workflow/project-workflow.component';
 import { TaskListComponent } from 'app/modules/taskdule/pages/task-list/task-list.component';
 import { projectResolver } from 'app/modules/taskdule/routing/project.resolver';
@@ -12,6 +23,9 @@ import {
 } from 'app/modules/taskdule/taskdule.routes';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
+@Component({ template: '' })
+class PageStub {}
+
 describe('taskdule routes', () => {
   function route(path: string, routes = TASKDULE_ROUTES) {
     return routes.find((r) => r.path === path)!;
@@ -19,6 +33,10 @@ describe('taskdule routes', () => {
 
   function pages(routes: Route[]): Route[] {
     return routes.flatMap((r) => (r.children ? pages(r.children) : r.loadComponent ? [r] : []));
+  }
+
+  function navPaths(role: ProjectRole): string[] {
+    return PROJECT_SHELL.navItems({ project: { role } }).map((item) => item.path);
   }
 
   const project = route('projects/:uuid');
@@ -48,11 +66,28 @@ describe('taskdule routes', () => {
   });
 
   it('should link the project sidebar to its pages and back to the project list', () => {
-    expect(PROJECT_SHELL.navItems.map((item) => [item.path, item.permission])).toEqual([
-      ['tasks', undefined],
-      ['workflow', undefined],
-    ]);
+    expect(navPaths(ProjectRole.Member)).toEqual(['tasks', 'workflow']);
     expect(PROJECT_SHELL.back.path).toBe('/taskdule');
+  });
+
+  it('should show the project settings in the sidebar only to the project admins', () => {
+    expect(navPaths(ProjectRole.Admin)).toEqual(['tasks', 'workflow', 'settings']);
+    expect(
+      PROJECT_SHELL.navItems({ project: { role: ProjectRole.Admin } })
+        .at(-1)!
+        .children!.map((child) => child.path),
+    ).toEqual(['general', 'members']);
+  });
+
+  it('should lazy load the settings pages of a project', async () => {
+    const settings = route('settings', project.children);
+
+    expect(await route('general', settings.children).loadComponent!()).toBe(
+      ProjectGeneralComponent,
+    );
+    expect(await route('members', settings.children).loadComponent!()).toBe(
+      ProjectMembersComponent,
+    );
   });
 
   it('should lazy load the default workflow', async () => {
@@ -65,6 +100,8 @@ describe('taskdule routes', () => {
       [unsavedChangesGuard],
       [unsavedChangesGuard],
       [unsavedChangesGuard],
+      [unsavedChangesGuard],
+      [unsavedChangesGuard],
     ]);
   });
 
@@ -73,5 +110,82 @@ describe('taskdule routes', () => {
       ['', undefined],
       ['default-workflow', TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE],
     ]);
+  });
+
+  describe('project settings navigation', () => {
+    const projectUrl = '/taskdule/projects/project-id';
+    const admin: ProjectResponse = {
+      id: 'project-id' as UUID,
+      name: 'ModularHub',
+      code: 'MH',
+      role: ProjectRole.Admin,
+    };
+    const member: ProjectResponse = { ...admin, role: ProjectRole.Member };
+
+    function withStubPages(routes: Route[]): Route[] {
+      return routes.map((r) => ({
+        ...r,
+        ...(r.children && { children: withStubPages(r.children) }),
+        ...(r.loadComponent && { loadComponent: () => PageStub }),
+      }));
+    }
+
+    let projectService: { getProject: ReturnType<typeof vi.fn> };
+    let router: Router;
+    let harness: RouterTestingHarness;
+
+    beforeEach(async () => {
+      projectService = { getProject: vi.fn().mockReturnValue(of(admin)) };
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([{ path: 'taskdule', children: withStubPages(TASKDULE_ROUTES) }]),
+          { provide: ProjectService, useValue: projectService },
+          { provide: AccountService, useValue: { account: signal({ permissions: [] }) } },
+        ],
+      });
+      router = TestBed.inject(Router);
+      harness = await RouterTestingHarness.create();
+    });
+
+    function reload() {
+      return router.navigate([], { onSameUrlNavigation: 'reload' });
+    }
+
+    it('should open the general page for an admin', async () => {
+      await harness.navigateByUrl(`${projectUrl}/settings`);
+
+      expect(router.url).toBe(`${projectUrl}/settings/general`);
+    });
+
+    it('should send a member to the tasks', async () => {
+      projectService.getProject.mockReturnValue(of(member));
+
+      await harness.navigateByUrl(`${projectUrl}/settings/members`);
+
+      expect(router.url).toBe(`${projectUrl}/tasks`);
+    });
+
+    it('should show the edited project in the shell after a reload', async () => {
+      const shell = TestBed.inject(ShellContextService);
+      await harness.navigateByUrl(`${projectUrl}/settings/general`);
+      const renamed = { ...admin, name: 'Hub' };
+      projectService.getProject.mockReturnValue(of(renamed));
+
+      await reload();
+
+      expect(router.url).toBe(`${projectUrl}/settings/general`);
+      expect(shell.context()?.data['project']).toBe(renamed);
+    });
+
+    it('should leave the settings after a reload when the user is no longer an admin', async () => {
+      const shell = TestBed.inject(ShellContextService);
+      await harness.navigateByUrl(`${projectUrl}/settings/members`);
+      projectService.getProject.mockReturnValue(of(member));
+
+      await reload();
+
+      expect(router.url).toBe(`${projectUrl}/tasks`);
+      expect(shell.context()?.navItems.map((item) => item.path)).toEqual(['tasks', 'workflow']);
+    });
   });
 });

@@ -40,7 +40,7 @@ public class TaskdulePlugin implements ModulePlugin {
     @Override
     public Map<Language, RoleText> getSystemRoleTexts() {
         return Map.of(
-                Language.IT, new RoleText("Gestore progetti", "Gestisce i progetti e i loro workflow"),
-                Language.EN, new RoleText("Project manager", "Manages the projects and their workflows"));
+                Language.IT, new RoleText("Gestore progetti", "Gestisce tutti i progetti e il workflow di default"),
+                Language.EN, new RoleText("Project manager", "Manages all the projects and the default workflow"));
     }
 }

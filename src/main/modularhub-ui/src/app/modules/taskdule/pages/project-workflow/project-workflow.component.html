@@ -3,7 +3,7 @@
     <h1 class="text-2xl font-semibold">
       {{ 'modules.taskdule.pages.project-workflow.title' | translate }}
     </h1>
-    @if (!canManage()) {
+    @if (!canManage) {
       <p-tag
         severity="secondary"
         icon="pi pi-lock"
@@ -11,7 +11,7 @@
       />
     }
   </div>
-  @if (canManage() && !loading()) {
+  @if (canManage && !loading()) {
     <p-button
       [label]="'modules.taskdule.pages.project-workflow.new-state' | translate"
       [disabled]="creating()"
@@ -29,7 +29,7 @@
     <app-workflow-states
       [states]="workflow().states"
       [transitions]="workflow().transitions"
-      [canManage]="canManage()"
+      [canManage]="canManage"
       [selectedId]="listSelectedId()"
       [draftName]="draftName()"
       (selectState)="onSelectState($event)"
@@ -43,7 +43,7 @@
         (cancelled)="creating.set(false)"
       />
     } @else if (shown(); as shown) {
-      @if (canManage()) {
+      @if (canManage) {
         <app-workflow-state-editor
           [state]="shown"
           [states]="workflow().states"

@@ -2,7 +2,7 @@ package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 
 import com.marcoaga02.modularhub.config.BaseControllerSecurityTest;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.TaskService;
-import com.marcoaga02.modularhub.modules.taskdule.security.TaskPermissions;
+import com.marcoaga02.modularhub.modules.taskdule.security.ProjectPermissions;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TaskController.class)
-@Import(TaskPermissions.class)
+@Import(ProjectPermissions.class)
 class TaskControllerSecurityTest extends BaseControllerSecurityTest {
 
     private static final String TASKS_URL = "/taskdule/projects/project-uuid/tasks";
@@ -39,11 +39,8 @@ class TaskControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_UPDATE,
-                TaskdulePermissions.PROJECT_DELETE,
-                TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
-                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE,
-                TaskdulePermissions.TASK_CREATE
+                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getProjectTasks_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
             performWithPermissions(request(), permission).andExpect(status().isOk());
@@ -74,19 +71,13 @@ class TaskControllerSecurityTest extends BaseControllerSecurityTest {
         }
 
         @Test
-        void createTask_shouldReturnCreated_whenUserHasCreatePermission() throws Exception {
-            performWithPermissions(request(), TaskdulePermissions.TASK_CREATE).andExpect(status().isCreated());
+        void createTask_shouldReturnCreated_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isCreated());
         }
 
         @Test
-        void createTask_shouldReturnForbidden_whenUserHasOtherTaskdulePermissions() throws Exception {
-            assertForbidden(request(),
-                    TaskdulePermissions.PROJECT_READ,
-                    TaskdulePermissions.PROJECT_CREATE,
-                    TaskdulePermissions.PROJECT_UPDATE,
-                    TaskdulePermissions.PROJECT_DELETE,
-                    TaskdulePermissions.PROJECT_WORKFLOW_MANAGE,
-                    TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE);
+        void createTask_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
 
             verifyNoInteractions(taskService);
         }

@@ -25,13 +25,13 @@ public class ProjectController implements ProjectApi {
     }
 
     @Override
-    @PreAuthorize("@projectPermissions.canReadProjects()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<List<ProjectResponseDTO>> getAllProjects(String text, Pageable pageable) {
         return PageResponseEntity.fromPage(projectService.getAllProjects(new ProjectCriteriaDTO(text), pageable));
     }
 
     @Override
-    @PreAuthorize("@projectPermissions.canReadProjects()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<ProjectResponseDTO> getProjectByUuid(String uuid) {
         return ResponseEntity.ok(projectService.getProject(uuid));
     }
@@ -45,13 +45,13 @@ public class ProjectController implements ProjectApi {
     }
 
     @Override
-    @PreAuthorize("@projectPermissions.canUpdateProjects()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<ProjectResponseDTO> updateProject(String uuid, ProjectUpdateRequestDTO project) {
         return ResponseEntity.ok(projectService.updateProject(uuid, project));
     }
 
     @Override
-    @PreAuthorize("@projectPermissions.canDeleteProjects()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<Void> deleteProjectByUuid(String uuid) {
         projectService.deleteProject(uuid);
 

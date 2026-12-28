@@ -1,0 +1,170 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormGroup, FormGroupDirective, NgModel } from '@angular/forms';
+import { By } from '@angular/platform-browser';
+import { provideTranslateService } from '@ngx-translate/core';
+import { Button } from 'primeng/button';
+import { Checkbox } from 'primeng/checkbox';
+import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { ProgressSpinner } from 'primeng/progressspinner';
+import { of, throwError } from 'rxjs';
+import { UUID } from 'app/core/api/models/uuid';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { ProjectMemberCandidateResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
+import { ProjectMemberAddComponent } from 'app/modules/taskdule/pages/project-member-add/project-member-add.component';
+
+describe('ProjectMemberAddComponent', () => {
+  const ADD = 'modules.taskdule.pages.project-member-add.add';
+  const CANCEL = 'general.button.label.cancel';
+  const projectId = 'project-id' as UUID;
+  const mario = candidate('Mario', 'Rossi');
+  const luisa = candidate('Luisa', 'Bianchi');
+  const added = [{ ...mario, role: ProjectRole.Member }];
+
+  function candidate(firstname: string, lastname: string): ProjectMemberCandidateResponse {
+    return { userId: `${firstname}-id` as UUID, firstname, lastname, username: firstname };
+  }
+
+  let fixture: ComponentFixture<ProjectMemberAddComponent>;
+  let ref: DynamicDialogRef;
+  let closedWith: unknown[];
+  let projectMemberService: {
+    getCandidates: ReturnType<typeof vi.fn>;
+    addMembers: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    ref = new DynamicDialogRef();
+    closedWith = [];
+    ref.onClose.subscribe((result) => closedWith.push(result));
+    projectMemberService = {
+      getCandidates: vi.fn().mockReturnValue(of([luisa, mario])),
+      addMembers: vi.fn().mockReturnValue(of(added)),
+    };
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function createComponent() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(),
+        { provide: DynamicDialogConfig, useValue: { data: { projectId } } },
+        { provide: DynamicDialogRef, useValue: ref },
+        { provide: ProjectMemberService, useValue: projectMemberService },
+      ],
+    });
+    fixture = TestBed.createComponent(ProjectMemberAddComponent);
+  }
+
+  async function setUp() {
+    createComponent();
+    await fixture.whenStable();
+  }
+
+  function form(): FormGroup {
+    return fixture.debugElement
+      .query(By.directive(FormGroupDirective))
+      .injector.get(FormGroupDirective).form;
+  }
+
+  function shownIds(): UUID[] {
+    return fixture.debugElement
+      .queryAll(By.directive(Checkbox))
+      .map((debug) => (debug.componentInstance as Checkbox).value);
+  }
+
+  async function search(text: string) {
+    fixture.debugElement.query(By.directive(NgModel)).injector.get(NgModel).viewToModelUpdate(text);
+    await fixture.whenStable();
+  }
+
+  function button(label: string): Button {
+    return fixture.debugElement
+      .queryAll(By.directive(Button))
+      .map((debug) => debug.componentInstance as Button)
+      .find((instance) => instance.label === label)!;
+  }
+
+  async function click(label: string) {
+    button(label).onClick.emit(new MouseEvent('click'));
+    await fixture.whenStable();
+  }
+
+  it('should start with nobody selected and the member role', async () => {
+    await setUp();
+
+    expect(projectMemberService.getCandidates).toHaveBeenCalledWith(projectId);
+    expect(shownIds()).toEqual([luisa.userId, mario.userId]);
+    expect(form().value).toEqual({ userIds: [], role: ProjectRole.Member });
+  });
+
+  it('should keep the selected people while searching for others', async () => {
+    await setUp();
+    form().patchValue({ userIds: [mario.userId] });
+
+    await search('luisa');
+
+    expect(shownIds()).toEqual([luisa.userId]);
+    expect(form().value.userIds).toEqual([mario.userId]);
+  });
+
+  it('should add the selected people with the chosen role and close with them', async () => {
+    await setUp();
+    const value = { userIds: [mario.userId, luisa.userId], role: ProjectRole.Admin };
+    form().setValue(value);
+
+    await click(ADD);
+
+    expect(projectMemberService.addMembers).toHaveBeenCalledWith(projectId, value);
+    expect(closedWith).toEqual([added]);
+  });
+
+  it('should show the error instead of adding when nobody is selected', async () => {
+    await setUp();
+
+    await click(ADD);
+
+    expect(projectMemberService.addMembers).not.toHaveBeenCalled();
+    expect(form().controls['userIds'].touched).toBe(true);
+    expect(closedWith).toEqual([]);
+  });
+
+  it('should stay open and allow to add again when the people cannot be added', async () => {
+    projectMemberService.addMembers.mockReturnValue(throwError(() => new Error('conflict')));
+    await setUp();
+    form().patchValue({ userIds: [mario.userId] });
+
+    await click(ADD);
+
+    expect(closedWith).toEqual([]);
+    expect(button(ADD).loading).toBe(false);
+    expect(form().value.userIds).toEqual([mario.userId]);
+  });
+
+  it('should stop loading when the candidates cannot be loaded', () => {
+    vi.useFakeTimers();
+    projectMemberService.getCandidates.mockReturnValue(throwError(() => new Error('unavailable')));
+    createComponent();
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.directive(ProgressSpinner))).not.toBeNull();
+
+    vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+    expect(shownIds()).toEqual([]);
+  });
+
+  it('should close without adding', async () => {
+    await setUp();
+    form().patchValue({ userIds: [mario.userId] });
+
+    await click(CANCEL);
+
+    expect(projectMemberService.addMembers).not.toHaveBeenCalled();
+    expect(closedWith).toEqual([undefined]);
+  });
+});

@@ -11,32 +11,24 @@
       }
     </span>
   </div>
-  @if (canCreate()) {
-    <p-button
-      icon="pi pi-plus"
-      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-      (onClick)="onAddClick()"
-    />
-  }
+  <p-button
+    icon="pi pi-plus"
+    [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+    (onClick)="onAddClick()"
+  />
 </div>
 
 @if (isProjectEmpty()) {
   <app-empty-state
     icon="pi pi-file"
     heading="modules.taskdule.pages.task-list.empty.title"
-    [message]="
-      canCreate()
-        ? 'modules.taskdule.pages.task-list.empty.create'
-        : 'modules.taskdule.pages.task-list.empty.read-only'
-    "
+    message="modules.taskdule.pages.task-list.empty.create"
   >
-    @if (canCreate()) {
-      <p-button
-        icon="pi pi-plus"
-        [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-        (onClick)="onAddClick()"
-      />
-    }
+    <p-button
+      icon="pi pi-plus"
+      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+      (onClick)="onAddClick()"
+    />
   </app-empty-state>
 } @else {
   <app-task-filters
@@ -45,10 +37,10 @@
     (criteriaChange)="onCriteriaChange($event)"
   />
   <div
-    class="overflow-hidden rounded-xl border bg-content transition-opacity"
+    class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content transition-opacity"
     [class.opacity-60]="loading() && !showSkeleton()"
   >
-    <p-table [value]="tasks()" dataKey="id">
+    <p-table class="min-h-0" [value]="tasks()" dataKey="id" [scrollable]="true" scrollHeight="flex">
       <ng-template #header>
         <tr>
           <th scope="col" class="w-8"></th>

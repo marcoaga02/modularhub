@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 @Component("projectPermissions")
 public class ProjectPermissions {
 
-    public boolean canReadProjects() {
+    public boolean canAccessProjects() {
         return SecurityUtils.hasAnyPermission(TaskdulePermissions.ALL);
     }
 
@@ -15,12 +15,8 @@ public class ProjectPermissions {
         return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_CREATE);
     }
 
-    public boolean canUpdateProjects() {
-        return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_UPDATE);
-    }
-
-    public boolean canDeleteProjects() {
-        return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_DELETE);
+    public boolean canManageAllProjects() {
+        return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_MANAGE_ALL);
     }
 
 }

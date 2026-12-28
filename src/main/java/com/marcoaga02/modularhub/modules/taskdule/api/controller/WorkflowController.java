@@ -22,13 +22,13 @@ public class WorkflowController implements WorkflowApi {
     }
 
     @Override
-    @PreAuthorize("@workflowPermissions.canReadWorkflow()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<WorkflowResponseDTO> getWorkflow(String uuid) {
         return ResponseEntity.ok(workflowService.getWorkflow(uuid));
     }
 
     @Override
-    @PreAuthorize("@workflowPermissions.canManageWorkflow()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<WorkflowStateResponseDTO> createWorkflowState(String uuid, WorkflowStateRequestDTO state) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -36,14 +36,14 @@ public class WorkflowController implements WorkflowApi {
     }
 
     @Override
-    @PreAuthorize("@workflowPermissions.canManageWorkflow()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<WorkflowStateResponseDTO> updateWorkflowState(String uuid, String stateUuid,
                                                                         WorkflowStateRequestDTO state) {
         return ResponseEntity.ok(workflowService.updateState(uuid, stateUuid, state));
     }
 
     @Override
-    @PreAuthorize("@workflowPermissions.canManageWorkflow()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<Void> deleteWorkflowState(String uuid, String stateUuid, String targetStateUuid) {
         workflowService.deleteState(uuid, stateUuid, targetStateUuid);
 
@@ -51,7 +51,7 @@ public class WorkflowController implements WorkflowApi {
     }
 
     @Override
-    @PreAuthorize("@workflowPermissions.canManageWorkflow()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<Void> reorderWorkflowStates(String uuid, WorkflowStateOrderRequestDTO order) {
         workflowService.reorderStates(uuid, order);
 
@@ -59,7 +59,7 @@ public class WorkflowController implements WorkflowApi {
     }
 
     @Override
-    @PreAuthorize("@workflowPermissions.canManageWorkflow()")
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<Void> updateWorkflowTransitions(String uuid, WorkflowTransitionsRequestDTO transitions) {
         workflowService.updateTransitions(uuid, transitions);
 

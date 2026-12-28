@@ -10,11 +10,11 @@ import { Table } from 'primeng/table';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
-import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   ProjectResponse,
+  ProjectRole,
   TaskListResponse,
   TaskPriority,
   TaskResponse,
@@ -29,13 +29,17 @@ import {
   TaskFormConfig,
 } from 'app/modules/taskdule/pages/task-form/task-form.component';
 import { TaskListComponent } from 'app/modules/taskdule/pages/task-list/task-list.component';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 describe('TaskListComponent', () => {
   const DEBOUNCE_MS = 200;
   const NEW_TASK = 'modules.taskdule.pages.task-list.new-task';
 
-  const project: ProjectResponse = { id: 'project-id' as UUID, name: 'Website', code: 'WEB' };
+  const project: ProjectResponse = {
+    id: 'project-id' as UUID,
+    name: 'Website',
+    code: 'WEB',
+    role: ProjectRole.Member,
+  };
   const banner = taskWith('banner-id', 'WEB-1', 'Cookie banner');
   const footer = taskWith('footer-id', 'WEB-2', 'Footer links');
 
@@ -69,7 +73,6 @@ describe('TaskListComponent', () => {
   let taskService: {
     getTasks: Mock<(projectId: UUID, criteria: TaskCriteria) => Observable<TaskListResponse>>;
   };
-  let granted: string[];
   let dialogService: {
     open: Mock<
       (
@@ -85,7 +88,6 @@ describe('TaskListComponent', () => {
     taskService = {
       getTasks: vi.fn().mockReturnValue(of(listOf([banner, footer]))),
     };
-    granted = Object.values(TaskdulePermissions);
     dialogService = {
       open: vi.fn(() => {
         formDialogClose = new Subject();
@@ -109,10 +111,6 @@ describe('TaskListComponent', () => {
         {
           provide: WorkflowService,
           useValue: { getWorkflow: () => of({ states, transitions: [] }) },
-        },
-        {
-          provide: AccountService,
-          useValue: { hasPermission: (permission: string) => granted.includes(permission) },
         },
         { provide: DialogService, useValue: dialogService },
       ],
@@ -263,14 +261,6 @@ describe('TaskListComponent', () => {
   });
 
   describe('add', () => {
-    it('should not show the new task button without the create permission', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ];
-
-      await setUp();
-
-      expect(button(NEW_TASK)).toBeUndefined();
-    });
-
     it('should open the task form of the project', async () => {
       await setUp();
 

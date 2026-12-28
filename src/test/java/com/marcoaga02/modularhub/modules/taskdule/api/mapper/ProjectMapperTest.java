@@ -2,8 +2,10 @@ package com.marcoaga02.modularhub.modules.taskdule.api.mapper;
 
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -21,22 +23,22 @@ class ProjectMapperTest {
         void toDto_shouldExposeUuidAsId() {
             Project project = new Project();
 
-            assertThat(mapper.toDto(project).getId()).isEqualTo(project.getUuid());
+            assertThat(mapper.toDto(project, ProjectRole.MEMBER).getId()).isEqualTo(project.getUuid());
         }
 
         @Test
-        void toDto_shouldCopyNameDescriptionAndCode() {
-            ProjectResponseDTO dto = mapper.toDto(project("ALPHA"));
+        void toDto_shouldCopyNameDescriptionCodeAndRole() {
+            ProjectResponseDTO dto = mapper.toDto(project("ALPHA"), ProjectRole.ADMIN);
 
             assertThat(dto)
                     .extracting(ProjectResponseDTO::getName, ProjectResponseDTO::getDescription,
-                            ProjectResponseDTO::getCode)
-                    .containsExactly("name-ALPHA", "description-ALPHA", "ALPHA");
+                            ProjectResponseDTO::getCode, ProjectResponseDTO::getRole)
+                    .containsExactly("name-ALPHA", "description-ALPHA", "ALPHA", ProjectRoleDTO.ADMIN);
         }
 
         @Test
-        void toDto_shouldReturnNull_whenProjectIsNull() {
-            assertThat(mapper.toDto(null)).isNull();
+        void toDto_shouldReturnNull_whenProjectAndRoleAreNull() {
+            assertThat(mapper.toDto(null, null)).isNull();
         }
     }
 

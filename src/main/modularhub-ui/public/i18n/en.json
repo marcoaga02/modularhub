@@ -116,11 +116,18 @@
         "self-deletion": "Cannot delete the current user"
       },
       "project": {
+        "admin-required": "Only a project admin can perform this operation",
         "already-exists": {
           "code": "The code {{value}} has already been used by an existing or deleted project",
           "name": "A project named {{value}} already exists"
         },
         "not-found": "Project not found"
+      },
+      "project-member": {
+        "already-exists": "At least one of the selected people is already a member of the project",
+        "last-admin": "The project needs at least one active admin",
+        "not-eligible": "At least one of the selected people is not active or has no access to Taskdule",
+        "not-found": "Project member not found"
       },
       "role": {
         "already-exists": "A role named {{name}} already exists ({{language}})",
@@ -247,6 +254,15 @@
       "description": "Description",
       "name": "Name"
     },
+    "project-member": {
+      "name": "Name",
+      "role": "Role",
+      "roles": {
+        "ADMIN": "Administrator",
+        "MEMBER": "Member"
+      },
+      "username": "Username"
+    },
     "task": {
       "description": "Description",
       "name": "Name",
@@ -304,8 +320,15 @@
             "name": "E.g. Personal website"
           },
           "required-fields": "Required fields",
-          "subtitle": "Name, code and description",
-          "task-keys": "Tasks will be"
+          "subtitle": "Name, code and description"
+        },
+        "project-general": {
+          "delete": {
+            "message": "Deletes the project with all its tasks. This cannot be undone.",
+            "title": "Delete project"
+          },
+          "no-description": "No description",
+          "title": "General"
         },
         "project-list": {
           "all-projects": "All projects",
@@ -319,13 +342,71 @@
             },
             "no-projects": {
               "create": "Create the first project to organise the team tasks.",
-              "read-only": "Projects will appear here once they are created.",
+              "read-only": "The projects will appear here once you become a member.",
               "title": "No projects yet"
             }
           },
           "filter-placeholder": "Search projects",
           "new-project": "New project",
           "title": "Projects"
+        },
+        "project-member-add": {
+          "add": "Add",
+          "empty": {
+            "filtered": "No people found",
+            "no-candidates": "Everyone with access to Taskdule is already a member"
+          },
+          "people": "People",
+          "required": "Choose at least one person",
+          "search": "Search people",
+          "selected": {
+            "one": "{{count}} person selected",
+            "other": "{{count}} people selected"
+          },
+          "title": "Add members"
+        },
+        "project-member-remove": {
+          "current-user": {
+            "confirm": "Leave",
+            "message": "You will no longer see the project and its tasks.",
+            "title": "Leave the project?"
+          },
+          "other": {
+            "confirm": "Remove",
+            "message": "They will no longer see the project and its tasks.",
+            "title": "Remove {{name}} from the project?"
+          }
+        },
+        "project-member-role": {
+          "no-changes": "No changes",
+          "save": "Save role",
+          "title": "Change role"
+        },
+        "project-members": {
+          "add": "Add members",
+          "change-role": "Change role",
+          "messages": {
+            "added": {
+              "one": "{{count}} member added",
+              "other": "{{count}} members added"
+            },
+            "left": "You are no longer a member of the project",
+            "removed": "Member removed from the project",
+            "role-changed": "Role changed successfully"
+          },
+          "only-admin": "This is the only administrator: appoint another one first",
+          "remove": "Remove from project",
+          "title": "Members",
+          "you": "you"
+        },
+        "project-role-options": {
+          "descriptions": {
+            "ADMIN": "Manages members, workflow and settings",
+            "MEMBER": "Views the project and creates tasks"
+          }
+        },
+        "project-task-keys": {
+          "label": "Tasks will be"
         },
         "project-workflow": {
           "delete-state": {
@@ -378,7 +459,6 @@
               "message": "No task matches the search or the filters.",
               "title": "No tasks found"
             },
-            "read-only": "This project has no tasks yet.",
             "title": "No tasks yet"
           },
           "filtered-count": {
@@ -453,6 +533,9 @@
           "new-state": "New state",
           "title": "States"
         }
+      },
+      "routes": {
+        "settings": "Settings"
       }
     },
     "user-management": {
@@ -554,11 +637,8 @@
     "ROLE_MANAGEMENT": "Role and permission management",
     "PROJECT_READ": "Project viewing",
     "PROJECT_CREATE": "Project creation",
-    "PROJECT_UPDATE": "Project editing",
-    "PROJECT_DELETE": "Project deletion",
-    "PROJECT_WORKFLOW_MANAGE": "Project workflow management",
+    "PROJECT_MANAGE_ALL": "All projects management",
     "DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
-    "TASK_CREATE": "Task creation",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
     "USER_UPDATE": "Edit users",
@@ -572,13 +652,10 @@
     },
     "descriptions": {
       "ROLE_MANAGEMENT": "Create roles and choose their permissions",
-      "PROJECT_READ": "Views the list of projects",
-      "PROJECT_CREATE": "Creates new projects (includes viewing)",
-      "PROJECT_UPDATE": "Edits the name and description of projects (includes viewing)",
-      "PROJECT_DELETE": "Deletes projects (includes viewing)",
-      "PROJECT_WORKFLOW_MANAGE": "Configures the states and transitions of project workflows (includes viewing)",
+      "PROJECT_READ": "Views the projects the user is a member of",
+      "PROJECT_CREATE": "Creates new projects, becoming their admin (includes viewing)",
+      "PROJECT_MANAGE_ALL": "Views and manages every project as an admin, even without being a member (includes viewing)",
       "DEFAULT_WORKFLOW_MANAGE": "Configures the states and transitions of the default workflow, copied into new projects (includes viewing)",
-      "TASK_CREATE": "Creates tasks in the projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",
       "USER_UPDATE": "Edit the data of existing users (includes viewing)",

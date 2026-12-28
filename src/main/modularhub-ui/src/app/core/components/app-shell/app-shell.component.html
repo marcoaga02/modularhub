@@ -54,19 +54,46 @@
           <a
             [routerLink]="item.path || '.'"
             [relativeTo]="navRoute()"
-            routerLinkActive="bg-highlight text-on-highlight"
+            routerLinkActive="text-on-highlight"
             [routerLinkActiveOptions]="{ exact: !item.path }"
             #link="routerLinkActive"
             class="flex h-10 items-center gap-3 rounded-lg px-3.5 hover:bg-content-hover"
+            [class.bg-highlight]="link.isActive && !(item.children && isExpanded())"
+            (click)="onNavItemClick(item)"
           >
             <i class="shrink-0 text-lg" [class]="item.icon"></i>
             @if (isExpanded()) {
               <span class="flex-1 truncate text-sm">{{ item.labelKey | translate }}</span>
-              @if (link.isActive) {
+              @if (item.children) {
+                <i
+                  class="shrink-0 text-xs"
+                  [class]="link.isActive ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                ></i>
+              } @else if (link.isActive) {
                 <span class="size-1.5 shrink-0 rounded-full bg-accent"></span>
               }
             }
           </a>
+          @if (item.children && link.isActive && isExpanded()) {
+            <ul class="mt-1 ml-5.5 flex flex-col gap-1 border-l pl-2">
+              @for (child of item.children; track child.path) {
+                <li>
+                  <a
+                    [routerLink]="[item.path, child.path]"
+                    [relativeTo]="navRoute()"
+                    routerLinkActive="bg-highlight text-on-highlight"
+                    #childLink="routerLinkActive"
+                    class="flex h-9 items-center gap-3 rounded-lg px-3 hover:bg-content-hover"
+                  >
+                    <span class="flex-1 truncate text-sm">{{ child.labelKey | translate }}</span>
+                    @if (childLink.isActive) {
+                      <span class="size-1.5 shrink-0 rounded-full bg-accent"></span>
+                    }
+                  </a>
+                </li>
+              }
+            </ul>
+          }
         </li>
       }
     </ul>

@@ -49,10 +49,13 @@
     </app-empty-state>
   }
   <div
-    class="@container max-h-full min-w-68 flex-1 overflow-auto rounded-xl border bg-content"
-    [class.hidden]="isEmpty()"
+    class="@container max-h-full min-w-68 flex-1 flex-col overflow-hidden rounded-xl border bg-content"
+    [class]="isEmpty() ? 'hidden' : 'flex'"
   >
     <p-table
+      class="min-h-0"
+      [scrollable]="true"
+      scrollHeight="flex"
       [value]="users()"
       [lazy]="true"
       [loading]="loading()"

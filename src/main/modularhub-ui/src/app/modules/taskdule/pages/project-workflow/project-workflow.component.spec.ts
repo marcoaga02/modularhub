@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -8,9 +8,9 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
-import { AccountService } from 'app/core/api/services/account.service';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
+  ProjectRole,
   WorkflowResponse,
   WorkflowStateResponse,
   WorkflowTransition,
@@ -25,11 +25,11 @@ import {
 import { WorkflowStateEditorComponent } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.component';
 import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 describe('ProjectWorkflowComponent', () => {
   const NEW_STATE = 'modules.taskdule.pages.project-workflow.new-state';
   const projectId = 'project-id' as UUID;
+  const project = { id: projectId, name: 'Website', code: 'WEB' };
   const todo = stateWith('To do', true);
   const doing = stateWith('Doing');
   const done = stateWith('Done', false, true);
@@ -49,7 +49,7 @@ describe('ProjectWorkflowComponent', () => {
   }
 
   let fixture: ComponentFixture<ProjectWorkflowComponent>;
-  let granted: string[];
+  let role: ProjectRole;
   let confirmAccepted: boolean;
   let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
   let dialogService: {
@@ -71,7 +71,7 @@ describe('ProjectWorkflowComponent', () => {
   };
 
   beforeEach(() => {
-    granted = [TaskdulePermissions.PROJECT_WORKFLOW_MANAGE];
+    role = ProjectRole.Admin;
     confirmAccepted = true;
     confirmDialog = {
       confirm: vi.fn((_header: string, _message: string, accept: () => void) => {
@@ -103,11 +103,7 @@ describe('ProjectWorkflowComponent', () => {
         provideTranslateService(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ uuid: projectId }) } },
-        },
-        {
-          provide: AccountService,
-          useValue: { hasPermission: (permission: string) => granted.includes(permission) },
+          useValue: { snapshot: { data: { project: { ...project, role } } } },
         },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: DialogService, useValue: dialogService },
@@ -175,7 +171,7 @@ describe('ProjectWorkflowComponent', () => {
       expect(editorPanel().state()).toBe(todo);
     });
 
-    it('should allow to manage the workflow with the workflow permission', async () => {
+    it('should allow to an admin of the project to manage the workflow', async () => {
       await setUp();
 
       expect(statesPanel().canManage()).toBe(true);
@@ -183,8 +179,8 @@ describe('ProjectWorkflowComponent', () => {
       expect(fixture.debugElement.query(By.directive(WorkflowStateViewComponent))).toBeNull();
     });
 
-    it('should show the workflow read only without the workflow permission', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ];
+    it('should show the workflow read only to a member of the project', async () => {
+      role = ProjectRole.Member;
 
       await setUp();
 
@@ -218,7 +214,7 @@ describe('ProjectWorkflowComponent', () => {
     });
 
     it('should show the state chosen from the transitions of the shown one', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ];
+      role = ProjectRole.Member;
       await setUp();
 
       viewPanel().selectState.emit(doing.id);

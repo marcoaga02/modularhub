@@ -1,0 +1,98 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Avatar } from 'primeng/avatar';
+import { Button } from 'primeng/button';
+import { Checkbox } from 'primeng/checkbox';
+import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
+import { ProgressSpinner } from 'primeng/progressspinner';
+import { retry } from 'rxjs';
+import { UUID } from 'app/core/api/models/uuid';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { ProjectMemberCandidateResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
+import { filterCandidates } from 'app/modules/taskdule/pages/project-member-add/project-member-add.utils';
+import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
+
+export interface ProjectMemberAddConfig {
+  projectId: UUID;
+}
+
+@Component({
+  selector: 'app-project-member-add',
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    TranslatePipe,
+    Avatar,
+    Button,
+    Checkbox,
+    IconField,
+    InputIcon,
+    InputText,
+    Message,
+    ProgressSpinner,
+    ProjectRoleOptionsComponent,
+  ],
+  templateUrl: './project-member-add.component.html',
+  host: { class: 'flex min-h-0 flex-1 flex-col' },
+})
+export class ProjectMemberAddComponent {
+  private readonly config =
+    inject<DynamicDialogConfig<ProjectMemberAddConfig>>(DynamicDialogConfig);
+  private readonly ref = inject(DynamicDialogRef);
+  private readonly projectMemberService = inject(ProjectMemberService);
+
+  private readonly projectId = this.config.data!.projectId;
+  protected readonly getFullName = getFullName;
+  protected readonly getInitials = getInitials;
+  protected readonly membersForm = inject(FormBuilder).nonNullable.group({
+    userIds: [[] as UUID[], Validators.required],
+    role: [ProjectRole.Member as ProjectRole],
+  });
+
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly candidates = signal<ProjectMemberCandidateResponse[] | null>(null);
+  protected readonly searchText = signal('');
+
+  protected readonly shownCandidates = computed(() =>
+    filterCandidates(this.candidates() ?? [], this.searchText()),
+  );
+
+  constructor() {
+    this.projectMemberService
+      .getCandidates(this.projectId)
+      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .subscribe({
+        next: (candidates) => {
+          this.candidates.set(candidates);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
+  }
+
+  protected onCancelClick() {
+    this.ref.close();
+  }
+
+  protected onAddClick() {
+    if (this.membersForm.invalid) {
+      this.membersForm.markAllAsTouched();
+      return;
+    }
+
+    this.saving.set(true);
+    this.projectMemberService.addMembers(this.projectId, this.membersForm.getRawValue()).subscribe({
+      next: (added) => this.ref.close(added),
+      error: () => this.saving.set(false),
+    });
+  }
+}

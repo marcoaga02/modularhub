@@ -1,0 +1,21 @@
+<ng-content />
+@for (role of roles; track role) {
+  <label
+    [for]="'role-' + role"
+    class="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-content-hover"
+  >
+    <p-radiobutton
+      name="project-role"
+      class="mt-0.5"
+      [formControl]="control()"
+      [value]="role"
+      [inputId]="'role-' + role"
+    />
+    <span class="flex min-w-0 flex-col">
+      <span class="font-medium">{{ 'model.project-member.roles.' + role | translate }}</span>
+      <span class="text-sm text-muted">
+        {{ 'modules.taskdule.pages.project-role-options.descriptions.' + role | translate }}
+      </span>
+    </span>
+  </label>
+}

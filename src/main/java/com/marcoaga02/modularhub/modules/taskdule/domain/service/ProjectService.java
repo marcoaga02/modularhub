@@ -6,9 +6,9 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAlreadyExistsException;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.ProjectMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.specification.ProjectSpecification;
 import org.springframework.data.domain.Page;
@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.Map;
 
 @Service
 public class ProjectService {
@@ -29,23 +30,35 @@ public class ProjectService {
 
     private final WorkflowService workflowService;
 
+    private final ProjectAccessService projectAccessService;
+
+    private final ProjectMemberService projectMemberService;
+
     public ProjectService(ProjectRepository projectRepository, ProjectMapper projectMapper,
-                          AccountService accountService, WorkflowService workflowService) {
+                          AccountService accountService, WorkflowService workflowService,
+                          ProjectAccessService projectAccessService, ProjectMemberService projectMemberService) {
         this.projectRepository = projectRepository;
         this.projectMapper = projectMapper;
         this.accountService = accountService;
         this.workflowService = workflowService;
+        this.projectAccessService = projectAccessService;
+        this.projectMemberService = projectMemberService;
     }
 
     @Transactional(readOnly = true)
     public Page<ProjectResponseDTO> getAllProjects(ProjectCriteriaDTO criteria, Pageable pageable) {
-        return projectRepository.findAll(ProjectSpecification.byCriteria(criteria), pageable)
-                .map(projectMapper::toDto);
+        Page<Project> projects = projectRepository.findAll(
+                ProjectSpecification.byCriteria(criteria).and(projectAccessService.visibleProjects()), pageable);
+        Map<Project, ProjectRole> roles = projectAccessService.getRoles(projects.getContent());
+
+        return projects.map(project -> projectMapper.toDto(project, roles.get(project)));
     }
 
     @Transactional(readOnly = true)
     public ProjectResponseDTO getProject(String uuid) {
-        return projectMapper.toDto(findProjectOrElseThrow(uuid));
+        Project project = projectAccessService.getVisibleProject(uuid);
+
+        return projectMapper.toDto(project, projectAccessService.getRole(project));
     }
 
     @Transactional
@@ -64,13 +77,14 @@ public class ProjectService {
         projectMapper.updateEntity(dto, project);
         Project saved = projectRepository.saveAndFlush(project);
         workflowService.copyDefaultWorkflow(saved, accountService.getCurrentLanguage());
+        projectMemberService.addCurrentUserAsAdmin(saved);
 
-        return projectMapper.toDto(saved);
+        return projectMapper.toDto(saved, ProjectRole.ADMIN);
     }
 
     @Transactional
     public ProjectResponseDTO updateProject(String uuid, ProjectUpdateRequestDTO dto) {
-        Project project = findProjectOrElseThrow(uuid);
+        Project project = projectAccessService.getManageableProject(uuid);
         dto.setName(dto.getName().strip());
 
         if (projectRepository.existsByNameIgnoreCaseAndDeletedOnIsNullAndUuidNot(dto.getName(), uuid)) {
@@ -79,19 +93,14 @@ public class ProjectService {
 
         projectMapper.updateEntity(dto, project);
 
-        return projectMapper.toDto(project);
+        return projectMapper.toDto(project, ProjectRole.ADMIN);
     }
 
     @Transactional
     public void deleteProject(String uuid) {
-        Project project = findProjectOrElseThrow(uuid);
+        Project project = projectAccessService.getManageableProject(uuid);
 
         project.setDeletedBy(accountService.getCurrentIdentityId());
         project.setDeletedOn(OffsetDateTime.now());
-    }
-
-    private Project findProjectOrElseThrow(String uuid) {
-        return projectRepository.findByUuidAndDeletedOnIsNull(uuid)
-                .orElseThrow(() -> new ProjectNotFoundException(uuid));
     }
 }

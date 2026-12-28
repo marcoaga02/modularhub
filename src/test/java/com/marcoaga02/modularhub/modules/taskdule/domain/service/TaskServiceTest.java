@@ -10,7 +10,6 @@ import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
-import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +51,7 @@ class TaskServiceTest {
     private TaskRepository taskRepository;
 
     @Mock
-    private ProjectRepository projectRepository;
+    private ProjectAccessService projectAccessService;
 
     @Mock
     private WorkflowStateRepository workflowStateRepository;
@@ -82,7 +81,7 @@ class TaskServiceTest {
             Task first = task(todo, 2, "001000");
             Task second = task(todo, 1, "002000");
             TaskResponseDTO secondResponse = new TaskResponseDTO();
-            when(projectRepository.findByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.of(project));
+            when(projectAccessService.getVisibleProject(PROJECT_UUID)).thenReturn(project);
             when(taskRepository.findAll(ArgumentMatchers.<Specification<Task>>any(), eq(BY_RANK))).thenReturn(List.of(first, second));
             when(taskRepository.countByProject(project)).thenReturn(12L);
             when(taskMapper.toDto(first)).thenReturn(RESPONSE);
@@ -96,8 +95,8 @@ class TaskServiceTest {
         }
 
         @Test
-        void getTasks_shouldThrowProjectNotFoundException_whenTheProjectDoesNotExist() {
-            when(projectRepository.findByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.empty());
+        void getTasks_shouldThrowProjectNotFoundException_whenTheProjectIsNotVisible() {
+            when(projectAccessService.getVisibleProject(PROJECT_UUID)).thenThrow(new ProjectNotFoundException(PROJECT_UUID));
 
             assertThatThrownBy(() -> taskService.getTasks(PROJECT_UUID, new TaskCriteriaDTO()))
                     .isInstanceOfSatisfying(ProjectNotFoundException.class, ex -> assertThat(ex.getErrorCode())
@@ -163,9 +162,10 @@ class TaskServiceTest {
         }
 
         @Test
-        void createTask_shouldThrowProjectNotFoundException_whenTheProjectDoesNotExist() {
+        void createTask_shouldThrowProjectNotFoundException_whenTheProjectIsNotVisible() {
             TaskCreateRequestDTO request = request("Login page");
-            when(projectRepository.findWithLockByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.empty());
+            when(projectAccessService.getVisibleProjectWithLock(PROJECT_UUID))
+                    .thenThrow(new ProjectNotFoundException(PROJECT_UUID));
 
             assertThatThrownBy(() -> taskService.createTask(PROJECT_UUID, request))
                     .isInstanceOfSatisfying(ProjectNotFoundException.class, ex -> assertThat(ex.getErrorCode())
@@ -175,7 +175,7 @@ class TaskServiceTest {
     }
 
     private void givenProjectWithInitialState() {
-        when(projectRepository.findWithLockByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.of(project));
+        when(projectAccessService.getVisibleProjectWithLock(PROJECT_UUID)).thenReturn(project);
         when(workflowStateRepository.findByProjectAndInitialStateTrue(project)).thenReturn(Optional.of(todo));
     }
 

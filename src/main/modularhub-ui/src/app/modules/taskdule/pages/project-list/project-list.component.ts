@@ -1,11 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
-import { DialogService } from 'primeng/dynamicdialog';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -15,22 +13,14 @@ import { debounceTime, retry, Subject } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
-import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { ProjectCardComponent } from 'app/modules/taskdule/pages/project-card/project-card.component';
-import {
-  ProjectDeleteComponent,
-  ProjectDeleteConfig,
-} from 'app/modules/taskdule/pages/project-delete/project-delete.component';
-import {
-  ProjectFormComponent,
-  ProjectFormConfig,
-} from 'app/modules/taskdule/pages/project-form/project-form.component';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
+import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/project-dialogs.service';
 
 @Component({
   selector: 'app-project-list',
@@ -51,9 +41,7 @@ import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permis
   host: { class: 'flex h-full flex-col gap-6' },
 })
 export class ProjectListComponent {
-  private readonly dialogService = inject(DialogService);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
+  private readonly projectDialogs = inject(ProjectDialogsService);
   private readonly projectService = inject(ProjectService);
   private readonly accountService = inject(AccountService);
 
@@ -78,7 +66,7 @@ export class ProjectListComponent {
   }
 
   protected onAddClick() {
-    this.openForm({}, 'creation-message', () => this.loadFirstPage());
+    this.projectDialogs.create().subscribe(() => this.loadFirstPage());
   }
 
   protected onClearFiltersClick() {
@@ -94,44 +82,11 @@ export class ProjectListComponent {
   }
 
   protected onEdit(project: ProjectResponse) {
-    this.openForm({ project }, 'edit-message', () => this.loadPage());
+    this.projectDialogs.edit(project).subscribe(() => this.loadPage());
   }
 
   protected onRemove(project: ProjectResponse) {
-    this.dialogService
-      .open<ProjectDeleteComponent, ProjectDeleteConfig>(ProjectDeleteComponent, {
-        ...FORM_DIALOG_CONFIG,
-        width: '32rem',
-        data: { project },
-      })
-      ?.onClose.subscribe((deleted: ProjectResponse | undefined) => {
-        if (deleted) {
-          this.showSuccess('delete-message');
-          this.loadPageAfterRemoval();
-        }
-      });
-  }
-
-  private openForm(data: ProjectFormConfig, messageKey: string, reload: () => void) {
-    this.dialogService
-      .open<ProjectFormComponent, ProjectFormConfig>(ProjectFormComponent, {
-        ...FORM_DIALOG_CONFIG,
-        width: '40rem',
-        data,
-      })
-      ?.onClose.subscribe((saved: ProjectResponse | undefined) => {
-        if (saved) {
-          this.showSuccess(messageKey);
-          reload();
-        }
-      });
-  }
-
-  private showSuccess(messageKey: string) {
-    this.messageService.add({
-      severity: 'success',
-      detail: this.translateService.instant(`modules.taskdule.pages.project-list.${messageKey}`),
-    });
+    this.projectDialogs.delete(project).subscribe(() => this.loadPageAfterRemoval());
   }
 
   private loadPage() {

@@ -6,7 +6,7 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectResponse } from 'app/modules/taskdule/api/generated';
+import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { ProjectDeleteComponent } from 'app/modules/taskdule/pages/project-delete/project-delete.component';
 
@@ -18,6 +18,7 @@ describe('ProjectDeleteComponent', () => {
     id: 'project-id' as UUID,
     name: 'ModularHub',
     code: 'MH',
+    role: ProjectRole.Admin,
   };
 
   let fixture: ComponentFixture<ProjectDeleteComponent>;

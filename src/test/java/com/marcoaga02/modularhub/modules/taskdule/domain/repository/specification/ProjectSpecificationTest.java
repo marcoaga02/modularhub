@@ -1,8 +1,13 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.repository.specification;
 
 import com.marcoaga02.modularhub.config.BaseRepositoryTest;
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -13,12 +18,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.OffsetDateTime;
 
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ProjectSpecificationTest extends BaseRepositoryTest {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private ProjectMemberRepository projectMemberRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -81,6 +94,22 @@ class ProjectSpecificationTest extends BaseRepositoryTest {
 
         assertThat(projectRepository.findAll(ProjectSpecification.byCriteria(new ProjectCriteriaDTO("gamma"))))
                 .isEmpty();
+    }
+
+    @Test
+    void hasMember_shouldReturnOnlyTheProjectsOfTheUser() {
+        Project alpha = save("Alpha", "ALPHA", null);
+        Project beta = save("Beta", "BETA", null);
+        save("Gamma", "GAMMA", null);
+        User mario = userRepository.save(user("mario", Language.IT));
+        User luisa = userRepository.save(user("luisa", Language.IT));
+        projectMemberRepository.save(member(alpha, mario, ProjectRole.MEMBER));
+        projectMemberRepository.save(member(alpha, luisa, ProjectRole.ADMIN));
+        projectMemberRepository.save(member(beta, luisa, ProjectRole.ADMIN));
+
+        assertThat(projectRepository.findAll(ProjectSpecification.hasMember(mario.getIdentityId())))
+                .extracting(Project::getUuid)
+                .containsExactly(alpha.getUuid());
     }
 
     private Project save(String name, String code, OffsetDateTime deletedOn) {

@@ -7,12 +7,13 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
 import { finalize, Observable, retry, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { AccountService } from 'app/core/api/services/account.service';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
+  ProjectResponse,
+  ProjectRole,
   WorkflowResponse,
   WorkflowStateRequest,
   WorkflowStateResponse,
@@ -31,7 +32,6 @@ import {
 } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.component';
 import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-queue.utils';
 
 @Component({
@@ -54,11 +54,11 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
 })
 export class ProjectWorkflowComponent implements HasUnsavedChanges {
   private readonly workflowService = inject(WorkflowService);
-  private readonly accountService = inject(AccountService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly dialogService = inject(DialogService);
-  private readonly projectId = inject(ActivatedRoute).snapshot.paramMap.get('uuid') as UUID;
+  private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
   private readonly enqueue = injectWriteQueue(() => this.fetchWorkflow());
+  protected readonly canManage = this.project.role === ProjectRole.Admin;
 
   private readonly statesComponent = viewChild(WorkflowStatesComponent);
   private readonly createComponent = viewChild(WorkflowStateCreateComponent);
@@ -69,9 +69,6 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   protected readonly creating = signal(false);
   protected readonly saving = signal(false);
 
-  protected readonly canManage = computed(() =>
-    this.accountService.hasPermission(TaskdulePermissions.PROJECT_WORKFLOW_MANAGE),
-  );
   protected readonly shown = computed(() => shownState(this.workflow().states, this.selectedId()));
   protected readonly listSelectedId = computed(() =>
     this.creating() ? undefined : this.shown()?.id,
@@ -106,7 +103,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   protected onCreate(request: WorkflowStateRequest) {
     this.saving.set(true);
     this.enqueue(
-      this.workflowService.createState(this.projectId, request).pipe(
+      this.workflowService.createState(this.project.id, request).pipe(
         switchMap((created) =>
           this.fetchWorkflow().pipe(
             tap(() => {
@@ -122,7 +119,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   }
 
   protected onUpdate({ id, request }: WorkflowStateUpdate) {
-    this.enqueue(this.thenReload(this.workflowService.updateState(this.projectId, id, request)));
+    this.enqueue(this.thenReload(this.workflowService.updateState(this.project.id, id, request)));
   }
 
   protected onRemove(state: WorkflowStateResponse) {
@@ -151,7 +148,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
     this.workflow.update((workflow) => ({ ...workflow, states }));
     this.enqueue(
       this.workflowService.reorderStates(
-        this.projectId,
+        this.project.id,
         states.map((state) => state.id),
       ),
     );
@@ -159,7 +156,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
 
   protected onTransitionsChange(transitions: WorkflowTransition[]) {
     this.workflow.update((workflow) => ({ ...workflow, transitions }));
-    this.enqueue(this.workflowService.updateTransitions(this.projectId, transitions));
+    this.enqueue(this.workflowService.updateTransitions(this.project.id, transitions));
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent) {
@@ -170,7 +167,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
 
   private deleteState(stateId: UUID, targetId?: UUID) {
     this.enqueue(
-      this.thenReload(this.workflowService.deleteState(this.projectId, stateId, targetId)),
+      this.thenReload(this.workflowService.deleteState(this.project.id, stateId, targetId)),
     );
   }
 
@@ -188,7 +185,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
 
   private fetchWorkflow() {
     return this.workflowService
-      .getWorkflow(this.projectId)
+      .getWorkflow(this.project.id)
       .pipe(tap((workflow) => this.workflow.set(workflow)));
   }
 }

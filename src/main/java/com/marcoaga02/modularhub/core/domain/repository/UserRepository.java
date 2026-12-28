@@ -1,6 +1,9 @@
 package com.marcoaga02.modularhub.core.domain.repository;
 
 import com.marcoaga02.modularhub.core.domain.model.User;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +14,10 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
+
+    @Override
+    @EntityGraph(attributePaths = "preferences")
+    List<User> findAll(Specification<User> specification, Sort sort);
 
     Optional<User> findByUuidAndDeletedOnIsNull(String uuid);
 

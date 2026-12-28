@@ -16,8 +16,20 @@ public final class TaskduleExceptionCodes {
             public static final String NOT_FOUND = "exception.model.project.not-found";
             public static final String ALREADY_EXISTS_NAME = "exception.model.project.already-exists.name";
             public static final String ALREADY_EXISTS_CODE = "exception.model.project.already-exists.code";
+            public static final String ADMIN_REQUIRED = "exception.model.project.admin-required";
 
             private Project() {
+            }
+        }
+
+        public static final class ProjectMember {
+
+            public static final String NOT_FOUND = "exception.model.project-member.not-found";
+            public static final String ALREADY_EXISTS = "exception.model.project-member.already-exists";
+            public static final String NOT_ELIGIBLE = "exception.model.project-member.not-eligible";
+            public static final String LAST_ADMIN = "exception.model.project-member.last-admin";
+
+            private ProjectMember() {
             }
         }
 

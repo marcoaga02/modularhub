@@ -67,15 +67,7 @@
           [invalid]="!!errorOf('code')"
         />
         @if (codeValid()) {
-          <div class="flex flex-wrap items-center gap-1.5 text-sm text-muted">
-            {{ 'modules.taskdule.pages.project-form.task-keys' | translate }}
-            @for (taskNumber of [1, 2]; track taskNumber) {
-              <code class="rounded bg-accent-subtle px-1.5 py-0.5 text-accent">
-                {{ code() }}-{{ taskNumber }}
-              </code>
-            }
-            …
-          </div>
+          <app-project-task-keys [code]="code()" />
         }
       </div>
       @if (errorOf('code'); as error) {

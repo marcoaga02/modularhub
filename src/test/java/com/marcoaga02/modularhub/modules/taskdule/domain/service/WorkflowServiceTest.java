@@ -9,6 +9,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateResponseD
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAdminRequiredException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialFinalStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialStateException;
@@ -22,7 +23,6 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.DefaultWorkflowSt
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
-import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.StateTaskCount;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
@@ -41,7 +41,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -75,7 +74,7 @@ class WorkflowServiceTest {
     private WorkflowStateRepository workflowStateRepository;
 
     @Mock
-    private ProjectRepository projectRepository;
+    private ProjectAccessService projectAccessService;
 
     @Mock
     private TaskRepository taskRepository;
@@ -158,7 +157,8 @@ class WorkflowServiceTest {
 
         @Test
         void getWorkflow_shouldMapTheStatesOfTheProjectInOrderWithTheirTaskCounts() {
-            givenWorkflow(todo, progress, done);
+            when(projectAccessService.getVisibleProject(PROJECT_UUID)).thenReturn(project);
+            givenStates(todo, progress, done);
             when(taskRepository.countTasksByState(project)).thenReturn(List.of(
                     new StateTaskCount(todo.getUuid(), 3), new StateTaskCount(done.getUuid(), 1)));
             when(workflowMapper.toDto(List.of(todo, progress, done), Map.of(todo.getUuid(), 3L, done.getUuid(), 1L)))
@@ -170,8 +170,9 @@ class WorkflowServiceTest {
         }
 
         @Test
-        void getWorkflow_shouldThrowProjectNotFoundException_whenProjectDoesNotExist() {
-            when(projectRepository.findByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.empty());
+        void getWorkflow_shouldThrowProjectNotFoundException_whenTheProjectIsNotVisible() {
+            when(projectAccessService.getVisibleProject(PROJECT_UUID))
+                    .thenThrow(new ProjectNotFoundException(PROJECT_UUID));
 
             assertError(() -> workflowService.getWorkflow(PROJECT_UUID), ProjectNotFoundException.class,
                     TaskduleExceptionCodes.Model.Project.NOT_FOUND);
@@ -221,11 +222,12 @@ class WorkflowServiceTest {
         }
 
         @Test
-        void createState_shouldThrowProjectNotFoundException_whenProjectDoesNotExist() {
-            when(projectRepository.findByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.empty());
+        void createState_shouldThrowProjectAdminRequiredException_whenTheUserIsNotAdminOfTheProject() {
+            when(projectAccessService.getManageableProject(PROJECT_UUID))
+                    .thenThrow(new ProjectAdminRequiredException(PROJECT_UUID));
 
             assertError(() -> workflowService.createState(PROJECT_UUID, request("Review", false, false)),
-                    ProjectNotFoundException.class, TaskduleExceptionCodes.Model.Project.NOT_FOUND);
+                    ProjectAdminRequiredException.class, TaskduleExceptionCodes.Model.Project.ADMIN_REQUIRED);
             verifyNoInteractions(workflowStateRepository, workflowMapper);
         }
     }
@@ -422,7 +424,11 @@ class WorkflowServiceTest {
     }
 
     private void givenWorkflow(WorkflowState... states) {
-        when(projectRepository.findByUuidAndDeletedOnIsNull(PROJECT_UUID)).thenReturn(Optional.of(project));
+        when(projectAccessService.getManageableProject(PROJECT_UUID)).thenReturn(project);
+        givenStates(states);
+    }
+
+    private void givenStates(WorkflowState... states) {
         when(workflowStateRepository.findByProjectOrderByPosition(project)).thenReturn(List.of(states));
     }
 
