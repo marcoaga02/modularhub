@@ -6,7 +6,7 @@ type ProjectFilter = {
 };
 
 export class ProjectCriteria extends PagedCriteria {
-  override filter: ProjectFilter;
+  filter: ProjectFilter;
 
   constructor(
     offset: number = 0,

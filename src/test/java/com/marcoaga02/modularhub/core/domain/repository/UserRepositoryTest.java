@@ -198,21 +198,21 @@ class UserRepositoryTest extends BaseRepositoryTest {
         }
 
         @Test
-        void countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull_shouldCountOnlyEnabledAndNotDeletedHolders() {
-            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(ADMIN)).isEqualTo(2);
+        void countByRolesCodeAndEnabledTrueAndDeletedOnIsNull_shouldCountOnlyEnabledAndNotDeletedHolders() {
+            assertThat(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(ADMIN)).isEqualTo(2);
         }
 
         @Test
-        void countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot_shouldExcludeTheGivenUser() {
+        void countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot_shouldExcludeTheGivenUser() {
             Long activeAdminId = userRepository.findByIdentityId("identity-active-admin").orElseThrow().getId();
 
-            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, activeAdminId))
+            assertThat(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, activeAdminId))
                     .isEqualTo(1);
         }
 
         @Test
-        void countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull_shouldReturnZero_whenNoUserHasTheRole() {
-            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(UNKNOWN)).isZero();
+        void countByRolesCodeAndEnabledTrueAndDeletedOnIsNull_shouldReturnZero_whenNoUserHasTheRole() {
+            assertThat(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(UNKNOWN)).isZero();
         }
     }
 

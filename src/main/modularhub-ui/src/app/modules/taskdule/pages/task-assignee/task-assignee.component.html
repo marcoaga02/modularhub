@@ -1,0 +1,26 @@
+@if (person(); as person) {
+  <p-avatar
+    shape="circle"
+    class="size-6 shrink-0 text-2xs"
+    [class]="person.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
+    [label]="person.initials"
+  />
+  <span class="truncate" [title]="person.fullName">{{ person.fullName }}</span>
+  @if (detailed()) {
+    @if (person.isCurrentUser) {
+      <span class="shrink-0">
+        ({{ 'modules.taskdule.pages.project-members.you' | translate }})
+      </span>
+    }
+    <span class="truncate text-xs text-muted">{{ person.username }}</span>
+  }
+} @else {
+  <span
+    class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-current text-muted"
+  >
+    <i class="pi pi-user text-2xs"></i>
+  </span>
+  <span class="truncate text-muted">
+    {{ 'modules.taskdule.pages.task-assignee.unassigned' | translate }}
+  </span>
+}

@@ -27,7 +27,7 @@
   <a [routerLink]="tasksUrl()" class="after:absolute after:inset-0">{{ project().name }}</a>
 </h2>
 @if (project().description; as description) {
-  <p class="relative max-h-15 overflow-y-auto text-sm text-muted">{{ description }}</p>
+  <p class="line-clamp-3 text-sm wrap-anywhere text-muted">{{ description }}</p>
 } @else {
   <p class="text-sm text-muted italic">
     {{ 'modules.taskdule.pages.project-card.no-description' | translate }}

@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
@@ -84,7 +83,7 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
             save(gamma, mario, ProjectRole.MEMBER);
 
             assertThat(projectMemberRepository
-                    .findByProjectInAndUser_IdentityId(List.of(alpha, beta), mario.getIdentityId()))
+                    .findByProjectInAndUserIdentityId(List.of(alpha, beta), mario.getIdentityId()))
                     .extracting(ProjectMember::getProject, ProjectMember::getRole)
                     .containsExactlyInAnyOrder(tuple(alpha, ProjectRole.ADMIN), tuple(beta, ProjectRole.MEMBER));
         }
@@ -94,16 +93,12 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
     class FindMembers {
 
         @Test
-        void findMembers_shouldReturnTheMembersOfTheProjectOrderedByNameWithoutTheDeletedUsers() {
-            User deleted = user("deleted", Language.IT);
-            deleted.setDeletedOn(OffsetDateTime.now());
-            userRepository.save(deleted);
+        void findMembers_shouldReturnTheMembersOfTheProjectOrderedByNameIncludingTheDisabledUsers() {
             User disabled = user("disabled", Language.IT);
             disabled.setEnabled(false);
             userRepository.save(disabled);
             save(alpha, mario, ProjectRole.ADMIN);
             save(alpha, luisa, ProjectRole.MEMBER);
-            save(alpha, deleted, ProjectRole.MEMBER);
             save(alpha, disabled, ProjectRole.MEMBER);
             save(beta, mario, ProjectRole.ADMIN);
             entityManager.flush();
@@ -116,24 +111,21 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
-    class FindByProjectAndUserUuidAndUserDeletedOnIsNull {
+    class FindByProjectAndUserUuid {
 
         @Test
         void findByProjectAndUserUuid_shouldReturnTheMemberOfTheProject() {
             ProjectMember member = save(alpha, mario, ProjectRole.ADMIN);
             save(beta, mario, ProjectRole.MEMBER);
 
-            assertThat(projectMemberRepository
-                    .findByProjectAndUser_UuidAndUser_DeletedOnIsNull(alpha, mario.getUuid())).contains(member);
+            assertThat(projectMemberRepository.findByProjectAndUserUuid(alpha, mario.getUuid())).contains(member);
         }
 
         @Test
-        void findByProjectAndUserUuid_shouldReturnEmpty_whenUserIsDeleted() {
-            save(alpha, mario, ProjectRole.ADMIN);
-            mario.setDeletedOn(OffsetDateTime.now());
+        void findByProjectAndUserUuid_shouldReturnEmpty_whenUserIsNotAMemberOfTheProject() {
+            save(beta, mario, ProjectRole.ADMIN);
 
-            assertThat(projectMemberRepository
-                    .findByProjectAndUser_UuidAndUser_DeletedOnIsNull(alpha, mario.getUuid())).isEmpty();
+            assertThat(projectMemberRepository.findByProjectAndUserUuid(alpha, mario.getUuid())).isEmpty();
         }
     }
 
@@ -169,13 +161,21 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
 
             assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, admin)).isFalse();
         }
+    }
+
+    @Nested
+    class DeleteByUser {
 
         @Test
-        void existsAnotherActiveAdmin_shouldReturnFalse_whenTheOtherAdminIsDeleted() {
-            save(alpha, luisa, ProjectRole.ADMIN);
-            luisa.setDeletedOn(OffsetDateTime.now());
+        void deleteByUser_shouldDeleteOnlyTheMembershipsOfTheUserInEveryProject() {
+            save(alpha, mario, ProjectRole.ADMIN);
+            save(beta, mario, ProjectRole.MEMBER);
+            ProjectMember other = save(alpha, luisa, ProjectRole.MEMBER);
 
-            assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, admin)).isFalse();
+            projectMemberRepository.deleteByUser(mario);
+            entityManager.clear();
+
+            assertThat(projectMemberRepository.findAll()).containsExactly(other);
         }
     }
 

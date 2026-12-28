@@ -29,9 +29,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     Optional<User> findByIdentityId(String identityId);
 
-    long countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(String roleCode);
+    long countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(String roleCode);
 
-    long countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(String roleCode, Long excludedUserId);
+    long countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(String roleCode, Long excludedUserId);
 
     @Query("""
             select r.code, p

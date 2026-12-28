@@ -6,7 +6,7 @@ type UserFilter = {
 };
 
 export class UserCriteria extends PagedCriteria {
-  override filter: UserFilter;
+  filter: UserFilter;
 
   constructor(
     offset: number = 0,

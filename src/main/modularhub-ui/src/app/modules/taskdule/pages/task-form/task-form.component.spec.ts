@@ -1,17 +1,22 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormGroup, FormGroupDirective } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { Select } from 'primeng/select';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
 import {
+  ProjectMemberResponse,
   ProjectResponse,
   ProjectRole,
   TaskPriority,
   TaskResponse,
 } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import {
   TaskFormComponent,
@@ -28,6 +33,20 @@ describe('TaskFormComponent', () => {
     code: 'WEB',
     role: ProjectRole.Member,
   };
+  const anna: ProjectMemberResponse = {
+    userId: 'anna-id' as UUID,
+    firstname: 'Anna',
+    lastname: 'Neri',
+    username: 'anna',
+    role: ProjectRole.Admin,
+  };
+  const mario: ProjectMemberResponse = {
+    userId: 'mario-id' as UUID,
+    firstname: 'Mario',
+    lastname: 'Rossi',
+    username: 'mario',
+    role: ProjectRole.Member,
+  };
   const task: TaskResponse = {
     id: 'task-id' as UUID,
     key: 'WEB-1',
@@ -40,19 +59,23 @@ describe('TaskFormComponent', () => {
   let ref: DynamicDialogRef;
   let closedWith: unknown[];
   let taskService: { createTask: ReturnType<typeof vi.fn> };
+  let projectMemberService: { getMembers: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     ref = new DynamicDialogRef();
     closedWith = [];
     ref.onClose.subscribe((result) => closedWith.push(result));
     taskService = { createTask: vi.fn().mockReturnValue(of(task)) };
+    projectMemberService = { getMembers: vi.fn().mockReturnValue(of([anna, mario])) };
 
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         { provide: DynamicDialogConfig, useValue: { data: { project } satisfies TaskFormConfig } },
         { provide: DynamicDialogRef, useValue: ref },
+        { provide: AccountService, useValue: { account: signal({ username: 'mario' }) } },
         { provide: TaskService, useValue: taskService },
+        { provide: ProjectMemberService, useValue: projectMemberService },
       ],
     });
     fixture = TestBed.createComponent(TaskFormComponent);
@@ -82,7 +105,17 @@ describe('TaskFormComponent', () => {
     await fixture.whenStable();
   }
 
-  it('should create a medium priority task in the project and close with it', async () => {
+  it('should offer nobody first, then the current user and the other members', () => {
+    const select = fixture.debugElement
+      .queryAll(By.directive(Select))
+      .map((debug) => debug.componentInstance as Select)
+      .find(({ inputId }) => inputId === 'assignee')!;
+
+    expect(projectMemberService.getMembers).toHaveBeenCalledWith(project.id);
+    expect(select.options?.map(({ value }) => value)).toEqual([null, mario.userId, anna.userId]);
+  });
+
+  it('should create an unassigned task with medium priority in the project and close with it', async () => {
     await typeIn('name', ' Cookie banner ');
 
     await click(CREATE);
@@ -91,14 +124,16 @@ describe('TaskFormComponent', () => {
       name: 'Cookie banner',
       description: undefined,
       priority: TaskPriority.Medium,
+      assigneeId: undefined,
     });
     expect(closedWith).toEqual([task]);
   });
 
-  it('should create the task with the chosen priority and description', async () => {
+  it('should create the task with the chosen priority, description and assignee', async () => {
     await typeIn('name', 'Cookie banner');
     await typeIn('description', ' Show it once ');
     await typeIn('priority', TaskPriority.Highest);
+    await typeIn('assigneeId', anna.userId);
 
     await click(CREATE);
 
@@ -106,6 +141,7 @@ describe('TaskFormComponent', () => {
       name: 'Cookie banner',
       description: 'Show it once',
       priority: TaskPriority.Highest,
+      assigneeId: anna.userId,
     });
   });
 

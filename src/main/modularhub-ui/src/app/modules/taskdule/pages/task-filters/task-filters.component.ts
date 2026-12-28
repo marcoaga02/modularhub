@@ -1,4 +1,4 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
@@ -7,10 +7,12 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Popover } from 'primeng/popover';
-import { WorkflowStateResponse } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberResponse, WorkflowStateResponse } from 'app/modules/taskdule/api/generated';
 import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
+import { TaskAssigneeComponent } from 'app/modules/taskdule/pages/task-assignee/task-assignee.component';
 import { TaskPriorityComponent } from 'app/modules/taskdule/pages/task-priority/task-priority.component';
 import { TASK_PRIORITIES } from 'app/modules/taskdule/utils/constants/task-priority';
+import { filterPeople } from 'app/modules/taskdule/utils/functions/people.utils';
 
 @Component({
   selector: 'app-task-filters',
@@ -23,6 +25,7 @@ import { TASK_PRIORITIES } from 'app/modules/taskdule/utils/constants/task-prior
     InputIcon,
     InputText,
     Popover,
+    TaskAssigneeComponent,
     TaskPriorityComponent,
   ],
   templateUrl: './task-filters.component.html',
@@ -30,13 +33,18 @@ import { TASK_PRIORITIES } from 'app/modules/taskdule/utils/constants/task-prior
 })
 export class TaskFiltersComponent {
   readonly states = input.required<WorkflowStateResponse[]>();
+  readonly people = input.required<ProjectMemberResponse[]>();
   readonly criteria = model.required<TaskCriteria>();
 
   protected readonly priorities = [...TASK_PRIORITIES].reverse();
 
-  protected readonly selectedCount = computed(
-    () => this.criteria().priorities.length + this.criteria().stateIds.length,
-  );
+  protected readonly peopleSearch = signal('');
+
+  protected readonly shownPeople = computed(() => filterPeople(this.people(), this.peopleSearch()));
+  protected readonly selectedCount = computed(() => {
+    const { priorities, stateIds, assigneeIds, unassigned } = this.criteria();
+    return priorities.length + stateIds.length + assigneeIds.length + Number(unassigned);
+  });
 
   protected onChange(changes: Partial<TaskCriteria>) {
     this.criteria.update((criteria) => ({ ...criteria, ...changes }));

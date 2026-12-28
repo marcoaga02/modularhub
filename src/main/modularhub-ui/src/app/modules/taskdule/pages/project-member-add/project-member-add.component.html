@@ -72,11 +72,14 @@
     </div>
   </section>
 
-  <section
-    class="flex flex-col gap-3 border-t bg-content-hover px-6 py-4 md:border-t-0 md:border-l"
-  >
+  <section class="flex flex-col gap-3 border-t px-6 py-4 md:border-t-0 md:border-l">
     <h3 class="text-sm font-semibold">{{ 'model.project-member.role' | translate }}</h3>
     <app-project-role-options [control]="membersForm.controls.role" />
+    @if (membersForm.controls.role.touched && membersForm.controls.role.invalid) {
+      <p-message severity="error" size="small" variant="simple">
+        {{ 'modules.taskdule.pages.project-member-add.required.role' | translate }}
+      </p-message>
+    }
   </section>
 </form>
 
@@ -86,7 +89,7 @@
   @if (membersForm.controls.userIds; as userIds) {
     @if (userIds.touched && userIds.invalid) {
       <p-message severity="error" size="small" variant="simple">
-        {{ 'modules.taskdule.pages.project-member-add.required' | translate }}
+        {{ 'modules.taskdule.pages.project-member-add.required.people' | translate }}
       </p-message>
     } @else {
       <span class="text-sm text-muted">

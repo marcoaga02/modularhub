@@ -19,32 +19,22 @@
       </p>
     }
   </div>
-  <p-button
-    icon="pi pi-pencil"
-    size="small"
-    severity="secondary"
-    [outlined]="true"
-    [label]="'general.button.label.edit' | translate"
-    (onClick)="onEditClick()"
-  />
-</section>
-
-<section
-  class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-danger/30 bg-content p-5"
->
-  <div class="flex flex-col gap-1">
-    <h2 class="font-semibold">
-      {{ 'modules.taskdule.pages.project-general.delete.title' | translate }}
-    </h2>
-    <p class="text-sm text-muted">
-      {{ 'modules.taskdule.pages.project-general.delete.message' | translate }}
-    </p>
+  <div class="flex gap-3">
+    <p-button
+      icon="pi pi-pencil"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      [label]="'general.button.label.edit' | translate"
+      (onClick)="onEditClick()"
+    />
+    <p-button
+      icon="pi pi-trash"
+      size="small"
+      severity="danger"
+      [outlined]="true"
+      [label]="'general.button.label.delete' | translate"
+      (onClick)="onDeleteClick()"
+    />
   </div>
-  <p-button
-    icon="pi pi-trash"
-    severity="danger"
-    [outlined]="true"
-    [label]="'general.button.label.delete' | translate"
-    (onClick)="onDeleteClick()"
-  />
 </section>

@@ -76,7 +76,7 @@ public class ProjectAccessService {
         }
 
         return projectMemberRepository
-                .findByProjectInAndUser_IdentityId(projects, accountService.getCurrentIdentityId())
+                .findByProjectInAndUserIdentityId(projects, accountService.getCurrentIdentityId())
                 .stream()
                 .collect(Collectors.toMap(ProjectMember::getProject, ProjectMember::getRole));
     }

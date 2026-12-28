@@ -20,6 +20,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -50,6 +51,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -61,6 +63,9 @@ class ProjectMemberServiceTest {
 
     @Mock
     private ProjectMemberRepository projectMemberRepository;
+
+    @Mock
+    private TaskRepository taskRepository;
 
     @Mock
     private UserRepository userRepository;
@@ -170,7 +175,7 @@ class ProjectMemberServiceTest {
 
         @Test
         void addMembers_shouldThrowConflictAndSaveNothing_whenOneUserIsAlreadyAMember() {
-            when(projectMemberRepository.existsByProjectAndUser_UuidIn(project, Set.of(marioUuid, luisa.getUuid())))
+            when(projectMemberRepository.existsByProjectAndUserUuidIn(project, Set.of(marioUuid, luisa.getUuid())))
                     .thenReturn(true);
 
             assertError(() -> projectMemberService.addMembers(PROJECT_UUID, request()),
@@ -260,11 +265,12 @@ class ProjectMemberServiceTest {
     class RemoveMember {
 
         @Test
-        void removeMember_shouldDeleteTheMemberWithoutCheckingTheAdmins_whenMemberIsNotAdmin() {
+        void removeMember_shouldUnassignTheTasksAndDeleteTheMemberWithoutCheckingTheAdmins_whenMemberIsNotAdmin() {
             ProjectMember member = givenMember(ProjectRole.MEMBER);
 
             projectMemberService.removeMember(PROJECT_UUID, marioUuid);
 
+            verify(taskRepository).unassign(project, mario);
             verify(projectMemberRepository).delete(member);
             verify(projectMemberRepository, never()).existsAnotherActiveAdmin(any(), any());
         }
@@ -287,6 +293,7 @@ class ProjectMemberServiceTest {
                     LastProjectAdminException.class, TaskduleExceptionCodes.Model.ProjectMember.LAST_ADMIN);
 
             verify(projectMemberRepository, never()).delete(any());
+            verifyNoInteractions(taskRepository);
         }
 
         @Test
@@ -305,14 +312,14 @@ class ProjectMemberServiceTest {
     private ProjectMember givenMember(ProjectRole role) {
         ProjectMember member = member(project, mario, role);
         givenManageableProject();
-        when(projectMemberRepository.findByProjectAndUser_UuidAndUser_DeletedOnIsNull(project, marioUuid))
+        when(projectMemberRepository.findByProjectAndUserUuid(project, marioUuid))
                 .thenReturn(Optional.of(member));
         return member;
     }
 
     private void givenNoMember() {
         givenManageableProject();
-        when(projectMemberRepository.findByProjectAndUser_UuidAndUser_DeletedOnIsNull(project, marioUuid))
+        when(projectMemberRepository.findByProjectAndUserUuid(project, marioUuid))
                 .thenReturn(Optional.empty());
     }
 

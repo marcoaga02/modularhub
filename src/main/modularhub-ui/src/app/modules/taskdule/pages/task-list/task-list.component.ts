@@ -10,22 +10,27 @@ import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { catchError, debounceTime, EMPTY, merge, retry, Subject, switchMap } from 'rxjs';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { AccountService } from 'app/core/api/services/account.service';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
+  ProjectMemberResponse,
   ProjectResponse,
   TaskResponse,
   WorkflowStateResponse,
 } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
+import { TaskAssigneeComponent } from 'app/modules/taskdule/pages/task-assignee/task-assignee.component';
 import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 import {
   TaskFormComponent,
   TaskFormConfig,
 } from 'app/modules/taskdule/pages/task-form/task-form.component';
 import { TaskPriorityComponent } from 'app/modules/taskdule/pages/task-priority/task-priority.component';
+import { currentUserFirst } from 'app/modules/taskdule/utils/functions/people.utils';
 
 const SKELETON_ROWS = 8;
 const FILTER_DEBOUNCE_MS = 200;
@@ -39,6 +44,7 @@ const FILTER_DEBOUNCE_MS = 200;
     TableModule,
     Tag,
     EmptyStateComponent,
+    TaskAssigneeComponent,
     TaskFiltersComponent,
     TaskPriorityComponent,
   ],
@@ -49,8 +55,10 @@ export class TaskListComponent {
   private readonly dialogService = inject(DialogService);
   private readonly translateService = inject(TranslateService);
   private readonly messageService = inject(MessageService);
+  private readonly accountService = inject(AccountService);
   private readonly taskService = inject(TaskService);
   private readonly workflowService = inject(WorkflowService);
+  private readonly projectMemberService = inject(ProjectMemberService);
 
   private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
   protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
@@ -60,12 +68,16 @@ export class TaskListComponent {
   protected readonly tasks = signal<TaskResponse[]>([]);
   protected readonly total = signal<number | undefined>(undefined);
   protected readonly states = signal<WorkflowStateResponse[]>([]);
+  private readonly members = signal<ProjectMemberResponse[]>([]);
   protected readonly criteria = signal(NO_TASK_CRITERIA);
   private readonly filterSubject = new Subject<void>();
   private readonly reloadSubject = new Subject<void>();
 
   protected readonly showSkeleton = computed(() => this.loading() && this.total() === undefined);
   protected readonly isProjectEmpty = computed(() => !this.showSkeleton() && !this.total());
+  protected readonly people = computed(() =>
+    currentUserFirst(this.members(), this.accountService.account()),
+  );
   protected readonly countKey = computed(() => {
     const count = this.tasks().length < (this.total() ?? 0) ? 'filtered-count' : 'count';
     return `modules.taskdule.pages.task-list.${count}.${this.total() === 1 ? 'one' : 'other'}`;
@@ -85,6 +97,7 @@ export class TaskListComponent {
 
     this.reloadSubject.next();
     this.loadStates();
+    this.loadMembers();
   }
 
   protected onAddClick() {
@@ -117,6 +130,13 @@ export class TaskListComponent {
       .getWorkflow(this.project.id)
       .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
       .subscribe(({ states }) => this.states.set(states));
+  }
+
+  private loadMembers() {
+    this.projectMemberService
+      .getMembers(this.project.id)
+      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .subscribe((members) => this.members.set(members));
   }
 
   private loadTasks() {

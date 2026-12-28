@@ -9,14 +9,20 @@ import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -31,7 +37,10 @@ import java.util.stream.Stream;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.assigned;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
+import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -53,6 +62,12 @@ class ProjectMemberApiIT extends BaseApiIT {
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
+
+    @Autowired
+    private WorkflowStateRepository workflowStateRepository;
+
+    @Autowired
+    private TaskRepository taskRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -80,6 +95,8 @@ class ProjectMemberApiIT extends BaseApiIT {
 
     @AfterEach
     void cleanUp() {
+        taskRepository.deleteAll();
+        workflowStateRepository.deleteAll();
         projectMemberRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -193,6 +210,19 @@ class ProjectMemberApiIT extends BaseApiIT {
 
             mockMvc.perform(get(PROJECT, alpha.getUuid()).with(as(bruno)))
                     .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void removeProjectMember_shouldKeepTheTasksOfTheMemberWithoutAssignee() throws Exception {
+            WorkflowState todo = workflowStateRepository.save(state(alpha, "To Do", 0));
+            taskRepository.saveAll(List.of(assigned(task(todo, 1, "001000"), bruno),
+                    assigned(task(todo, 2, "002000"), anna)));
+
+            mockMvc.perform(delete(MEMBER, alpha.getUuid(), bruno.getUuid()).with(as(anna)))
+                    .andExpect(status().isNoContent());
+
+            assertThat(taskRepository.findAll(Specification.unrestricted(), Sort.by("rank")))
+                    .extracting(Task::getAssignee).containsExactly(null, anna);
         }
 
         @Test

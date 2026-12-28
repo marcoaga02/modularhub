@@ -2,6 +2,7 @@ package com.marcoaga02.modularhub.modules.taskdule.domain.model;
 
 import com.marcoaga02.modularhub.core.domain.model.AuditableEntity;
 import com.marcoaga02.modularhub.core.domain.model.BaseEntity;
+import com.marcoaga02.modularhub.core.domain.model.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -43,6 +44,10 @@ public class Task extends AuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "state_id", nullable = false)
     private WorkflowState state;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assignee_id")
+    private User assignee;
 
     @Column(name = "rank", nullable = false, columnDefinition = "varchar(32) collate \"C\"")
     private String rank;

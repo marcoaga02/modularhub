@@ -140,6 +140,9 @@
         "unknown-namespace": "Invalid role scope: {{namespace}}",
         "unknown-permission": "Unknown permissions: {{permissions}}"
       },
+      "task": {
+        "assignee-not-member": "The assignee is no longer a member of the project"
+      },
       "user": {
         "already-exists": {
           "email": "A user with the same email already exists",
@@ -264,6 +267,7 @@
       "username": "Username"
     },
     "task": {
+      "assignee": "Assignee",
       "description": "Description",
       "name": "Name",
       "priority": "Priority",
@@ -323,10 +327,6 @@
           "subtitle": "Name, code and description"
         },
         "project-general": {
-          "delete": {
-            "message": "Deletes the project with all its tasks. This cannot be undone.",
-            "title": "Delete project"
-          },
           "no-description": "No description",
           "title": "General"
         },
@@ -357,7 +357,10 @@
             "no-candidates": "Everyone with access to Taskdule is already a member"
           },
           "people": "People",
-          "required": "Choose at least one person",
+          "required": {
+            "people": "Choose at least one person",
+            "role": "Choose a role"
+          },
           "search": "Search people",
           "selected": {
             "one": "{{count}} person selected",
@@ -369,11 +372,13 @@
           "current-user": {
             "confirm": "Leave",
             "message": "You will no longer see the project and its tasks.",
+            "tasks": "The tasks assigned to you will be left unassigned.",
             "title": "Leave the project?"
           },
           "other": {
             "confirm": "Remove",
             "message": "They will no longer see the project and its tasks.",
+            "tasks": "The tasks assigned to them will be left unassigned.",
             "title": "Remove {{name}} from the project?"
           }
         },
@@ -431,6 +436,11 @@
             },
             "title": "Transitions"
           }
+        },
+        "task-assignee": {
+          "no-results": "No people found",
+          "search": "Search by name or username",
+          "unassigned": "Unassigned"
         },
         "task-filters": {
           "clear": "Clear",

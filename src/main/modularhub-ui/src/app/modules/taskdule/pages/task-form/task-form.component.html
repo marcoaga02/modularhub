@@ -36,6 +36,51 @@
       }
     </div>
 
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label for="priority" class="text-sm font-medium">
+          {{ 'model.task.priority' | translate }}
+        </label>
+        <p-select
+          inputId="priority"
+          formControlName="priority"
+          [options]="priorities"
+          appendTo="body"
+        >
+          <ng-template #selectedItem let-priority>
+            <app-task-priority [priority]="priority" />
+          </ng-template>
+          <ng-template #item let-priority>
+            <app-task-priority [priority]="priority" />
+          </ng-template>
+        </p-select>
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label for="assignee" class="text-sm font-medium">
+          {{ 'model.task.assignee' | translate }}
+        </label>
+        <p-select
+          inputId="assignee"
+          formControlName="assigneeId"
+          [options]="assigneeOptions()"
+          [filter]="true"
+          filterBy="searchText"
+          [filterPlaceholder]="'modules.taskdule.pages.task-assignee.search' | translate"
+          [ariaFilterLabel]="'modules.taskdule.pages.task-assignee.search' | translate"
+          [emptyFilterMessage]="'modules.taskdule.pages.task-assignee.no-results' | translate"
+          appendTo="body"
+        >
+          <ng-template #selectedItem let-option>
+            <app-task-assignee [assignee]="option.assignee" />
+          </ng-template>
+          <ng-template #item let-option>
+            <app-task-assignee [assignee]="option.assignee" detailed />
+          </ng-template>
+        </p-select>
+      </div>
+    </div>
+
     <div class="flex flex-col gap-1.5">
       <label for="description" class="text-sm font-medium">
         {{ 'model.task.description' | translate }}
@@ -51,25 +96,6 @@
         class="resize-y"
         [maxlength]="descriptionMaxLength"
       ></textarea>
-    </div>
-
-    <div class="flex flex-col gap-1.5">
-      <label for="priority" class="text-sm font-medium">
-        {{ 'model.task.priority' | translate }}
-      </label>
-      <p-select
-        inputId="priority"
-        formControlName="priority"
-        [options]="priorities"
-        appendTo="body"
-      >
-        <ng-template #selectedItem let-priority>
-          <app-task-priority [priority]="priority" />
-        </ng-template>
-        <ng-template #item let-priority>
-          <app-task-priority [priority]="priority" />
-        </ng-template>
-      </p-select>
     </div>
   </form>
 </div>

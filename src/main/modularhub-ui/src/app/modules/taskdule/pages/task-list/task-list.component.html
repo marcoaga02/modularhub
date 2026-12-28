@@ -11,11 +11,20 @@
       }
     </span>
   </div>
-  <p-button
-    icon="pi pi-plus"
-    [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-    (onClick)="onAddClick()"
-  />
+  <div class="flex flex-wrap items-center gap-2">
+    @if (!isProjectEmpty()) {
+      <app-task-filters
+        [states]="states()"
+        [people]="people()"
+        [criteria]="criteria()"
+        (criteriaChange)="onCriteriaChange($event)"
+      />
+    }
+    <p-button
+      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+      (onClick)="onAddClick()"
+    />
+  </div>
 </div>
 
 @if (isProjectEmpty()) {
@@ -31,11 +40,6 @@
     />
   </app-empty-state>
 } @else {
-  <app-task-filters
-    [states]="states()"
-    [criteria]="criteria()"
-    (criteriaChange)="onCriteriaChange($event)"
-  />
   <div
     class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content transition-opacity"
     [class.opacity-60]="loading() && !showSkeleton()"
@@ -46,6 +50,7 @@
           <th scope="col" class="w-8"></th>
           <th scope="col">{{ 'model.task.name' | translate }}</th>
           <th scope="col" class="w-36">{{ 'model.task.priority' | translate }}</th>
+          <th scope="col" class="w-56">{{ 'model.task.assignee' | translate }}</th>
           <th scope="col" class="w-40">{{ 'model.task.state' | translate }}</th>
         </tr>
       </ng-template>
@@ -61,6 +66,7 @@
             </div>
           </td>
           <td><app-task-priority class="text-sm" [priority]="task.priority" /></td>
+          <td class="max-w-0"><app-task-assignee class="text-sm" [assignee]="task.assignee" /></td>
           <td><p-tag severity="secondary" [value]="task.state.name" /></td>
         </tr>
       </ng-template>
@@ -76,12 +82,18 @@
                 </div>
               </td>
               <td><p-skeleton width="4rem" /></td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <p-skeleton shape="circle" size="1.5rem" />
+                  <p-skeleton width="7rem" />
+                </div>
+              </td>
               <td><p-skeleton width="5rem" height="1.5rem" /></td>
             </tr>
           }
         } @else {
           <tr>
-            <td colspan="4" class="p-0">
+            <td colspan="5" class="p-0">
               <app-empty-state
                 class="border-0!"
                 icon="pi pi-search-minus"

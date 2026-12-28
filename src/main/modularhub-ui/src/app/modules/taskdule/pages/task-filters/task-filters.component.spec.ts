@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -6,7 +7,13 @@ import { Checkbox } from 'primeng/checkbox';
 import { InputText } from 'primeng/inputtext';
 import { Popover } from 'primeng/popover';
 import { UUID } from 'app/core/api/models/uuid';
-import { TaskPriority, WorkflowStateResponse } from 'app/modules/taskdule/api/generated';
+import { AccountService } from 'app/core/api/services/account.service';
+import {
+  ProjectMemberResponse,
+  ProjectRole,
+  TaskPriority,
+  WorkflowStateResponse,
+} from 'app/modules/taskdule/api/generated';
 import { TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
 import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 
@@ -18,10 +25,26 @@ describe('TaskFiltersComponent', () => {
     finalState: false,
     taskCount: 1,
   };
+  const anna: ProjectMemberResponse = {
+    userId: 'anna-id' as UUID,
+    firstname: 'Anna',
+    lastname: 'Neri',
+    username: 'anna',
+    role: ProjectRole.Admin,
+  };
+  const mario: ProjectMemberResponse = {
+    userId: 'mario-id' as UUID,
+    firstname: 'Mario',
+    lastname: 'Rossi',
+    username: 'mario',
+    role: ProjectRole.Member,
+  };
   const filtered: TaskCriteria = {
     stateIds: [todo.id],
     priorities: [TaskPriority.High],
     text: 'login',
+    assigneeIds: [mario.userId],
+    unassigned: false,
   };
 
   let fixture: ComponentFixture<TaskFiltersComponent>;
@@ -29,11 +52,15 @@ describe('TaskFiltersComponent', () => {
   async function setUp(criteria: TaskCriteria) {
     await TestBed.configureTestingModule({
       imports: [TaskFiltersComponent],
-      providers: [provideTranslateService({ lang: 'en' })],
+      providers: [
+        provideTranslateService({ lang: 'en' }),
+        { provide: AccountService, useValue: { account: signal({ username: 'mario' }) } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TaskFiltersComponent);
     fixture.componentRef.setInput('states', [todo]);
+    fixture.componentRef.setInput('people', [mario, anna]);
     fixture.componentRef.setInput('criteria', criteria);
     await fixture.whenStable();
   }
@@ -82,5 +109,30 @@ describe('TaskFiltersComponent', () => {
     changeCheckbox(todo.id, [todo.id]);
 
     expect(fixture.componentInstance.criteria()).toEqual(filtered);
+  });
+
+  it('should change only the assignees when a person is selected', async () => {
+    await setUp(filtered);
+    await openPanel();
+
+    changeCheckbox(anna.userId, [mario.userId, anna.userId]);
+
+    expect(fixture.componentInstance.criteria()).toEqual({
+      ...filtered,
+      assigneeIds: [mario.userId, anna.userId],
+    });
+  });
+
+  it('should keep the selected people when the tasks without assignee are included', async () => {
+    await setUp(filtered);
+    await openPanel();
+
+    fixture.debugElement
+      .queryAll(By.directive(Checkbox))
+      .find((debug) => (debug.componentInstance as Checkbox).binary)!
+      .injector.get(NgModel)
+      .viewToModelUpdate(true);
+
+    expect(fixture.componentInstance.criteria()).toEqual({ ...filtered, unassigned: true });
   });
 });

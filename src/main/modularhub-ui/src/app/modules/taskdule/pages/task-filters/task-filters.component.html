@@ -20,7 +20,7 @@
   [label]="'modules.taskdule.pages.task-filters.filters' | translate"
   (onClick)="panel.toggle($event)"
 />
-<p-popover #panel>
+<p-popover #panel (onHide)="peopleSearch.set('')">
   <div class="flex flex-wrap gap-8">
     <section class="flex min-w-44 flex-1 flex-col gap-3">
       <div class="flex items-center justify-between gap-4">
@@ -79,6 +79,66 @@
           </label>
         </div>
       }
+    </section>
+    <section class="flex w-72 flex-col gap-3">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-xs font-semibold text-muted uppercase">
+          {{ 'model.task.assignee' | translate }}
+        </h2>
+        @if (criteria().assigneeIds.length || criteria().unassigned) {
+          <button
+            type="button"
+            class="cursor-pointer text-xs font-medium text-primary"
+            (click)="onChange({ assigneeIds: [], unassigned: false })"
+          >
+            {{ 'modules.taskdule.pages.task-filters.clear' | translate }}
+          </button>
+        }
+      </div>
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          pSize="small"
+          class="w-full"
+          [ngModel]="peopleSearch()"
+          (ngModelChange)="peopleSearch.set($event)"
+          [placeholder]="'modules.taskdule.pages.task-assignee.search' | translate"
+          [attr.aria-label]="'modules.taskdule.pages.task-assignee.search' | translate"
+        />
+      </p-iconfield>
+      <div class="flex items-center gap-2.5">
+        <p-checkbox
+          inputId="unassigned"
+          [binary]="true"
+          [ngModel]="criteria().unassigned"
+          (ngModelChange)="onChange({ unassigned: $event })"
+        />
+        <label class="min-w-0 flex-1 cursor-pointer" for="unassigned">
+          <app-task-assignee />
+        </label>
+      </div>
+      <div class="flex max-h-52 flex-col gap-3 overflow-y-auto">
+        @for (person of shownPeople(); track person.userId) {
+          <div class="flex items-center gap-2.5">
+            <p-checkbox
+              [inputId]="'assignee-' + person.userId"
+              [value]="person.userId"
+              [ngModel]="criteria().assigneeIds"
+              (ngModelChange)="onChange({ assigneeIds: $event })"
+            />
+            <label class="min-w-0 flex-1 cursor-pointer" [for]="'assignee-' + person.userId">
+              <app-task-assignee [assignee]="person" detailed />
+            </label>
+          </div>
+        } @empty {
+          @if (peopleSearch()) {
+            <p class="text-sm text-muted">
+              {{ 'modules.taskdule.pages.task-assignee.no-results' | translate }}
+            </p>
+          }
+        }
+      </div>
     </section>
   </div>
   <div class="mt-4 flex items-center justify-between border-t pt-3">

@@ -140,6 +140,9 @@
         "unknown-namespace": "Ambito del ruolo non valido: {{namespace}}",
         "unknown-permission": "Permessi non validi: {{permissions}}"
       },
+      "task": {
+        "assignee-not-member": "L'assegnatario non è più membro del progetto"
+      },
       "user": {
         "already-exists": {
           "email": "Esiste già un utente con la stessa email",
@@ -264,6 +267,7 @@
       "username": "Username"
     },
     "task": {
+      "assignee": "Assegnatario",
       "description": "Descrizione",
       "name": "Nome",
       "priority": "Priorità",
@@ -323,10 +327,6 @@
           "subtitle": "Nome, codice e descrizione"
         },
         "project-general": {
-          "delete": {
-            "message": "Elimina il progetto con tutti i suoi task. Non si può annullare.",
-            "title": "Elimina progetto"
-          },
           "no-description": "Nessuna descrizione",
           "title": "Generale"
         },
@@ -357,7 +357,10 @@
             "no-candidates": "Tutte le persone con accesso a Taskdule sono già membri"
           },
           "people": "Persone",
-          "required": "Scegli almeno una persona",
+          "required": {
+            "people": "Scegli almeno una persona",
+            "role": "Scegli un ruolo"
+          },
           "search": "Cerca persone",
           "selected": {
             "one": "{{count}} persona selezionata",
@@ -369,11 +372,13 @@
           "current-user": {
             "confirm": "Esci",
             "message": "Non vedrai più il progetto e i suoi task.",
+            "tasks": "I task assegnati a te resteranno senza assegnatario.",
             "title": "Vuoi uscire dal progetto?"
           },
           "other": {
             "confirm": "Rimuovi",
             "message": "Non vedrà più il progetto e i suoi task.",
+            "tasks": "I task assegnati a questa persona resteranno senza assegnatario.",
             "title": "Rimuovere {{name}} dal progetto?"
           }
         },
@@ -431,6 +436,11 @@
             },
             "title": "Transizioni"
           }
+        },
+        "task-assignee": {
+          "no-results": "Nessuna persona trovata",
+          "search": "Cerca per nome o username",
+          "unassigned": "Senza assegnatario"
         },
         "task-filters": {
           "clear": "Azzera",

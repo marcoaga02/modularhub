@@ -80,7 +80,7 @@ public class UserAccountService {
     private void grantAdminToInitialAdministrator(User user) {
         if (!StringUtils.hasText(initialAdminUsername)
                 || !initialAdminUsername.equals(user.getUsername())
-                || userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE) > 0) {
+                || userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE) > 0) {
             return;
         }
 

@@ -9,8 +9,15 @@ import { TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
 export class TaskService {
   private readonly taskApi = inject(TaskApiService);
 
-  getTasks(projectId: UUID, { stateIds, priorities, text }: TaskCriteria) {
-    return this.taskApi.getProjectTasks(projectId, stateIds, priorities, text);
+  getTasks(projectId: UUID, { stateIds, priorities, text, assigneeIds, unassigned }: TaskCriteria) {
+    return this.taskApi.getProjectTasks(
+      projectId,
+      stateIds,
+      priorities,
+      text,
+      assigneeIds,
+      unassigned,
+    );
   }
 
   createTask(projectId: UUID, task: TaskCreateRequest) {

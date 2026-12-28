@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Button, ButtonPassThroughOptions } from 'primeng/button';
+import { Button } from 'primeng/button';
 import { AccountService } from 'app/core/api/services/account.service';
 import { PluginService } from 'app/core/api/services/plugin.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
@@ -20,9 +20,6 @@ export class DashboardComponent {
   private readonly accountService = inject(AccountService);
   private readonly pluginService = inject(PluginService);
 
-  protected readonly settingsButtonPT: ButtonPassThroughOptions = {
-    root: { class: 'bg-content hover:bg-content-hover' },
-  };
   protected readonly settingsPath = `/${SETTINGS_PATH}`;
   protected readonly today = new Date();
 

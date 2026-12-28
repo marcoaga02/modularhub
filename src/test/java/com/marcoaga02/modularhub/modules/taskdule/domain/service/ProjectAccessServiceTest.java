@@ -219,7 +219,7 @@ class ProjectAccessServiceTest {
             User user = user("user", Language.EN);
             Project other = project("BETA");
             when(accountService.getCurrentIdentityId()).thenReturn(IDENTITY_ID);
-            when(projectMemberRepository.findByProjectInAndUser_IdentityId(List.of(project, other), IDENTITY_ID))
+            when(projectMemberRepository.findByProjectInAndUserIdentityId(List.of(project, other), IDENTITY_ID))
                     .thenReturn(List.of(member(project, user, ProjectRole.ADMIN), member(other, user, ProjectRole.MEMBER)));
 
             assertThat(projectAccessService.getRoles(List.of(project, other)))

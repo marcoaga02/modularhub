@@ -5,6 +5,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.TaskPriority;
+import jakarta.persistence.criteria.JoinType;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
@@ -31,6 +32,20 @@ public class TaskSpecification {
             spec = spec.and(textSearch(project, criteria.getText()));
         }
 
+        return spec.and(byAssignment(criteria));
+    }
+
+    private static Specification<Task> byAssignment(TaskCriteriaDTO criteria) {
+        Specification<Task> spec = Specification.unrestricted();
+
+        if (!CollectionUtils.isEmpty(criteria.getAssigneeIds())) {
+            spec = spec.or(assignedTo(criteria.getAssigneeIds()));
+        }
+
+        if (Boolean.TRUE.equals(criteria.getUnassigned())) {
+            spec = spec.or(unassigned());
+        }
+
         return spec;
     }
 
@@ -46,6 +61,14 @@ public class TaskSpecification {
         List<TaskPriority> values = priorities.stream().map(TaskPriorityDTO::name).map(TaskPriority::valueOf).toList();
 
         return (root, query, cb) -> root.get("priority").in(values);
+    }
+
+    private static Specification<Task> assignedTo(List<String> userIds) {
+        return (root, query, cb) -> root.join("assignee", JoinType.LEFT).get("uuid").in(userIds);
+    }
+
+    private static Specification<Task> unassigned() {
+        return (root, query, cb) -> cb.isNull(root.get("assignee"));
     }
 
     private static Specification<Task> textSearch(Project project, String text) {

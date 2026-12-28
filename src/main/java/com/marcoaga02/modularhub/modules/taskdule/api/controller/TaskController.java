@@ -26,8 +26,11 @@ public class TaskController implements TaskApi {
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<TaskListResponseDTO> getProjectTasks(String uuid, List<String> state,
-                                                               List<TaskPriorityDTO> priority, String text) {
-        return ResponseEntity.ok(taskService.getTasks(uuid, new TaskCriteriaDTO(state, priority, text)));
+                                                               List<TaskPriorityDTO> priority, String text,
+                                                               List<String> assignee, Boolean unassigned) {
+        TaskCriteriaDTO criteria = new TaskCriteriaDTO(state, priority, text, assignee, unassigned);
+
+        return ResponseEntity.ok(taskService.getTasks(uuid, criteria));
     }
 
     @Override

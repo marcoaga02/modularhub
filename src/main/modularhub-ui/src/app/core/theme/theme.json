@@ -77,6 +77,28 @@
         "fontSize": "1.125rem"
       }
     },
+    "button": {
+      "colorScheme": {
+        "light": {
+          "outlined": {
+            "secondary": {
+              "hoverBackground": "{content.hover.background}",
+              "borderColor": "{form.field.border.color}",
+              "color": "{text.color}"
+            }
+          }
+        },
+        "dark": {
+          "outlined": {
+            "secondary": {
+              "hoverBackground": "{content.hover.background}",
+              "borderColor": "{form.field.border.color}",
+              "color": "{text.color}"
+            }
+          }
+        }
+      }
+    },
     "divider": {
       "horizontal": {
         "padding": "0",

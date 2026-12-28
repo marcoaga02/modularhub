@@ -4,6 +4,7 @@
 @import 'primeicons/primeicons.css';
 
 @theme inline {
+  --text-2xs: 0.625rem;
   --color-primary: var(--p-primary-color);
   --color-on-primary: var(--p-primary-contrast-color);
   --color-primary-subtle: var(--p-primary-50);
@@ -31,5 +32,11 @@
   ::backdrop,
   ::file-selector-button {
     border-color: var(--color-content-border);
+  }
+}
+
+@layer primeng {
+  .p-button-outlined.p-button-secondary {
+    background: var(--p-content-background);
   }
 }
