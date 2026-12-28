@@ -124,9 +124,9 @@
         "not-found": "Project not found"
       },
       "project-member": {
-        "already-exists": "The user is already a member of the project",
+        "already-exists": "At least one of the selected people is already a member of the project",
         "last-admin": "The project needs at least one active admin",
-        "not-eligible": "The user is not active or has no access to Taskdule",
+        "not-eligible": "At least one of the selected people is not active or has no access to Taskdule",
         "not-found": "Project member not found"
       },
       "role": {
@@ -254,6 +254,15 @@
       "description": "Description",
       "name": "Name"
     },
+    "project-member": {
+      "name": "Name",
+      "role": "Role",
+      "roles": {
+        "ADMIN": "Administrator",
+        "MEMBER": "Member"
+      },
+      "username": "Username"
+    },
     "task": {
       "description": "Description",
       "name": "Name",
@@ -311,8 +320,15 @@
             "name": "E.g. Personal website"
           },
           "required-fields": "Required fields",
-          "subtitle": "Name, code and description",
-          "task-keys": "Tasks will be"
+          "subtitle": "Name, code and description"
+        },
+        "project-general": {
+          "delete": {
+            "message": "Deletes the project with all its tasks. This cannot be undone.",
+            "title": "Delete project"
+          },
+          "no-description": "No description",
+          "title": "General"
         },
         "project-list": {
           "all-projects": "All projects",
@@ -333,6 +349,64 @@
           "filter-placeholder": "Search projects",
           "new-project": "New project",
           "title": "Projects"
+        },
+        "project-member-add": {
+          "add": "Add",
+          "empty": {
+            "filtered": "No people found",
+            "no-candidates": "Everyone with access to Taskdule is already a member"
+          },
+          "people": "People",
+          "required": "Choose at least one person",
+          "search": "Search people",
+          "selected": {
+            "one": "{{count}} person selected",
+            "other": "{{count}} people selected"
+          },
+          "title": "Add members"
+        },
+        "project-member-remove": {
+          "current-user": {
+            "confirm": "Leave",
+            "message": "You will no longer see the project and its tasks.",
+            "title": "Leave the project?"
+          },
+          "other": {
+            "confirm": "Remove",
+            "message": "They will no longer see the project and its tasks.",
+            "title": "Remove {{name}} from the project?"
+          }
+        },
+        "project-member-role": {
+          "no-changes": "No changes",
+          "save": "Save role",
+          "title": "Change role"
+        },
+        "project-members": {
+          "add": "Add members",
+          "change-role": "Change role",
+          "messages": {
+            "added": {
+              "one": "{{count}} member added",
+              "other": "{{count}} members added"
+            },
+            "left": "You are no longer a member of the project",
+            "removed": "Member removed from the project",
+            "role-changed": "Role changed successfully"
+          },
+          "only-admin": "This is the only administrator: appoint another one first",
+          "remove": "Remove from project",
+          "title": "Members",
+          "you": "you"
+        },
+        "project-role-options": {
+          "descriptions": {
+            "ADMIN": "Manages members, workflow and settings",
+            "MEMBER": "Views the project and creates tasks"
+          }
+        },
+        "project-task-keys": {
+          "label": "Tasks will be"
         },
         "project-workflow": {
           "delete-state": {
@@ -459,6 +533,9 @@
           "new-state": "New state",
           "title": "States"
         }
+      },
+      "routes": {
+        "settings": "Settings"
       }
     },
     "user-management": {

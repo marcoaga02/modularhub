@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ProjectMemberService {
@@ -72,18 +73,25 @@ public class ProjectMemberService {
     }
 
     @Transactional
-    public ProjectMemberResponseDTO addMember(String projectUuid, ProjectMemberCreateRequestDTO dto) {
+    public List<ProjectMemberResponseDTO> addMembers(String projectUuid, ProjectMemberCreateRequestDTO dto) {
         Project project = projectAccessService.getManageableProjectWithLock(projectUuid);
+        Set<String> userUuids = dto.getUserIds();
 
-        if (projectMemberRepository.existsByProjectAndUser_Uuid(project, dto.getUserId())) {
-            throw new ProjectMemberAlreadyExistsException(dto.getUserId());
+        if (projectMemberRepository.existsByProjectAndUser_UuidIn(project, userUuids)) {
+            throw new ProjectMemberAlreadyExistsException(userUuids);
         }
 
-        User user = userRepository.findOne(ProjectCandidateSpecification.byUuid(project, dto.getUserId()))
-                .orElseThrow(() -> new ProjectMemberNotEligibleException(dto.getUserId()));
-        ProjectMember member = newMember(project, user, projectMemberMapper.toRole(dto.getRole()));
+        List<User> users = userRepository.findAll(ProjectCandidateSpecification.byUuids(project, userUuids), BY_NAME);
+        if (users.size() != userUuids.size()) {
+            throw new ProjectMemberNotEligibleException(userUuids);
+        }
 
-        return projectMemberMapper.toDto(projectMemberRepository.save(member));
+        ProjectRole role = projectMemberMapper.toRole(dto.getRole());
+        List<ProjectMember> members = users.stream().map(user -> newMember(project, user, role)).toList();
+
+        return projectMemberRepository.saveAll(members).stream()
+                .map(projectMemberMapper::toDto)
+                .toList();
     }
 
     @Transactional

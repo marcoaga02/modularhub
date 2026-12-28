@@ -4,7 +4,6 @@ import { RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
-import { DialogService } from 'primeng/dynamicdialog';
 import { Toast, ToastPassThroughOptions } from 'primeng/toast';
 import { takePasswordUpdateStatus } from 'app/core/auth/password-update';
 import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
@@ -12,7 +11,6 @@ import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, TopbarComponent, ConfirmDialog, Toast, TranslatePipe, NgClass],
-  providers: [DialogService],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

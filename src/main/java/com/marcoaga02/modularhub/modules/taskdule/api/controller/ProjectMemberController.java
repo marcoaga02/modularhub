@@ -36,11 +36,11 @@ public class ProjectMemberController implements ProjectMemberApi {
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<ProjectMemberResponseDTO> addProjectMember(String uuid,
-                                                                     ProjectMemberCreateRequestDTO member) {
+    public ResponseEntity<List<ProjectMemberResponseDTO>> addProjectMembers(String uuid,
+                                                                            ProjectMemberCreateRequestDTO members) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(projectMemberService.addMember(uuid, member));
+                .body(projectMemberService.addMembers(uuid, members));
     }
 
     @Override

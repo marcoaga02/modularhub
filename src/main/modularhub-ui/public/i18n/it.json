@@ -124,9 +124,9 @@
         "not-found": "Progetto non trovato"
       },
       "project-member": {
-        "already-exists": "L'utente è già membro del progetto",
+        "already-exists": "Almeno una delle persone scelte è già membro del progetto",
         "last-admin": "Il progetto deve avere almeno un admin attivo",
-        "not-eligible": "L'utente non è attivo o non ha accesso a Taskdule",
+        "not-eligible": "Almeno una delle persone scelte non è attiva o non ha accesso a Taskdule",
         "not-found": "Membro del progetto non trovato"
       },
       "role": {
@@ -254,6 +254,15 @@
       "description": "Descrizione",
       "name": "Nome"
     },
+    "project-member": {
+      "name": "Nome",
+      "role": "Ruolo",
+      "roles": {
+        "ADMIN": "Amministratore",
+        "MEMBER": "Membro"
+      },
+      "username": "Username"
+    },
     "task": {
       "description": "Descrizione",
       "name": "Nome",
@@ -311,8 +320,15 @@
             "name": "Es. Sito personale"
           },
           "required-fields": "Campi obbligatori",
-          "subtitle": "Nome, codice e descrizione",
-          "task-keys": "I task saranno"
+          "subtitle": "Nome, codice e descrizione"
+        },
+        "project-general": {
+          "delete": {
+            "message": "Elimina il progetto con tutti i suoi task. Non si può annullare.",
+            "title": "Elimina progetto"
+          },
+          "no-description": "Nessuna descrizione",
+          "title": "Generale"
         },
         "project-list": {
           "all-projects": "Tutti i progetti",
@@ -333,6 +349,64 @@
           "filter-placeholder": "Cerca progetto",
           "new-project": "Nuovo progetto",
           "title": "Progetti"
+        },
+        "project-member-add": {
+          "add": "Aggiungi",
+          "empty": {
+            "filtered": "Nessuna persona trovata",
+            "no-candidates": "Tutte le persone con accesso a Taskdule sono già membri"
+          },
+          "people": "Persone",
+          "required": "Scegli almeno una persona",
+          "search": "Cerca persone",
+          "selected": {
+            "one": "{{count}} persona selezionata",
+            "other": "{{count}} persone selezionate"
+          },
+          "title": "Aggiungi membri"
+        },
+        "project-member-remove": {
+          "current-user": {
+            "confirm": "Esci",
+            "message": "Non vedrai più il progetto e i suoi task.",
+            "title": "Vuoi uscire dal progetto?"
+          },
+          "other": {
+            "confirm": "Rimuovi",
+            "message": "Non vedrà più il progetto e i suoi task.",
+            "title": "Rimuovere {{name}} dal progetto?"
+          }
+        },
+        "project-member-role": {
+          "no-changes": "Nessuna modifica",
+          "save": "Salva ruolo",
+          "title": "Cambia ruolo"
+        },
+        "project-members": {
+          "add": "Aggiungi membri",
+          "change-role": "Cambia ruolo",
+          "messages": {
+            "added": {
+              "one": "{{count}} membro aggiunto",
+              "other": "{{count}} membri aggiunti"
+            },
+            "left": "Non sei più membro del progetto",
+            "removed": "Membro rimosso dal progetto",
+            "role-changed": "Ruolo modificato con successo"
+          },
+          "only-admin": "È l'unico amministratore: nominane prima un altro",
+          "remove": "Rimuovi dal progetto",
+          "title": "Membri",
+          "you": "tu"
+        },
+        "project-role-options": {
+          "descriptions": {
+            "ADMIN": "Gestisce membri, workflow e impostazioni",
+            "MEMBER": "Vede il progetto e crea i task"
+          }
+        },
+        "project-task-keys": {
+          "label": "I task saranno"
         },
         "project-workflow": {
           "delete-state": {
@@ -459,6 +533,9 @@
           "new-state": "Nuovo stato",
           "title": "Stati"
         }
+      },
+      "routes": {
+        "settings": "Impostazioni"
       }
     },
     "user-management": {

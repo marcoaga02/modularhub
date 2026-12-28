@@ -19,6 +19,7 @@ import {
   toProjectCreateRequest,
   toProjectUpdateRequest,
 } from 'app/modules/taskdule/pages/project-form/project-form.utils';
+import { ProjectTaskKeysComponent } from 'app/modules/taskdule/pages/project-task-keys/project-task-keys.component';
 
 const ERRORS = 'modules.taskdule.pages.project-form.errors';
 
@@ -28,7 +29,15 @@ export interface ProjectFormConfig {
 
 @Component({
   selector: 'app-project-form',
-  imports: [ReactiveFormsModule, TranslatePipe, Button, InputText, Message, Textarea],
+  imports: [
+    ReactiveFormsModule,
+    TranslatePipe,
+    Button,
+    InputText,
+    Message,
+    Textarea,
+    ProjectTaskKeysComponent,
+  ],
   templateUrl: './project-form.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })

@@ -11,10 +11,10 @@ function route(name: string, data?: Data, firstChild: TestRoute | null = null): 
 }
 
 const projectContext: ShellContext = {
-  navItems: [{ labelKey: 'tasks', icon: 'pi pi-list', path: 'tasks' }],
+  navItems: () => [{ labelKey: 'tasks', icon: 'pi pi-list', path: 'tasks' }],
   back: { labelKey: 'all-projects', icon: 'pi pi-angle-left', path: '/projects' },
 };
-const taskContext: ShellContext = { ...projectContext, navItems: [] };
+const taskContext: ShellContext = { ...projectContext, navItems: () => [] };
 
 describe('route utils', () => {
   describe('topLevelPath', () => {

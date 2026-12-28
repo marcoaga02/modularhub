@@ -175,8 +175,8 @@ paths:
     post:
       tags:
         - ProjectMember
-      operationId: addProjectMember
-      description: Adds an active user with at least one Taskdule permission; requires the ADMIN role in the project
+      operationId: addProjectMembers
+      description: Adds active users with at least one Taskdule permission, all with the same role; when one of them cannot be added nobody is. Requires the ADMIN role in the project
       requestBody:
         required: true
         content:
@@ -185,11 +185,13 @@ paths:
               $ref: '#/components/schemas/ProjectMemberCreateRequest'
       responses:
         '201':
-          description: Added member
+          description: Added members ordered by last name and first name
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProjectMemberResponse'
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectMemberResponse'
         '400':
           $ref: 'common.yaml#/components/responses/BadRequest'
         '401':
@@ -761,12 +763,16 @@ components:
     ProjectMemberCreateRequest:
       type: object
       required:
-        - userId
+        - userIds
         - role
       properties:
-        userId:
-          type: string
-          format: uuid
+        userIds:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          items:
+            type: string
+            format: uuid
         role:
           $ref: '#/components/schemas/ProjectRole'
     ProjectMemberUpdateRequest:
@@ -780,6 +786,8 @@ components:
       type: object
       required:
         - userId
+        - firstname
+        - lastname
         - username
         - role
       properties:
@@ -798,6 +806,8 @@ components:
       type: object
       required:
         - userId
+        - firstname
+        - lastname
         - username
       properties:
         userId:

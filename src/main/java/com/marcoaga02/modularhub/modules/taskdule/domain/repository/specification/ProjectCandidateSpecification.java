@@ -12,6 +12,8 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Collection;
+
 public class ProjectCandidateSpecification {
 
     private ProjectCandidateSpecification() {
@@ -21,8 +23,8 @@ public class ProjectCandidateSpecification {
         return Specification.where(active()).and(withTaskduleAccess()).and(notMemberOf(project));
     }
 
-    public static Specification<User> byUuid(Project project, String userUuid) {
-        return byProject(project).and((root, query, cb) -> cb.equal(root.get("uuid"), userUuid));
+    public static Specification<User> byUuids(Project project, Collection<String> userUuids) {
+        return byProject(project).and((root, query, cb) -> root.get("uuid").in(userUuids));
     }
 
     private static Specification<User> active() {

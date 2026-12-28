@@ -34,4 +34,10 @@ export class AppShellComponent {
     this.isPinned.update((pinned) => !pinned);
     this.isHovered.set(false);
   }
+
+  protected onNavItemClick(item: AppNavItem) {
+    if (item.children && !this.isExpanded()) {
+      this.isPinned.set(true);
+    }
+  }
 }

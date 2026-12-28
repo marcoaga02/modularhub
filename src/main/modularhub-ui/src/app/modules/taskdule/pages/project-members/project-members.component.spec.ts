@@ -1,0 +1,272 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { MessageService, ToastMessageOptions } from 'primeng/api';
+import { Button } from 'primeng/button';
+import { DialogService } from 'primeng/dynamicdialog';
+import { Menu } from 'primeng/menu';
+import { ProgressSpinner } from 'primeng/progressspinner';
+import { Table } from 'primeng/table';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { Mock } from 'vitest';
+import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
+import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import {
+  ProjectMemberResponse,
+  ProjectResponse,
+  ProjectRole,
+} from 'app/modules/taskdule/api/generated';
+import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
+import { ProjectMemberAddComponent } from 'app/modules/taskdule/pages/project-member-add/project-member-add.component';
+import { ProjectMemberRemoveComponent } from 'app/modules/taskdule/pages/project-member-remove/project-member-remove.component';
+import { ProjectMemberRoleComponent } from 'app/modules/taskdule/pages/project-member-role/project-member-role.component';
+import { ProjectMembersComponent } from 'app/modules/taskdule/pages/project-members/project-members.component';
+import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
+
+describe('ProjectMembersComponent', () => {
+  const PAGE = 'modules.taskdule.pages.project-members';
+  const ADD = `${PAGE}.add`;
+  const CHANGE_ROLE = `${PAGE}.change-role`;
+  const REMOVE = `${PAGE}.remove`;
+  const MORE = 'general.button.label.more';
+  const project: ProjectResponse = {
+    id: 'project-id' as UUID,
+    name: 'ModularHub',
+    code: 'MH',
+    role: ProjectRole.Admin,
+  };
+  const me = memberWith('anna', ProjectRole.Admin);
+  const bruno = memberWith('bruno', ProjectRole.Member);
+  const carla = memberWith('carla', ProjectRole.Admin);
+
+  function memberWith(username: string, role: ProjectRole): ProjectMemberResponse {
+    return { userId: `${username}-id` as UUID, firstname: username, lastname: 'R', username, role };
+  }
+
+  let fixture: ComponentFixture<ProjectMembersComponent>;
+  let granted: string[];
+  let route: { snapshot: { data: { project: ProjectResponse } } };
+  let router: { navigate: Mock; navigateByUrl: Mock };
+  let dialogClose: Subject<unknown>;
+  let dialogService: {
+    open: Mock<(component: unknown, config: { data: unknown }) => { onClose: Observable<unknown> }>;
+  };
+  let projectMemberService: { getMembers: Mock };
+  let messages: ToastMessageOptions[];
+
+  beforeEach(() => {
+    granted = [];
+    route = { snapshot: { data: { project } } };
+    router = { navigate: vi.fn(), navigateByUrl: vi.fn() };
+    dialogClose = new Subject();
+    dialogService = { open: vi.fn(() => ({ onClose: dialogClose })) };
+    projectMemberService = { getMembers: vi.fn().mockReturnValue(of([me, bruno, carla])) };
+    messages = [];
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function createComponent() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(),
+        MessageService,
+        { provide: ActivatedRoute, useValue: route },
+        { provide: Router, useValue: router },
+        { provide: DialogService, useValue: dialogService },
+        { provide: ProjectMemberService, useValue: projectMemberService },
+        {
+          provide: AccountService,
+          useValue: {
+            account: () => ({ username: me.username }),
+            hasPermission: (permission: string) => granted.includes(permission),
+          },
+        },
+      ],
+    });
+    TestBed.inject(MessageService).messageObserver.subscribe((message) =>
+      messages.push(...[message].flat()),
+    );
+    fixture = TestBed.createComponent(ProjectMembersComponent);
+  }
+
+  async function setUp() {
+    createComponent();
+    await fixture.whenStable();
+  }
+
+  function shownIds(): UUID[] {
+    const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    return table.value.map((row: ProjectMemberResponse) => row.userId);
+  }
+
+  function buttons(): Button[] {
+    return fixture.debugElement
+      .queryAll(By.directive(Button))
+      .map((debug) => debug.componentInstance as Button);
+  }
+
+  function choose(member: ProjectMemberResponse, label: string) {
+    const menu: Menu = fixture.debugElement.queryAll(By.directive(Menu))[
+      shownIds().indexOf(member.userId)
+    ].componentInstance;
+    menu.model!.find((item) => item.label === label)!.command!({});
+  }
+
+  function addClick() {
+    buttons()
+      .find((button) => button.label === ADD)!
+      .onClick.emit(new MouseEvent('click'));
+  }
+
+  async function closeWith(result: unknown) {
+    dialogClose.next(result);
+    await fixture.whenStable();
+  }
+
+  describe('loading', () => {
+    it('should show the members of the project', async () => {
+      await setUp();
+
+      expect(projectMemberService.getMembers).toHaveBeenCalledWith(project.id);
+      expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
+    });
+
+    it('should stop loading when the members cannot be loaded', () => {
+      vi.useFakeTimers();
+      projectMemberService.getMembers.mockReturnValue(throwError(() => new Error('unavailable')));
+      createComponent();
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
+      fixture.detectChanges();
+
+      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+    });
+
+    it('should not allow to change or remove the only admin', async () => {
+      projectMemberService.getMembers.mockReturnValue(of([me, bruno]));
+
+      await setUp();
+
+      const disabled = buttons()
+        .filter((button) => button.ariaLabel === MORE)
+        .map((button) => button.disabled);
+      expect(disabled).toEqual([true, false]);
+    });
+  });
+
+  describe('add', () => {
+    it('should reload the members only once they are added', async () => {
+      await setUp();
+      addClick();
+      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectMemberAddComponent);
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({ projectId: project.id });
+
+      await closeWith(undefined);
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
+
+      await closeWith([bruno, carla]);
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
+      expect(messages).toEqual([{ severity: 'success', detail: `${PAGE}.messages.added.other` }]);
+    });
+  });
+
+  describe('change role', () => {
+    it('should reload the members without leaving when the role of another member changes', async () => {
+      await setUp();
+      choose(bruno, CHANGE_ROLE);
+      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectMemberRoleComponent);
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({ project, member: bruno });
+
+      await closeWith({ ...bruno, role: ProjectRole.Admin });
+
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should reload the project of the route when the current user changes their role', async () => {
+      await setUp();
+      choose(me, CHANGE_ROLE);
+
+      await closeWith({ ...me, role: ProjectRole.Member });
+
+      expect(router.navigate).toHaveBeenCalledWith([], {
+        relativeTo: route,
+        onSameUrlNavigation: 'reload',
+      });
+    });
+
+    it('should do nothing when the dialog is cancelled', async () => {
+      await setUp();
+      choose(me, CHANGE_ROLE);
+
+      await closeWith(undefined);
+
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(messages).toEqual([]);
+    });
+  });
+
+  describe('remove', () => {
+    it('should reload the members when another member is removed', async () => {
+      granted = [TaskdulePermissions.PROJECT_MANAGE_ALL];
+      await setUp();
+      choose(bruno, REMOVE);
+      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectMemberRemoveComponent);
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({
+        projectId: project.id,
+        member: bruno,
+        isCurrentUser: false,
+        keepsAccess: false,
+      });
+
+      await closeWith(bruno);
+
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('should go to the project list when the current user leaves the project', async () => {
+      await setUp();
+      choose(me, REMOVE);
+      expect(dialogService.open.mock.lastCall![1].data).toMatchObject({
+        isCurrentUser: true,
+        keepsAccess: false,
+      });
+
+      await closeWith(me);
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/taskdule');
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
+    });
+
+    it('should stay on the page when the current user can still manage every project', async () => {
+      granted = [TaskdulePermissions.PROJECT_MANAGE_ALL];
+      await setUp();
+      choose(me, REMOVE);
+      expect(dialogService.open.mock.lastCall![1].data).toMatchObject({ keepsAccess: true });
+
+      await closeWith(me);
+
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
+    });
+
+    it('should do nothing when the dialog is cancelled', async () => {
+      await setUp();
+      choose(me, REMOVE);
+
+      await closeWith(undefined);
+
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
+      expect(messages).toEqual([]);
+    });
+  });
+});

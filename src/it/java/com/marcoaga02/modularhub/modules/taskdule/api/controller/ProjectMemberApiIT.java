@@ -26,6 +26,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
@@ -111,42 +113,51 @@ class ProjectMemberApiIT extends BaseApiIT {
     }
 
     @Nested
-    class AddProjectMember {
+    class AddProjectMembers {
 
         @Test
-        void addProjectMember_shouldGiveTheUserAccessToTheProject() throws Exception {
-            mockMvc.perform(add(carla).with(as(anna)))
-                    .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.userId").value(carla.getUuid()))
-                    .andExpect(jsonPath("$.role").value("MEMBER"));
+        void addProjectMembers_shouldGiveEveryUserAccessToTheProject() throws Exception {
+            User dario = saveUser("dario");
 
-            mockMvc.perform(get(PROJECT, alpha.getUuid()).with(as(carla)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.role").value("MEMBER"));
+            mockMvc.perform(add(dario, carla).with(as(anna)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$[*].userId", contains(carla.getUuid(), dario.getUuid())))
+                    .andExpect(jsonPath("$[*].role", contains("MEMBER", "MEMBER")));
+
+            for (User added : List.of(carla, dario)) {
+                mockMvc.perform(get(PROJECT, alpha.getUuid()).with(as(added)))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.role").value("MEMBER"));
+            }
         }
 
         @Test
-        void addProjectMember_shouldReturnConflict_whenUserIsAlreadyAMember() throws Exception {
-            mockMvc.perform(add(bruno).with(as(anna)))
+        void addProjectMembers_shouldReturnConflictAndAddNobody_whenOneUserIsAlreadyAMember() throws Exception {
+            mockMvc.perform(add(carla, bruno).with(as(anna)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode")
                             .value(TaskduleExceptionCodes.Model.ProjectMember.ALREADY_EXISTS));
+
+            assertThat(roleOf(carla)).isNull();
         }
 
         @Test
-        void addProjectMember_shouldReturnBadRequest_whenUserCannotAccessTaskdule() throws Exception {
+        void addProjectMembers_shouldReturnBadRequestAndAddNobody_whenOneUserCannotAccessTaskdule() throws Exception {
             User dario = userRepository.save(user("dario", Language.IT));
 
-            mockMvc.perform(add(dario).with(as(anna)))
+            mockMvc.perform(add(carla, dario).with(as(anna)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.ProjectMember.NOT_ELIGIBLE));
 
+            assertThat(roleOf(carla)).isNull();
             assertThat(roleOf(dario)).isNull();
         }
 
-        private MockHttpServletRequestBuilder add(User user) {
+        private MockHttpServletRequestBuilder add(User... users) {
+            String userIds = Stream.of(users).map(user -> "\"%s\"".formatted(user.getUuid()))
+                    .collect(Collectors.joining(", "));
             return post(MEMBERS, alpha.getUuid()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"userId\": \"%s\", \"role\": \"MEMBER\"}".formatted(user.getUuid()));
+                    .content("{\"userIds\": [%s], \"role\": \"MEMBER\"}".formatted(userIds));
         }
     }
 

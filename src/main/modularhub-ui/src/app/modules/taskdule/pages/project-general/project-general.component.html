@@ -1,0 +1,50 @@
+<h1 class="text-2xl font-semibold">
+  {{ 'modules.taskdule.pages.project-general.title' | translate }}
+</h1>
+
+<section class="flex flex-wrap items-start gap-5 rounded-xl border bg-content p-5">
+  <span
+    class="flex h-16 min-w-16 shrink-0 items-center justify-center rounded-xl bg-accent-subtle px-3 text-xl font-semibold text-accent"
+  >
+    {{ project().code }}
+  </span>
+  <div class="flex min-w-0 flex-1 flex-col gap-2">
+    <h2 class="text-xl font-semibold wrap-anywhere">{{ project().name }}</h2>
+    <app-project-task-keys [code]="project().code" />
+    @if (project().description; as description) {
+      <p class="mt-2 text-sm whitespace-pre-line wrap-anywhere">{{ description }}</p>
+    } @else {
+      <p class="mt-2 text-sm text-muted italic">
+        {{ 'modules.taskdule.pages.project-general.no-description' | translate }}
+      </p>
+    }
+  </div>
+  <p-button
+    icon="pi pi-pencil"
+    size="small"
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.edit' | translate"
+    (onClick)="onEditClick()"
+  />
+</section>
+
+<section
+  class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-danger/30 bg-content p-5"
+>
+  <div class="flex flex-col gap-1">
+    <h2 class="font-semibold">
+      {{ 'modules.taskdule.pages.project-general.delete.title' | translate }}
+    </h2>
+    <p class="text-sm text-muted">
+      {{ 'modules.taskdule.pages.project-general.delete.message' | translate }}
+    </p>
+  </div>
+  <p-button
+    icon="pi pi-trash"
+    severity="danger"
+    [outlined]="true"
+    [label]="'general.button.label.delete' | translate"
+    (onClick)="onDeleteClick()"
+  />
+</section>

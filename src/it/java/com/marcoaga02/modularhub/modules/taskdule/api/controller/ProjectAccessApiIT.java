@@ -130,7 +130,7 @@ class ProjectAccessApiIT extends BaseApiIT {
                 new Endpoint(HttpMethod.PUT, "", "{\"name\": \"Renamed\"}"),
                 new Endpoint(HttpMethod.DELETE, "", ""),
                 new Endpoint(HttpMethod.GET, "/member-candidates", ""),
-                new Endpoint(HttpMethod.POST, "/members", "{\"userId\": \"user-uuid\", \"role\": \"ADMIN\"}"),
+                new Endpoint(HttpMethod.POST, "/members", "{\"userIds\": [\"user-uuid\"], \"role\": \"ADMIN\"}"),
                 new Endpoint(HttpMethod.PUT, "/members/user-uuid", "{\"role\": \"ADMIN\"}"),
                 new Endpoint(HttpMethod.DELETE, "/members/user-uuid", ""),
                 new Endpoint(HttpMethod.POST, "/workflow/states", STATE_BODY),

@@ -1,20 +1,37 @@
 import { Routes } from '@angular/router';
 import { AppNavItem, SHELL_CONTEXT_KEY, ShellContext } from 'app/core/routing/app-nav';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
+import { ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectTopbarComponent } from 'app/modules/taskdule/pages/project-topbar/project-topbar.component';
+import { adminProjectResolver } from 'app/modules/taskdule/routing/admin-project.resolver';
 import { projectResolver } from 'app/modules/taskdule/routing/project.resolver';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
-export const PROJECT_SHELL: ShellContext = {
-  navItems: [
-    { labelKey: 'modules.taskdule.pages.task-list.title', icon: 'pi pi-list', path: 'tasks' },
-    {
-      labelKey: 'modules.taskdule.pages.project-workflow.title',
-      icon: 'pi pi-sitemap',
-      path: 'workflow',
-    },
+const PROJECT_NAV_ITEMS: AppNavItem[] = [
+  { labelKey: 'modules.taskdule.pages.task-list.title', icon: 'pi pi-list', path: 'tasks' },
+  {
+    labelKey: 'modules.taskdule.pages.project-workflow.title',
+    icon: 'pi pi-sitemap',
+    path: 'workflow',
+  },
+];
+
+const PROJECT_SETTINGS_NAV_ITEM: AppNavItem = {
+  labelKey: 'modules.taskdule.routes.settings',
+  icon: 'pi pi-cog',
+  path: 'settings',
+  children: [
+    { labelKey: 'modules.taskdule.pages.project-general.title', path: 'general' },
+    { labelKey: 'modules.taskdule.pages.project-members.title', path: 'members' },
   ],
+};
+
+export const PROJECT_SHELL: ShellContext = {
+  navItems: ({ project }) =>
+    project.role === ProjectRole.Admin
+      ? [...PROJECT_NAV_ITEMS, PROJECT_SETTINGS_NAV_ITEM]
+      : PROJECT_NAV_ITEMS,
   back: {
     labelKey: 'modules.taskdule.pages.project-list.all-projects',
     icon: 'pi pi-angle-left',
@@ -35,6 +52,7 @@ export const TASKDULE_ROUTES: Routes = [
   {
     path: 'projects/:uuid',
     resolve: { project: projectResolver },
+    runGuardsAndResolvers: 'always',
     data: { [SHELL_CONTEXT_KEY]: PROJECT_SHELL },
     children: [
       { path: '', redirectTo: 'tasks', pathMatch: 'full' },
@@ -53,6 +71,30 @@ export const TASKDULE_ROUTES: Routes = [
             (m) => m.ProjectWorkflowComponent,
           ),
         canDeactivate: [unsavedChangesGuard],
+      },
+      {
+        path: 'settings',
+        resolve: { project: adminProjectResolver },
+        runGuardsAndResolvers: 'always',
+        children: [
+          { path: '', redirectTo: 'general', pathMatch: 'full' },
+          {
+            path: 'general',
+            loadComponent: () =>
+              import('app/modules/taskdule/pages/project-general/project-general.component').then(
+                (m) => m.ProjectGeneralComponent,
+              ),
+            canDeactivate: [unsavedChangesGuard],
+          },
+          {
+            path: 'members',
+            loadComponent: () =>
+              import('app/modules/taskdule/pages/project-members/project-members.component').then(
+                (m) => m.ProjectMembersComponent,
+              ),
+            canDeactivate: [unsavedChangesGuard],
+          },
+        ],
       },
     ],
   },

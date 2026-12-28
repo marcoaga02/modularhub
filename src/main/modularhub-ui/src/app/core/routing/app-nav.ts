@@ -6,7 +6,10 @@ export interface AppNavItem {
   icon: string;
   path: string;
   permission?: string;
+  children?: AppNavChild[];
 }
+
+export type AppNavChild = Pick<AppNavItem, 'labelKey' | 'path'>;
 
 export interface RegisteredApp {
   routes: Routes;
@@ -27,7 +30,7 @@ export interface ShellTopbar {
 }
 
 export interface ShellContext {
-  navItems: AppNavItem[];
+  navItems: (data: Data) => AppNavItem[];
   back: AppNavItem;
   topbar?: Type<ShellTopbar>;
 }

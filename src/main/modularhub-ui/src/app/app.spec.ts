@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ConfirmationService, ToastMessageOptions, MessageService } from 'primeng/api';
+import { DialogService } from 'primeng/dynamicdialog';
 import { AuthService } from 'app/core/auth/auth.service';
 import { App } from './app';
 
@@ -16,6 +17,7 @@ describe('App', () => {
         provideTranslateService(),
         MessageService,
         ConfirmationService,
+        DialogService,
         { provide: AuthService, useValue: {} },
         { provide: PlatformLocation, useClass: MockPlatformLocation },
         { provide: MOCK_PLATFORM_LOCATION_CONFIG, useValue: { startUrl: url } },

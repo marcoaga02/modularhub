@@ -17,8 +17,9 @@ describe('ShellContextService', () => {
     path: 'settings',
     permission: 'PROJECT_CREATE',
   };
+  const reports: AppNavItem = { labelKey: 'reports', icon: 'pi pi-chart-bar', path: 'reports' };
   const context: ShellContext = {
-    navItems: [tasks, settings],
+    navItems: ({ title }) => (title === 'project' ? [tasks, settings] : [reports]),
     back: { labelKey: 'all-projects', icon: 'pi pi-angle-left', path: '/projects' },
   };
 
@@ -43,7 +44,7 @@ describe('ShellContextService', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  it('should expose the context of the declaring route with only the authorized items', async () => {
+  it('should expose the context of the declaring route with the authorized items of its data', async () => {
     await harness.navigateByUrl('/projects/42/tasks');
 
     const active = service.context();

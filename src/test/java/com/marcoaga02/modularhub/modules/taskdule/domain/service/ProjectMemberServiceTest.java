@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -35,14 +36,17 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -52,6 +56,7 @@ import static org.mockito.Mockito.when;
 class ProjectMemberServiceTest {
 
     private static final String PROJECT_UUID = "project-uuid";
+    private static final Sort BY_NAME = Sort.by("lastname", "firstname", "username");
     private static final ProjectMemberResponseDTO RESPONSE = new ProjectMemberResponseDTO();
 
     @Mock
@@ -68,6 +73,9 @@ class ProjectMemberServiceTest {
 
     @Mock
     private AccountService accountService;
+
+    @Captor
+    private ArgumentCaptor<List<ProjectMember>> savedMembers;
 
     @InjectMocks
     private ProjectMemberService projectMemberService;
@@ -104,10 +112,9 @@ class ProjectMemberServiceTest {
 
         @Test
         void getCandidates_shouldReturnTheCandidatesOfTheManageableProjectOrderedByName() {
-            Sort byName = Sort.by("lastname", "firstname", "username");
             ProjectMemberCandidateResponseDTO candidate = new ProjectMemberCandidateResponseDTO();
             when(projectAccessService.getManageableProject(PROJECT_UUID)).thenReturn(project);
-            when(userRepository.findAll(anySpecification(), eq(byName))).thenReturn(List.of(mario));
+            when(userRepository.findAll(anySpecification(), eq(BY_NAME))).thenReturn(List.of(mario));
             when(projectMemberMapper.toCandidateDto(mario)).thenReturn(candidate);
 
             assertThat(projectMemberService.getCandidates(PROJECT_UUID)).containsExactly(candidate);
@@ -124,51 +131,67 @@ class ProjectMemberServiceTest {
 
             projectMemberService.addCurrentUserAsAdmin(project);
 
-            assertSaved(ProjectRole.ADMIN);
+            ArgumentCaptor<ProjectMember> saved = ArgumentCaptor.forClass(ProjectMember.class);
+            verify(projectMemberRepository).save(saved.capture());
+            assertThat(saved.getValue())
+                    .extracting(ProjectMember::getProject, ProjectMember::getUser, ProjectMember::getRole)
+                    .containsExactly(project, mario, ProjectRole.ADMIN);
         }
     }
 
     @Nested
-    class AddMember {
+    class AddMembers {
 
-        @Test
-        void addMember_shouldSaveTheUserWithTheGivenRole_whenUserIsACandidate() {
+        private User luisa;
+
+        @BeforeEach
+        void setUp() {
+            luisa = user("luisa", Language.IT);
             givenManageableProject();
-            when(userRepository.findOne(anySpecification())).thenReturn(Optional.of(mario));
-            when(projectMemberMapper.toRole(ProjectRoleDTO.MEMBER)).thenReturn(ProjectRole.MEMBER);
-            when(projectMemberRepository.save(any())).then(returnsFirstArg());
-            when(projectMemberMapper.toDto(any())).thenReturn(RESPONSE);
-
-            assertThat(projectMemberService.addMember(PROJECT_UUID, request())).isSameAs(RESPONSE);
-
-            ProjectMember saved = assertSaved(ProjectRole.MEMBER);
-            verify(projectMemberMapper).toDto(saved);
         }
 
         @Test
-        void addMember_shouldThrowConflictAndSaveNothing_whenUserIsAlreadyAMember() {
-            givenManageableProject();
-            when(projectMemberRepository.existsByProjectAndUser_Uuid(project, marioUuid)).thenReturn(true);
+        void addMembers_shouldSaveEveryUserWithTheGivenRole_whenTheyAreAllCandidates() {
+            ProjectMemberResponseDTO marioResponse = new ProjectMemberResponseDTO().userId(marioUuid);
+            ProjectMemberResponseDTO luisaResponse = new ProjectMemberResponseDTO().userId(luisa.getUuid());
+            when(userRepository.findAll(anySpecification(), eq(BY_NAME))).thenReturn(List.of(luisa, mario));
+            when(projectMemberMapper.toRole(ProjectRoleDTO.MEMBER)).thenReturn(ProjectRole.MEMBER);
+            when(projectMemberRepository.saveAll(anyList())).then(returnsFirstArg());
+            when(projectMemberMapper.toDto(any())).thenReturn(luisaResponse, marioResponse);
 
-            assertError(() -> projectMemberService.addMember(PROJECT_UUID, request()),
+            assertThat(projectMemberService.addMembers(PROJECT_UUID, request()))
+                    .containsExactly(luisaResponse, marioResponse);
+
+            verify(projectMemberRepository).saveAll(savedMembers.capture());
+            assertThat(savedMembers.getValue())
+                    .extracting(ProjectMember::getProject, ProjectMember::getUser, ProjectMember::getRole)
+                    .containsExactly(tuple(project, luisa, ProjectRole.MEMBER), tuple(project, mario, ProjectRole.MEMBER));
+        }
+
+        @Test
+        void addMembers_shouldThrowConflictAndSaveNothing_whenOneUserIsAlreadyAMember() {
+            when(projectMemberRepository.existsByProjectAndUser_UuidIn(project, Set.of(marioUuid, luisa.getUuid())))
+                    .thenReturn(true);
+
+            assertError(() -> projectMemberService.addMembers(PROJECT_UUID, request()),
                     ProjectMemberAlreadyExistsException.class, TaskduleExceptionCodes.Model.ProjectMember.ALREADY_EXISTS);
 
-            verify(projectMemberRepository, never()).save(any());
+            verify(projectMemberRepository, never()).saveAll(anyList());
         }
 
         @Test
-        void addMember_shouldThrowBadRequestAndSaveNothing_whenUserIsNotACandidate() {
-            givenManageableProject();
-            when(userRepository.findOne(anySpecification())).thenReturn(Optional.empty());
+        void addMembers_shouldThrowBadRequestAndSaveNothing_whenOneUserIsNotACandidate() {
+            when(userRepository.findAll(anySpecification(), eq(BY_NAME))).thenReturn(List.of(mario));
 
-            assertError(() -> projectMemberService.addMember(PROJECT_UUID, request()),
+            assertError(() -> projectMemberService.addMembers(PROJECT_UUID, request()),
                     ProjectMemberNotEligibleException.class, TaskduleExceptionCodes.Model.ProjectMember.NOT_ELIGIBLE);
 
-            verify(projectMemberRepository, never()).save(any());
+            verify(projectMemberRepository, never()).saveAll(anyList());
         }
 
         private ProjectMemberCreateRequestDTO request() {
-            return new ProjectMemberCreateRequestDTO().userId(marioUuid).role(ProjectRoleDTO.MEMBER);
+            return new ProjectMemberCreateRequestDTO().userIds(Set.of(marioUuid, luisa.getUuid()))
+                    .role(ProjectRoleDTO.MEMBER);
         }
     }
 
@@ -291,15 +314,6 @@ class ProjectMemberServiceTest {
         givenManageableProject();
         when(projectMemberRepository.findByProjectAndUser_UuidAndUser_DeletedOnIsNull(project, marioUuid))
                 .thenReturn(Optional.empty());
-    }
-
-    private ProjectMember assertSaved(ProjectRole role) {
-        ArgumentCaptor<ProjectMember> saved = ArgumentCaptor.forClass(ProjectMember.class);
-        verify(projectMemberRepository).save(saved.capture());
-        assertThat(saved.getValue())
-                .extracting(ProjectMember::getProject, ProjectMember::getUser, ProjectMember::getRole)
-                .containsExactly(project, mario, role);
-        return saved.getValue();
     }
 
     private static Specification<User> anySpecification() {

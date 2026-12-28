@@ -1,0 +1,7 @@
+{{ 'modules.taskdule.pages.project-task-keys.label' | translate }}
+@for (taskNumber of [1, 2]; track taskNumber) {
+  <code class="rounded bg-accent-subtle px-1.5 py-0.5 text-accent">
+    {{ code() }}-{{ taskNumber }}
+  </code>
+}
+…

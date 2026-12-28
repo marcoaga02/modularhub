@@ -4,10 +4,8 @@ import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideRouter, RouterLink } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { MenuItem } from 'primeng/api';
 import { Button } from 'primeng/button';
-import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
 import { Paginator } from 'primeng/paginator';
 import { ProgressSpinner } from 'primeng/progressspinner';
@@ -22,16 +20,9 @@ import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { ProjectCardComponent } from 'app/modules/taskdule/pages/project-card/project-card.component';
-import {
-  ProjectDeleteComponent,
-  ProjectDeleteConfig,
-} from 'app/modules/taskdule/pages/project-delete/project-delete.component';
-import {
-  ProjectFormComponent,
-  ProjectFormConfig,
-} from 'app/modules/taskdule/pages/project-form/project-form.component';
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
+import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/project-dialogs.service';
 
 describe('ProjectListComponent', () => {
   const NEW_PROJECT = 'modules.taskdule.pages.project-list.new-project';
@@ -68,25 +59,17 @@ describe('ProjectListComponent', () => {
     >;
   };
   let granted: string[];
-  let dialogService: {
-    open: Mock<
-      (
-        component: unknown,
-        config: { data: ProjectFormConfig | ProjectDeleteConfig },
-      ) => { onClose: Observable<ProjectResponse | undefined> }
-    >;
-  };
-  let formDialogClose: Subject<ProjectResponse | undefined>;
-  let messages: ToastMessageOptions[];
+  let confirmed: Subject<ProjectResponse>;
+  let projectDialogs: { create: Mock; edit: Mock; delete: Mock };
 
   beforeEach(() => {
     projectService = { getProjects: vi.fn().mockReturnValue(page([modularHub, homelab])) };
     granted = Object.values(TaskdulePermissions);
-    dialogService = {
-      open: vi.fn(() => {
-        formDialogClose = new Subject();
-        return { onClose: formDialogClose.asObservable() };
-      }),
+    confirmed = new Subject();
+    projectDialogs = {
+      create: vi.fn().mockReturnValue(confirmed),
+      edit: vi.fn().mockReturnValue(confirmed),
+      delete: vi.fn().mockReturnValue(confirmed),
     };
   });
 
@@ -100,20 +83,14 @@ describe('ProjectListComponent', () => {
       providers: [
         provideTranslateService({ lang: 'en' }),
         provideRouter([]),
-        MessageService,
         { provide: ProjectService, useValue: projectService },
         {
           provide: AccountService,
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
         },
-        { provide: DialogService, useValue: dialogService },
+        { provide: ProjectDialogsService, useValue: projectDialogs },
       ],
     }).compileComponents();
-
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((m) =>
-      messages.push(...(Array.isArray(m) ? m : [m])),
-    );
 
     fixture = TestBed.createComponent(ProjectListComponent);
   }
@@ -240,41 +217,19 @@ describe('ProjectListComponent', () => {
       expect(button(NEW_PROJECT)).toBeUndefined();
     });
 
-    it('should open the project form', async () => {
-      await setUp();
-
-      button(NEW_PROJECT)!.onClick.emit(new MouseEvent('click'));
-
-      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectFormComponent);
-    });
-
-    it('should show a message and reload the first page when a project is created', async () => {
+    it('should reload the first page only once a project is created', async () => {
       projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
       await setUp();
       paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
       await fixture.whenStable();
       button(NEW_PROJECT)!.onClick.emit(new MouseEvent('click'));
+      expect(lastCriteria().offset).toBe(24);
 
-      formDialogClose.next(modularHub);
+      confirmed.next(modularHub);
       await fixture.whenStable();
 
-      expect(messages).toEqual([
-        { severity: 'success', detail: 'modules.taskdule.pages.project-list.creation-message' },
-      ]);
       expect(lastCriteria().offset).toBe(0);
       expect(paginator().first).toBe(0);
-    });
-
-    it('should do nothing when the project form is closed without result', async () => {
-      await setUp();
-      const loadsBefore = projectService.getProjects.mock.calls.length;
-      button(NEW_PROJECT)!.onClick.emit(new MouseEvent('click'));
-
-      formDialogClose.next(undefined);
-      await fixture.whenStable();
-
-      expect(messages).toEqual([]);
-      expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore);
     });
   });
 
@@ -306,72 +261,40 @@ describe('ProjectListComponent', () => {
   });
 
   describe('edit', () => {
-    it('should open the project form with the project of the card', async () => {
-      await setUp();
-
-      menuItem(EDIT)!.command!({});
-
-      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectFormComponent);
-      expect(dialogService.open.mock.lastCall![1].data).toEqual({ project: modularHub });
-    });
-
-    it('should show a message and reload the current page when a project is updated', async () => {
+    it('should reload the current page only once the project of the card is updated', async () => {
       projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
       await setUp();
       paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
       await fixture.whenStable();
       const loadsBefore = projectService.getProjects.mock.calls.length;
       menuItem(EDIT)!.command!({});
+      expect(projectDialogs.edit).toHaveBeenCalledWith(modularHub);
+      expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore);
 
-      formDialogClose.next(modularHub);
+      confirmed.next(modularHub);
       await fixture.whenStable();
 
-      expect(messages).toEqual([
-        { severity: 'success', detail: 'modules.taskdule.pages.project-list.edit-message' },
-      ]);
       expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().offset).toBe(24);
     });
   });
 
   describe('delete', () => {
-    it('should open the delete dialog with the project of the card', async () => {
-      await setUp();
-
-      menuItem(DELETE)!.command!({});
-
-      expect(dialogService.open.mock.lastCall![0]).toBe(ProjectDeleteComponent);
-      expect(dialogService.open.mock.lastCall![1].data).toEqual({ project: modularHub });
-    });
-
-    it('should show a message and reload the current page when a project is deleted', async () => {
+    it('should reload the current page only once the project of the card is deleted', async () => {
       projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
       await setUp();
       paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
       await fixture.whenStable();
       const loadsBefore = projectService.getProjects.mock.calls.length;
       menuItem(DELETE)!.command!({});
+      expect(projectDialogs.delete).toHaveBeenCalledWith(modularHub);
+      expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore);
 
-      formDialogClose.next(modularHub);
+      confirmed.next(modularHub);
       await fixture.whenStable();
 
-      expect(messages).toEqual([
-        { severity: 'success', detail: 'modules.taskdule.pages.project-list.delete-message' },
-      ]);
       expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().offset).toBe(24);
-    });
-
-    it('should do nothing when the delete dialog is closed without deleting', async () => {
-      await setUp();
-      const loadsBefore = projectService.getProjects.mock.calls.length;
-      menuItem(DELETE)!.command!({});
-
-      formDialogClose.next(undefined);
-      await fixture.whenStable();
-
-      expect(messages).toEqual([]);
-      expect(projectService.getProjects).toHaveBeenCalledTimes(loadsBefore);
     });
 
     it('should go back to the previous page when the last project of a page is deleted', async () => {
@@ -383,7 +306,7 @@ describe('ProjectListComponent', () => {
       menuItem(DELETE)!.command!({});
       projectService.getProjects.mockReturnValue(page([modularHub, homelab], 24));
 
-      formDialogClose.next(modularHub);
+      confirmed.next(modularHub);
       await fixture.whenStable();
 
       expect(lastCriteria().offset).toBe(12);

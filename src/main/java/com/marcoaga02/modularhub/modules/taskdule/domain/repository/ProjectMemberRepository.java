@@ -32,7 +32,7 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
 
     Optional<ProjectMember> findByProjectAndUser_UuidAndUser_DeletedOnIsNull(Project project, String userUuid);
 
-    boolean existsByProjectAndUser_Uuid(Project project, String userUuid);
+    boolean existsByProjectAndUser_UuidIn(Project project, Collection<String> userUuids);
 
     @Query("""
             select count(m) > 0

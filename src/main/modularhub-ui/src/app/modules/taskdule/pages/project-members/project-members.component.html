@@ -1,0 +1,87 @@
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div class="flex items-center gap-3">
+    <h1 class="text-2xl font-semibold">
+      {{ 'modules.taskdule.pages.project-members.title' | translate }}
+    </h1>
+    @if (!loading()) {
+      <p-badge [value]="rows().length" class="bg-accent-subtle text-accent" />
+    }
+  </div>
+  <p-button
+    [label]="'modules.taskdule.pages.project-members.add' | translate"
+    (onClick)="onAddClick()"
+  />
+</div>
+
+@if (loading()) {
+  <div class="flex justify-center py-12">
+    <p-progress-spinner />
+  </div>
+} @else {
+  <div class="overflow-x-auto rounded-xl border bg-content">
+    <p-table [value]="rows()" dataKey="userId">
+      <ng-template #header>
+        <tr>
+          <th scope="col">{{ 'model.project-member.name' | translate }}</th>
+          <th scope="col">{{ 'model.project-member.username' | translate }}</th>
+          <th scope="col" class="w-44">{{ 'model.project-member.role' | translate }}</th>
+          <th scope="col" class="w-0"></th>
+        </tr>
+      </ng-template>
+      <ng-template #body [appTemplateItem]="rows()" let-member>
+        <tr>
+          <td>
+            <div class="flex items-center gap-3">
+              <p-avatar
+                shape="circle"
+                class="shrink-0"
+                [class]="member.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
+                [label]="member.initials"
+              />
+              <span class="font-medium">{{ member.fullName }}</span>
+              @if (member.isCurrentUser) {
+                <p-tag
+                  severity="secondary"
+                  [value]="'modules.taskdule.pages.project-members.you' | translate"
+                />
+              }
+            </div>
+          </td>
+          <td class="text-muted">{{ member.username }}</td>
+          <td>
+            <p-tag
+              severity="secondary"
+              class="border bg-content"
+              [value]="'model.project-member.roles.' + member.role | translate"
+            />
+          </td>
+          <td>
+            <span
+              [pTooltip]="'modules.taskdule.pages.project-members.only-admin' | translate"
+              [tooltipDisabled]="!member.isOnlyAdmin"
+              tooltipPosition="left"
+            >
+              <p-button
+                icon="pi pi-ellipsis-h"
+                size="small"
+                severity="secondary"
+                [text]="true"
+                [disabled]="member.isOnlyAdmin"
+                [ariaLabel]="'general.button.label.more' | translate"
+                (onClick)="menu.toggle($event)"
+              />
+            </span>
+            <p-menu #menu [model]="member.menuItems" [popup]="true" appendTo="body">
+              <ng-template #item let-item>
+                <span class="flex items-center gap-2 px-3 py-2" [class.text-danger]="item.danger">
+                  <i [class]="item.icon"></i>
+                  {{ item.label | translate }}
+                </span>
+              </ng-template>
+            </p-menu>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+}

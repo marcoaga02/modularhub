@@ -28,7 +28,7 @@ class ProjectMemberControllerSecurityTest extends BaseControllerSecurityTest {
     private static final String MEMBER_URL = MEMBERS_URL + "/user-uuid";
 
     private static final String CREATE_BODY = """
-            {"userId": "user-uuid", "role": "MEMBER"}
+            {"userIds": ["user-uuid"], "role": "MEMBER"}
             """;
 
     private static final String UPDATE_BODY = """
@@ -93,26 +93,26 @@ class ProjectMemberControllerSecurityTest extends BaseControllerSecurityTest {
     }
 
     @Nested
-    class AddProjectMember {
+    class AddProjectMembers {
 
         private MockHttpServletRequestBuilder request() {
             return post(MEMBERS_URL).contentType(MediaType.APPLICATION_JSON).content(CREATE_BODY);
         }
 
         @Test
-        void addProjectMember_shouldReturnCreated_whenUserCanAccessTaskdule() throws Exception {
+        void addProjectMembers_shouldReturnCreated_whenUserCanAccessTaskdule() throws Exception {
             performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isCreated());
         }
 
         @Test
-        void addProjectMember_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+        void addProjectMembers_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
             assertForbidden(request(), OTHER_PERMISSION);
 
             verifyNoInteractions(projectMemberService);
         }
 
         @Test
-        void addProjectMember_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+        void addProjectMembers_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
             assertUnauthorized(request());
 
             verifyNoInteractions(projectMemberService);

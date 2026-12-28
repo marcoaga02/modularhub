@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.Mockito.doThrow;
@@ -102,32 +103,43 @@ class ProjectMemberControllerTest extends BaseControllerTest {
     }
 
     @Nested
-    class AddProjectMember {
+    class AddProjectMembers {
 
         @Test
-        void addProjectMember_shouldReturnTheAddedMember() throws Exception {
-            when(projectMemberService.addMember(PROJECT_ID, createRequest())).thenReturn(member());
+        void addProjectMembers_shouldReturnTheAddedMembers() throws Exception {
+            when(projectMemberService.addMembers(PROJECT_ID, createRequest())).thenReturn(List.of(member()));
 
             performWithPermissions(json(post(MEMBERS, PROJECT_ID), createRequest()), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.userId").value(USER_ID));
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].userId").value(USER_ID));
         }
 
         @Test
-        void addProjectMember_shouldReturnBadRequest_whenUserAndRoleAreMissing() throws Exception {
+        void addProjectMembers_shouldReturnBadRequest_whenUsersAndRoleAreMissing() throws Exception {
             performWithPermissions(json(post(MEMBERS, PROJECT_ID), new ProjectMemberCreateRequestDTO()),
                     TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
-                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("userId", "role")));
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("userIds", "role")));
 
             verifyNoInteractions(projectMemberService);
         }
 
         @Test
-        void addProjectMember_shouldReturnConflict_whenUserIsAlreadyAMember() throws Exception {
-            when(projectMemberService.addMember(PROJECT_ID, createRequest()))
-                    .thenThrow(new ProjectMemberAlreadyExistsException(USER_ID));
+        void addProjectMembers_shouldReturnBadRequest_whenThereAreNoUsers() throws Exception {
+            performWithPermissions(json(post(MEMBERS, PROJECT_ID), createRequest().userIds(Set.of())),
+                    TaskdulePermissions.PROJECT_READ)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("userIds")));
+
+            verifyNoInteractions(projectMemberService);
+        }
+
+        @Test
+        void addProjectMembers_shouldReturnConflict_whenUserIsAlreadyAMember() throws Exception {
+            when(projectMemberService.addMembers(PROJECT_ID, createRequest()))
+                    .thenThrow(new ProjectMemberAlreadyExistsException(Set.of(USER_ID)));
 
             performWithPermissions(json(post(MEMBERS, PROJECT_ID), createRequest()), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isConflict())
@@ -136,9 +148,9 @@ class ProjectMemberControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void addProjectMember_shouldReturnBadRequest_whenUserIsNotEligible() throws Exception {
-            when(projectMemberService.addMember(PROJECT_ID, createRequest()))
-                    .thenThrow(new ProjectMemberNotEligibleException(USER_ID));
+        void addProjectMembers_shouldReturnBadRequest_whenUserIsNotEligible() throws Exception {
+            when(projectMemberService.addMembers(PROJECT_ID, createRequest()))
+                    .thenThrow(new ProjectMemberNotEligibleException(Set.of(USER_ID)));
 
             performWithPermissions(json(post(MEMBERS, PROJECT_ID), createRequest()), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isBadRequest())
@@ -208,7 +220,7 @@ class ProjectMemberControllerTest extends BaseControllerTest {
     }
 
     private static ProjectMemberCreateRequestDTO createRequest() {
-        return new ProjectMemberCreateRequestDTO().userId(USER_ID).role(ProjectRoleDTO.MEMBER);
+        return new ProjectMemberCreateRequestDTO().userIds(Set.of(USER_ID)).role(ProjectRoleDTO.MEMBER);
     }
 
     private static ProjectMemberUpdateRequestDTO updateRequest() {

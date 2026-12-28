@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
@@ -95,23 +96,28 @@ class ProjectCandidateSpecificationTest extends BaseRepositoryTest {
     }
 
     @Nested
-    class ByUuid {
+    class ByUuids {
 
         @Test
-        void byUuid_shouldReturnTheCandidateWithTheUuid() {
+        void byUuids_shouldReturnOnlyTheCandidatesWithTheUuids() {
             User mario = save("mario", creators);
-            save("luisa", creators);
+            User luisa = save("luisa", creators);
+            save("carla", creators);
 
-            assertThat(userRepository.findOne(ProjectCandidateSpecification.byUuid(alpha, mario.getUuid())))
-                    .contains(mario);
+            assertThat(find(mario, luisa)).containsExactlyInAnyOrder(mario, luisa);
         }
 
         @Test
-        void byUuid_shouldReturnEmpty_whenUserHasNoTaskdulePermission() {
-            User mario = save("mario");
+        void byUuids_shouldExcludeTheUsersWithoutTaskdulePermissions() {
+            User mario = save("mario", creators);
+            User luisa = save("luisa");
 
-            assertThat(userRepository.findOne(ProjectCandidateSpecification.byUuid(alpha, mario.getUuid())))
-                    .isEmpty();
+            assertThat(find(mario, luisa)).containsExactly(mario);
+        }
+
+        private List<User> find(User... users) {
+            return userRepository.findAll(ProjectCandidateSpecification.byUuids(alpha,
+                    Stream.of(users).map(User::getUuid).toList()));
         }
     }
 
