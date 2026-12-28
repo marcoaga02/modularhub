@@ -37,10 +37,10 @@
     (criteriaChange)="onCriteriaChange($event)"
   />
   <div
-    class="overflow-hidden rounded-xl border bg-content transition-opacity"
+    class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content transition-opacity"
     [class.opacity-60]="loading() && !showSkeleton()"
   >
-    <p-table [value]="tasks()" dataKey="id">
+    <p-table class="min-h-0" [value]="tasks()" dataKey="id" [scrollable]="true" scrollHeight="flex">
       <ng-template #header>
         <tr>
           <th scope="col" class="w-8"></th>

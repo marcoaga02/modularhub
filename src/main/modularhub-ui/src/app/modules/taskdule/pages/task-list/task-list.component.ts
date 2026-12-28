@@ -43,7 +43,7 @@ const FILTER_DEBOUNCE_MS = 200;
     TaskPriorityComponent,
   ],
   templateUrl: './task-list.component.html',
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'flex h-full flex-col gap-6' },
 })
 export class TaskListComponent {
   private readonly dialogService = inject(DialogService);

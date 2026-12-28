@@ -52,7 +52,7 @@ import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permis
     TemplateItemDirective,
   ],
   templateUrl: './project-members.component.html',
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'flex h-full flex-col gap-6' },
 })
 export class ProjectMembersComponent {
   private readonly destroyRef = inject(DestroyRef);
