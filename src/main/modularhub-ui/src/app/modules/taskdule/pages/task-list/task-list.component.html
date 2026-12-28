@@ -11,11 +11,21 @@
       }
     </span>
   </div>
-  <p-button
-    icon="pi pi-plus"
-    [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-    (onClick)="onAddClick()"
-  />
+  <div class="flex flex-wrap items-center gap-2">
+    @if (!isProjectEmpty()) {
+      <app-task-filters
+        [states]="states()"
+        [people]="people()"
+        [criteria]="criteria()"
+        (criteriaChange)="onCriteriaChange($event)"
+      />
+    }
+    <p-button
+      icon="pi pi-plus"
+      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+      (onClick)="onAddClick()"
+    />
+  </div>
 </div>
 
 @if (isProjectEmpty()) {
@@ -31,12 +41,6 @@
     />
   </app-empty-state>
 } @else {
-  <app-task-filters
-    [states]="states()"
-    [people]="people()"
-    [criteria]="criteria()"
-    (criteriaChange)="onCriteriaChange($event)"
-  />
   <div
     class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content transition-opacity"
     [class.opacity-60]="loading() && !showSkeleton()"
