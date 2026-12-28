@@ -34,3 +34,9 @@
     border-color: var(--color-content-border);
   }
 }
+
+@layer primeng {
+  .p-button-outlined.p-button-secondary {
+    background: var(--p-content-background);
+  }
+}
