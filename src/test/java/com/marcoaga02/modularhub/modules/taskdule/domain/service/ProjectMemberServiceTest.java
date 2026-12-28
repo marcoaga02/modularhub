@@ -175,7 +175,7 @@ class ProjectMemberServiceTest {
 
         @Test
         void addMembers_shouldThrowConflictAndSaveNothing_whenOneUserIsAlreadyAMember() {
-            when(projectMemberRepository.existsByProjectAndUser_UuidIn(project, Set.of(marioUuid, luisa.getUuid())))
+            when(projectMemberRepository.existsByProjectAndUserUuidIn(project, Set.of(marioUuid, luisa.getUuid())))
                     .thenReturn(true);
 
             assertError(() -> projectMemberService.addMembers(PROJECT_UUID, request()),
@@ -312,14 +312,14 @@ class ProjectMemberServiceTest {
     private ProjectMember givenMember(ProjectRole role) {
         ProjectMember member = member(project, mario, role);
         givenManageableProject();
-        when(projectMemberRepository.findByProjectAndUser_Uuid(project, marioUuid))
+        when(projectMemberRepository.findByProjectAndUserUuid(project, marioUuid))
                 .thenReturn(Optional.of(member));
         return member;
     }
 
     private void givenNoMember() {
         givenManageableProject();
-        when(projectMemberRepository.findByProjectAndUser_Uuid(project, marioUuid))
+        when(projectMemberRepository.findByProjectAndUserUuid(project, marioUuid))
                 .thenReturn(Optional.empty());
     }
 

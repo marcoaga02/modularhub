@@ -483,7 +483,7 @@ class UserServiceTest {
                 existingUser.setEnabled(false);
                 return existingUser;
             }).when(userMapper).updateEntity(request, existingUser);
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
                     .thenReturn(0L);
 
             assertLastAdmin(() -> userService.updateUser(existingUser.getUuid(), request));
@@ -499,7 +499,7 @@ class UserServiceTest {
 
             userService.updateUser(existingUser.getUuid(), updateRequestKeepingUniqueFields());
 
-            verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
+            verify(userRepository, never()).countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
             verify(userRepository).flush();
         }
 
@@ -589,7 +589,7 @@ class UserServiceTest {
         void updateUserRoles_shouldThrowLastAdminException_whenRemovingAdminFromTheLastActiveAdmin() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
                     .thenReturn(0L);
             UserRolesUpdateRequestDTO request = rolesRequest();
 
@@ -601,7 +601,7 @@ class UserServiceTest {
         void updateUserRoles_shouldRemoveAdmin_whenAnotherActiveAdminExists() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
                     .thenReturn(1L);
 
             userService.updateUserRoles(existingUser.getUuid(), rolesRequest());
@@ -618,7 +618,7 @@ class UserServiceTest {
 
             userService.updateUserRoles(existingUser.getUuid(), rolesRequest(admin));
 
-            verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
+            verify(userRepository, never()).countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
         }
 
         private void mockRoles(Role... roles) {
@@ -658,7 +658,7 @@ class UserServiceTest {
         void deleteUser_shouldThrowLastAdminException_whenDeletingTheLastActiveAdmin() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
                     .thenReturn(0L);
 
             assertLastAdmin(() -> userService.deleteUser(existingUser.getUuid()));
@@ -673,7 +673,7 @@ class UserServiceTest {
         void deleteUser_shouldDeleteAdminAndClearRoles_whenAnotherActiveAdminExists() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
                     .thenReturn(1L);
             when(accountService.getCurrentIdentityId()).thenReturn(CURRENT_IDENTITY_ID);
 

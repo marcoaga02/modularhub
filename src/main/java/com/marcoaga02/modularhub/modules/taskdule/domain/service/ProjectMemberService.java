@@ -81,7 +81,7 @@ public class ProjectMemberService {
         Project project = projectAccessService.getManageableProjectWithLock(projectUuid);
         Set<String> userUuids = dto.getUserIds();
 
-        if (projectMemberRepository.existsByProjectAndUser_UuidIn(project, userUuids)) {
+        if (projectMemberRepository.existsByProjectAndUserUuidIn(project, userUuids)) {
             throw new ProjectMemberAlreadyExistsException(userUuids);
         }
 
@@ -126,7 +126,7 @@ public class ProjectMemberService {
     private ProjectMember findMemberForChange(String projectUuid, String userUuid) {
         Project project = projectAccessService.getManageableProjectWithLock(projectUuid);
 
-        return projectMemberRepository.findByProjectAndUser_Uuid(project, userUuid)
+        return projectMemberRepository.findByProjectAndUserUuid(project, userUuid)
                 .orElseThrow(() -> new ProjectMemberNotFoundException(userUuid));
     }
 

@@ -310,7 +310,7 @@ class UserApiIT extends BaseApiIT {
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
 
-            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+            assertThat(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
                     .isEqualTo(1);
             verify(identityProvider, never()).updateUser(anyString(), any());
         }
@@ -328,7 +328,7 @@ class UserApiIT extends BaseApiIT {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.roles[0].id").value(adminRole.getUuid()));
 
-            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+            assertThat(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
                     .isEqualTo(2);
             verifyNoInteractions(identityProvider);
         }
@@ -339,7 +339,7 @@ class UserApiIT extends BaseApiIT {
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
 
-            assertThat(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+            assertThat(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
                     .isEqualTo(1);
         }
 

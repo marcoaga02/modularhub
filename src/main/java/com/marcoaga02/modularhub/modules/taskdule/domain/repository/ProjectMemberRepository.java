@@ -19,7 +19,7 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
     @Query("select m.role from ProjectMember m where m.project = :project and m.user.identityId = :identityId")
     Optional<ProjectRole> findRole(Project project, String identityId);
 
-    List<ProjectMember> findByProjectInAndUser_IdentityId(Collection<Project> projects, String identityId);
+    List<ProjectMember> findByProjectInAndUserIdentityId(Collection<Project> projects, String identityId);
 
     @Query("""
             select m
@@ -31,9 +31,9 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
             """)
     List<ProjectMember> findMembers(Project project);
 
-    Optional<ProjectMember> findByProjectAndUser_Uuid(Project project, String userUuid);
+    Optional<ProjectMember> findByProjectAndUserUuid(Project project, String userUuid);
 
-    boolean existsByProjectAndUser_UuidIn(Project project, Collection<String> userUuids);
+    boolean existsByProjectAndUserUuidIn(Project project, Collection<String> userUuids);
 
     @Query("""
             select count(m) > 0

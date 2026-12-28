@@ -79,7 +79,7 @@ public class TaskService {
     }
 
     private User findMemberOrElseThrow(Project project, String userUuid) {
-        return projectMemberRepository.findByProjectAndUser_Uuid(project, userUuid)
+        return projectMemberRepository.findByProjectAndUserUuid(project, userUuid)
                 .map(ProjectMember::getUser)
                 .orElseThrow(() -> new TaskAssigneeNotMemberException(userUuid));
     }

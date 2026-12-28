@@ -123,7 +123,7 @@ class UserAccountServiceTest {
         void syncUser_shouldGrantAdminRole_whenInitialAdministratorLogsInAndNoActiveAdminExists() {
             Role admin = adminRole();
             mockSyncOf(ADMIN_JWT);
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
                     .thenReturn(0L);
             when(roleRepository.findByCode(SecurityConstants.ADMIN_ROLE_CODE)).thenReturn(Optional.of(admin));
 
@@ -136,7 +136,7 @@ class UserAccountServiceTest {
         @Test
         void syncUser_shouldNotGrantAdminRole_whenAnActiveAdminAlreadyExists() {
             mockSyncOf(ADMIN_JWT);
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
                     .thenReturn(1L);
 
             User result = userAccountService.syncUser(ADMIN_JWT);
@@ -152,7 +152,7 @@ class UserAccountServiceTest {
             User result = userAccountService.syncUser(JWT);
 
             assertThat(result.getRoles()).isEmpty();
-            verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(any());
+            verify(userRepository, never()).countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(any());
             verifyNoInteractions(roleRepository);
         }
 
@@ -165,14 +165,14 @@ class UserAccountServiceTest {
             User result = withoutInitialAdmin.syncUser(ADMIN_JWT);
 
             assertThat(result.getRoles()).isEmpty();
-            verify(userRepository, never()).countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(any());
+            verify(userRepository, never()).countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(any());
             verifyNoInteractions(roleRepository);
         }
 
         @Test
         void syncUser_shouldLeaveRolesEmpty_whenAdminRoleIsMissing() {
             mockSyncOf(ADMIN_JWT);
-            when(userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
+            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE))
                     .thenReturn(0L);
             when(roleRepository.findByCode(SecurityConstants.ADMIN_ROLE_CODE)).thenReturn(Optional.empty());
 

@@ -160,7 +160,7 @@ class TaskServiceTest {
             TaskCreateRequestDTO request = request("Login page").assigneeId(mario.getUuid());
             givenProjectWithInitialState();
             when(taskMapper.toEntity(request)).thenReturn(new Task());
-            when(projectMemberRepository.findByProjectAndUser_Uuid(project, mario.getUuid()))
+            when(projectMemberRepository.findByProjectAndUserUuid(project, mario.getUuid()))
                     .thenReturn(Optional.of(member(project, mario, ProjectRole.MEMBER)));
             when(taskRepository.save(any())).then(returnsFirstArg());
 
@@ -174,7 +174,7 @@ class TaskServiceTest {
             TaskCreateRequestDTO request = request("Login page").assigneeId("user-uuid");
             givenProjectWithInitialState();
             when(taskMapper.toEntity(request)).thenReturn(new Task());
-            when(projectMemberRepository.findByProjectAndUser_Uuid(project, "user-uuid")).thenReturn(Optional.empty());
+            when(projectMemberRepository.findByProjectAndUserUuid(project, "user-uuid")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> taskService.createTask(PROJECT_UUID, request))
                     .isInstanceOfSatisfying(TaskAssigneeNotMemberException.class, ex -> assertThat(ex.getErrorCode())

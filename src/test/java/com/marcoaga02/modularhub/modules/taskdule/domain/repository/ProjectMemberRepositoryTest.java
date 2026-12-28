@@ -83,7 +83,7 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
             save(gamma, mario, ProjectRole.MEMBER);
 
             assertThat(projectMemberRepository
-                    .findByProjectInAndUser_IdentityId(List.of(alpha, beta), mario.getIdentityId()))
+                    .findByProjectInAndUserIdentityId(List.of(alpha, beta), mario.getIdentityId()))
                     .extracting(ProjectMember::getProject, ProjectMember::getRole)
                     .containsExactlyInAnyOrder(tuple(alpha, ProjectRole.ADMIN), tuple(beta, ProjectRole.MEMBER));
         }
@@ -118,14 +118,14 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
             ProjectMember member = save(alpha, mario, ProjectRole.ADMIN);
             save(beta, mario, ProjectRole.MEMBER);
 
-            assertThat(projectMemberRepository.findByProjectAndUser_Uuid(alpha, mario.getUuid())).contains(member);
+            assertThat(projectMemberRepository.findByProjectAndUserUuid(alpha, mario.getUuid())).contains(member);
         }
 
         @Test
         void findByProjectAndUserUuid_shouldReturnEmpty_whenUserIsNotAMemberOfTheProject() {
             save(beta, mario, ProjectRole.ADMIN);
 
-            assertThat(projectMemberRepository.findByProjectAndUser_Uuid(alpha, mario.getUuid())).isEmpty();
+            assertThat(projectMemberRepository.findByProjectAndUserUuid(alpha, mario.getUuid())).isEmpty();
         }
     }
 

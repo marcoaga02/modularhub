@@ -246,7 +246,7 @@ public class UserService {
     }
 
     private void requireAnotherActiveAdmin(User user) {
-        if (userRepository.countByRoles_CodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(
+        if (userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(
                 SecurityConstants.ADMIN_ROLE_CODE, user.getId()) == 0) {
             throw new LastAdminException(user.getUuid());
         }
