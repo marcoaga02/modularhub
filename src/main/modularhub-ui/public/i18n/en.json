@@ -327,10 +327,6 @@
           "subtitle": "Name, code and description"
         },
         "project-general": {
-          "delete": {
-            "message": "Deletes the project with all its tasks. This cannot be undone.",
-            "title": "Delete project"
-          },
           "no-description": "No description",
           "title": "General"
         },

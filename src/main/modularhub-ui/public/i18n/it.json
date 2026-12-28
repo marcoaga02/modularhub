@@ -327,10 +327,6 @@
           "subtitle": "Nome, codice e descrizione"
         },
         "project-general": {
-          "delete": {
-            "message": "Elimina il progetto con tutti i suoi task. Non si può annullare.",
-            "title": "Elimina progetto"
-          },
           "no-description": "Nessuna descrizione",
           "title": "Generale"
         },
