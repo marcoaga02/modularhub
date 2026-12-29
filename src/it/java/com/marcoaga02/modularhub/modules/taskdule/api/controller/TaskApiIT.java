@@ -59,7 +59,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class TaskApiIT extends BaseApiIT {
 
-    private static final String TASKS = "/taskdule/projects/{uuid}/tasks";
+    private static final String TASKS = "/taskdule/projects/{projectUuid}/tasks";
     private static final String TASK = TASKS + "/{taskUuid}";
     private static final String CREATOR_IDENTITY_ID = "creator-identity-id";
 
@@ -399,7 +399,7 @@ class TaskApiIT extends BaseApiIT {
             mockMvc.perform(get(TASKS, alpha.getUuid()).with(as(mario)))
                     .andExpect(jsonPath("$.total").value(1))
                     .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2")));
-            mockMvc.perform(get("/taskdule/projects/{uuid}/workflow", alpha.getUuid()).with(as(mario)))
+            mockMvc.perform(get("/taskdule/projects/{projectUuid}/workflow", alpha.getUuid()).with(as(mario)))
                     .andExpect(jsonPath("$.states[*].taskCount", contains(0, 1, 0)));
             assertThat(taskRepository.findById(task.getId()).orElseThrow().getDeletedBy())
                     .isEqualTo(mario.getIdentityId());

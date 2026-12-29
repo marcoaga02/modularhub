@@ -47,9 +47,9 @@ class ProjectMemberControllerTest extends BaseControllerTest {
 
     private static final String PROJECT_ID = "project-id";
     private static final String USER_ID = "user-id";
-    private static final String MEMBERS = "/taskdule/projects/{uuid}/members";
+    private static final String MEMBERS = "/taskdule/projects/{projectUuid}/members";
     private static final String MEMBER = MEMBERS + "/{userUuid}";
-    private static final String CANDIDATES = "/taskdule/projects/{uuid}/member-candidates";
+    private static final String CANDIDATES = "/taskdule/projects/{projectUuid}/member-candidates";
     private static final String FIELDS = "$.params." + GlobalExceptionHandler.FIELDS_PARAM;
 
     @Autowired

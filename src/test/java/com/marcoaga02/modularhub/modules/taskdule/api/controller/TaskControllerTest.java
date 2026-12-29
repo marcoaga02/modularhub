@@ -58,7 +58,7 @@ class TaskControllerTest extends BaseControllerTest {
     private static final String TASK_ID = "task-id";
     private static final String STATE_ID = "state-id";
     private static final String USER_ID = "user-id";
-    private static final String TASKS = "/taskdule/projects/{uuid}/tasks";
+    private static final String TASKS = "/taskdule/projects/{projectUuid}/tasks";
     private static final String TASK = TASKS + "/{taskUuid}";
     private static final String FIELDS = "$.params." + GlobalExceptionHandler.FIELDS_PARAM;
 

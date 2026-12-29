@@ -24,36 +24,36 @@ public class ProjectMemberController implements ProjectMemberApi {
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<List<ProjectMemberResponseDTO>> getProjectMembers(String uuid) {
-        return ResponseEntity.ok(projectMemberService.getMembers(uuid));
+    public ResponseEntity<List<ProjectMemberResponseDTO>> getProjectMembers(String projectUuid) {
+        return ResponseEntity.ok(projectMemberService.getMembers(projectUuid));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<List<ProjectMemberCandidateResponseDTO>> getProjectMemberCandidates(String uuid) {
-        return ResponseEntity.ok(projectMemberService.getCandidates(uuid));
+    public ResponseEntity<List<ProjectMemberCandidateResponseDTO>> getProjectMemberCandidates(String projectUuid) {
+        return ResponseEntity.ok(projectMemberService.getCandidates(projectUuid));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<List<ProjectMemberResponseDTO>> addProjectMembers(String uuid,
+    public ResponseEntity<List<ProjectMemberResponseDTO>> addProjectMembers(String projectUuid,
                                                                             ProjectMemberCreateRequestDTO members) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(projectMemberService.addMembers(uuid, members));
+                .body(projectMemberService.addMembers(projectUuid, members));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<ProjectMemberResponseDTO> updateProjectMember(String uuid, String userUuid,
+    public ResponseEntity<ProjectMemberResponseDTO> updateProjectMember(String projectUuid, String userUuid,
                                                                         ProjectMemberUpdateRequestDTO member) {
-        return ResponseEntity.ok(projectMemberService.updateMember(uuid, userUuid, member));
+        return ResponseEntity.ok(projectMemberService.updateMember(projectUuid, userUuid, member));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<Void> removeProjectMember(String uuid, String userUuid) {
-        projectMemberService.removeMember(uuid, userUuid);
+    public ResponseEntity<Void> removeProjectMember(String projectUuid, String userUuid) {
+        projectMemberService.removeMember(projectUuid, userUuid);
 
         return ResponseEntity.noContent().build();
     }

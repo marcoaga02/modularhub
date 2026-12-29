@@ -31,7 +31,9 @@ describe('projectResolver', () => {
   });
 
   function resolve() {
-    const route = { paramMap: convertToParamMap({ uuid: projectId }) } as ActivatedRouteSnapshot;
+    const route = {
+      paramMap: convertToParamMap({ projectUuid: projectId }),
+    } as ActivatedRouteSnapshot;
     return firstValueFrom(
       TestBed.runInInjectionContext(
         () => projectResolver(route, {} as RouterStateSnapshot) as Observable<unknown>,

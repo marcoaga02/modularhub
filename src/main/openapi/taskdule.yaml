@@ -82,7 +82,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}:
+  /taskdule/projects/{projectUuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -148,7 +148,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/members:
+  /taskdule/projects/{projectUuid}/members:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -204,7 +204,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/members/{userUuid}:
+  /taskdule/projects/{projectUuid}/members/{userUuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/MemberUserUuid'
@@ -252,7 +252,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/member-candidates:
+  /taskdule/projects/{projectUuid}/member-candidates:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -277,7 +277,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow:
+  /taskdule/projects/{projectUuid}/workflow:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -299,7 +299,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/states:
+  /taskdule/projects/{projectUuid}/workflow/states:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     post:
@@ -332,7 +332,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/states/order:
+  /taskdule/projects/{projectUuid}/workflow/states/order:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     put:
@@ -358,7 +358,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/states/{stateUuid}:
+  /taskdule/projects/{projectUuid}/workflow/states/{stateUuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/WorkflowStateUuid'
@@ -419,7 +419,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/transitions:
+  /taskdule/projects/{projectUuid}/workflow/transitions:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     put:
@@ -446,7 +446,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks:
+  /taskdule/projects/{projectUuid}/tasks:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -505,7 +505,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks/{taskUuid}:
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/TaskUuid'
@@ -544,7 +544,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks/{taskUuid}/name:
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/name:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/TaskUuid'
@@ -575,7 +575,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks/{taskUuid}/description:
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/description:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/TaskUuid'
@@ -607,7 +607,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks/{taskUuid}/priority:
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/priority:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/TaskUuid'
@@ -638,7 +638,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks/{taskUuid}/state:
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/state:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/TaskUuid'
@@ -672,7 +672,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks/{taskUuid}/assignee:
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/assignee:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/TaskUuid'
@@ -852,7 +852,7 @@ components:
       $ref: 'common.yaml#/components/securitySchemes/bearerAuth'
   parameters:
     ProjectUuid:
-      name: uuid
+      name: projectUuid
       in: path
       required: true
       schema:

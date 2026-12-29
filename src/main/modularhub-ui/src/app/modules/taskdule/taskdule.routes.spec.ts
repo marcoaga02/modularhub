@@ -39,7 +39,7 @@ describe('taskdule routes', () => {
     return PROJECT_SHELL.navItems({ project: { role } }).map((item) => item.path);
   }
 
-  const project = route('projects/:uuid');
+  const project = route('projects/:projectUuid');
 
   it('should lazy load the project list as the module page', async () => {
     expect(await route('').loadComponent!()).toBe(ProjectListComponent);

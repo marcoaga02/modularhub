@@ -27,12 +27,12 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### Taskdule (`TASKDULE`)
 
-| Permission                | Allows                                                                  | Endpoints                                                  |
-|---------------------------|-------------------------------------------------------------------------|------------------------------------------------------------|
-| `PROJECT_READ`            | Entering Taskdule and viewing the projects the user is a member of      | `GET /taskdule/projects`, `GET /taskdule/projects/{uuid}`  |
-| `PROJECT_CREATE`          | Creating projects, becoming their admin                                 | `POST /taskdule/projects`                                  |
-| `PROJECT_MANAGE_ALL`      | Viewing and managing every project as an admin, without being a member  | everything under `/taskdule/projects/{uuid}`               |
-| `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow          | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow` |
+| Permission                | Allows                                                                 | Endpoints                                                        |
+|---------------------------|------------------------------------------------------------------------|------------------------------------------------------------------|
+| `PROJECT_READ`            | Entering Taskdule and viewing the projects the user is a member of     | `GET /taskdule/projects`, `GET /taskdule/projects/{projectUuid}` |
+| `PROJECT_CREATE`          | Creating projects, becoming their admin                                | `POST /taskdule/projects`                                        |
+| `PROJECT_MANAGE_ALL`      | Viewing and managing every project as an admin, without being a member | everything under `/taskdule/projects/{projectUuid}`              |
+| `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow         | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow`       |
 
 Any Taskdule permission also allows entering the module and viewing the default workflow
 (`GET /taskdule/default-workflow`).

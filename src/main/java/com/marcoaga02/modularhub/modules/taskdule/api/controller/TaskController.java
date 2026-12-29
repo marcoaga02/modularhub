@@ -31,67 +31,67 @@ public class TaskController implements TaskApi {
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskListResponseDTO> getProjectTasks(String uuid, List<String> state,
+    public ResponseEntity<TaskListResponseDTO> getProjectTasks(String projectUuid, List<String> state,
                                                                List<TaskPriorityDTO> priority, String text,
                                                                List<String> assignee, Boolean unassigned) {
         TaskCriteriaDTO criteria = new TaskCriteriaDTO(state, priority, text, assignee, unassigned);
 
-        return ResponseEntity.ok(taskService.getTasks(uuid, criteria));
+        return ResponseEntity.ok(taskService.getTasks(projectUuid, criteria));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskResponseDTO> createTask(String uuid, TaskCreateRequestDTO task) {
+    public ResponseEntity<TaskResponseDTO> createTask(String projectUuid, TaskCreateRequestDTO task) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(taskService.createTask(uuid, task));
+                .body(taskService.createTask(projectUuid, task));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskDetailResponseDTO> getTask(String uuid, String taskUuid) {
-        return ResponseEntity.ok(taskService.getTask(uuid, taskUuid));
+    public ResponseEntity<TaskDetailResponseDTO> getTask(String projectUuid, String taskUuid) {
+        return ResponseEntity.ok(taskService.getTask(projectUuid, taskUuid));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskDetailResponseDTO> updateTaskName(String uuid, String taskUuid,
+    public ResponseEntity<TaskDetailResponseDTO> updateTaskName(String projectUuid, String taskUuid,
                                                                 TaskNameUpdateRequestDTO request) {
-        return ResponseEntity.ok(taskService.updateName(uuid, taskUuid, request));
+        return ResponseEntity.ok(taskService.updateName(projectUuid, taskUuid, request));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskDetailResponseDTO> updateTaskDescription(String uuid, String taskUuid,
+    public ResponseEntity<TaskDetailResponseDTO> updateTaskDescription(String projectUuid, String taskUuid,
                                                                        TaskDescriptionUpdateRequestDTO request) {
-        return ResponseEntity.ok(taskService.updateDescription(uuid, taskUuid, request));
+        return ResponseEntity.ok(taskService.updateDescription(projectUuid, taskUuid, request));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskDetailResponseDTO> updateTaskPriority(String uuid, String taskUuid,
+    public ResponseEntity<TaskDetailResponseDTO> updateTaskPriority(String projectUuid, String taskUuid,
                                                                     TaskPriorityUpdateRequestDTO request) {
-        return ResponseEntity.ok(taskService.updatePriority(uuid, taskUuid, request));
+        return ResponseEntity.ok(taskService.updatePriority(projectUuid, taskUuid, request));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskDetailResponseDTO> updateTaskState(String uuid, String taskUuid,
+    public ResponseEntity<TaskDetailResponseDTO> updateTaskState(String projectUuid, String taskUuid,
                                                                  TaskStateUpdateRequestDTO request) {
-        return ResponseEntity.ok(taskService.updateState(uuid, taskUuid, request));
+        return ResponseEntity.ok(taskService.updateState(projectUuid, taskUuid, request));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<TaskDetailResponseDTO> updateTaskAssignee(String uuid, String taskUuid,
+    public ResponseEntity<TaskDetailResponseDTO> updateTaskAssignee(String projectUuid, String taskUuid,
                                                                     TaskAssigneeUpdateRequestDTO request) {
-        return ResponseEntity.ok(taskService.updateAssignee(uuid, taskUuid, request));
+        return ResponseEntity.ok(taskService.updateAssignee(projectUuid, taskUuid, request));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<Void> deleteTask(String uuid, String taskUuid) {
-        taskService.deleteTask(uuid, taskUuid);
+    public ResponseEntity<Void> deleteTask(String projectUuid, String taskUuid) {
+        taskService.deleteTask(projectUuid, taskUuid);
         return ResponseEntity.noContent().build();
     }
 

@@ -50,7 +50,7 @@ export const TASKDULE_ROUTES: Routes = [
     canDeactivate: [unsavedChangesGuard],
   },
   {
-    path: 'projects/:uuid',
+    path: 'projects/:projectUuid',
     resolve: { project: projectResolver },
     runGuardsAndResolvers: 'always',
     data: { [SHELL_CONTEXT_KEY]: PROJECT_SHELL },

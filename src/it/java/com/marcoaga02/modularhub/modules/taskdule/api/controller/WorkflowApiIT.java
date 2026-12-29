@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class WorkflowApiIT extends BaseApiIT {
 
-    private static final String WORKFLOW = "/taskdule/projects/{uuid}/workflow";
+    private static final String WORKFLOW = "/taskdule/projects/{projectUuid}/workflow";
     private static final String STATES = WORKFLOW + "/states";
     private static final String STATE = STATES + "/{stateUuid}";
     private static final String ORDER = STATES + "/order";

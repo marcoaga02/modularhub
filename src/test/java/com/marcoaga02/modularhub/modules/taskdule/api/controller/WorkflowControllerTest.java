@@ -57,7 +57,7 @@ class WorkflowControllerTest extends BaseControllerTest {
     private static final String PROJECT_ID = "project-id";
     private static final String STATE_ID = "state-id";
     private static final String OTHER_STATE_ID = "other-state-id";
-    private static final String WORKFLOW = "/taskdule/projects/{uuid}/workflow";
+    private static final String WORKFLOW = "/taskdule/projects/{projectUuid}/workflow";
     private static final String STATES = WORKFLOW + "/states";
     private static final String STATE = STATES + "/{stateUuid}";
     private static final String ORDER = STATES + "/order";
