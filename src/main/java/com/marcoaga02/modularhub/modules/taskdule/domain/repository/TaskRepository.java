@@ -22,6 +22,12 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     @Query("select max(t.rank) from Task t where t.project = :project")
     Optional<String> findLastRank(Project project);
 
+    @Query("select min(t.rank) from Task t where t.project = :project")
+    Optional<String> findFirstRank(Project project);
+
+    @Query("select min(t.rank) from Task t where t.project = :project and t.rank > :rank")
+    Optional<String> findNextRank(Project project, String rank);
+
     @Override
     @EntityGraph(attributePaths = {"project", "state", "assignee", "assignee.preferences"})
     List<Task> findAll(Specification<Task> specification, Sort sort);
@@ -45,6 +51,10 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
             group by t.state.uuid
             """)
     List<StateTaskCount> countTasksByState(Project project);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update Task t set t.rank = :rank where t = :task")
+    void updateRank(Task task, String rank);
 
     @Modifying(flushAutomatically = true)
     @Query("update Task t set t.state = :target where t.state = :source")

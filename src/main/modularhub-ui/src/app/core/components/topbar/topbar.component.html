@@ -1,18 +1,18 @@
-<p-toolbar class="h-14 shrink-0 border-x-0 border-t-0">
+<p-toolbar class="h-14 shrink-0 flex-nowrap gap-4 border-x-0 border-t-0" [pt]="toolbarPT">
   <ng-template #start>
-    <div class="flex items-center gap-4">
-      <a routerLink="/" class="flex items-center">
+    <div class="flex min-w-0 items-center gap-4">
+      <a routerLink="/" class="flex shrink-0 items-center">
         <img src="/logo-full.svg" class="h-8" alt="ModularHub" />
       </a>
       @if (currentApp(); as app) {
-        <div>
+        <div class="shrink-0">
           <button
             type="button"
             class="flex h-8 items-center gap-2.5 rounded-lg px-3 text-sm hover:bg-content-hover"
             (click)="switcher.toggle($event)"
           >
             <i class="pi pi-th-large text-muted"></i>
-            <span class="font-semibold">{{ app.name | translate }}</span>
+            <span class="font-medium">{{ app.name | translate }}</span>
             <i class="pi pi-chevron-down text-xs text-muted"></i>
           </button>
           <p-popover #switcher [pt]="popoverPT" appendTo="self">
@@ -48,9 +48,47 @@
           </p-popover>
         </div>
       }
-      @if (contextTopbar(); as topbar) {
-        <ng-container *ngComponentOutlet="topbar.component; inputs: topbar.inputs" />
-      }
+      <nav
+        class="flex min-w-0 items-center gap-3 text-sm"
+        [attr.aria-label]="'core.components.top-bar.breadcrumbs' | translate"
+      >
+        @for (breadcrumb of breadcrumbs(); track $index) {
+          @if (!$first) {
+            <i class="pi pi-chevron-right text-xs text-muted"></i>
+          }
+          <ng-template #label>
+            @if (breadcrumb.element; as element) {
+              @if (element.name) {
+                <app-label-badge [label]="element.name" [badge]="element.code" />
+              } @else {
+                <span class="font-mono">{{ element.code }}</span>
+              }
+            } @else {
+              {{ breadcrumb.labelKey! | translate }}
+            }
+          </ng-template>
+          @if (breadcrumb.linkTo) {
+            <a
+              routerLink="."
+              [relativeTo]="breadcrumb.linkTo"
+              queryParamsHandling="preserve"
+              class="text-primary"
+              [class]="breadcrumb.element?.name ? 'min-w-0' : 'shrink-0 hover:underline'"
+            >
+              <ng-container [ngTemplateOutlet]="label" />
+            </a>
+          } @else {
+            <span
+              [class]="breadcrumb.element?.name ? 'min-w-0' : 'shrink-0'"
+              [class.text-muted]="!$last"
+              [class.font-semibold]="$last"
+              [attr.aria-current]="$last ? 'page' : null"
+            >
+              <ng-container [ngTemplateOutlet]="label" />
+            </span>
+          }
+        }
+      </nav>
     </div>
   </ng-template>
   <ng-template #end>

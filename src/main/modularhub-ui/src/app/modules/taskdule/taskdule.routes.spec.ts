@@ -7,6 +7,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ShellContextService } from 'app/core/routing/shell-context.service';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
+import { findBreadcrumbs } from 'app/core/utils/functions/route.utils';
 import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { DefaultWorkflowComponent } from 'app/modules/taskdule/pages/default-workflow/default-workflow.component';
@@ -49,7 +50,7 @@ describe('taskdule routes', () => {
 
   it('should load the project once for all its pages and declare its shell context', () => {
     expect(project.resolve).toEqual({ project: projectResolver });
-    expect(project.data).toEqual({ shell: PROJECT_SHELL });
+    expect(project.data).toMatchObject({ shell: PROJECT_SHELL });
   });
 
   it('should open the tasks of a project by default', () => {
@@ -61,14 +62,16 @@ describe('taskdule routes', () => {
   });
 
   it('should lazy load the tasks and the workflow of a project', async () => {
-    expect(await route('tasks', project.children).loadComponent!()).toBe(TaskListComponent);
+    const tasks = route('tasks', project.children);
+
+    expect(await route('', tasks.children).loadComponent!()).toBe(TaskListComponent);
     expect(await route('workflow', project.children).loadComponent!()).toBe(
       ProjectWorkflowComponent,
     );
   });
 
   it('should load the task before its lazy loaded page', async () => {
-    const task = route('tasks/:taskUuid', project.children);
+    const task = route(':taskUuid', route('tasks', project.children).children);
 
     expect(task.resolve).toEqual({ task: taskResolver });
     expect(await task.loadComponent!()).toBe(TaskDetailComponent);
@@ -167,6 +170,18 @@ describe('taskdule routes', () => {
       expect(router.url).toBe(`${projectUrl}/settings/general`);
     });
 
+    it.each([
+      ['tasks', [false, false]],
+      ['workflow', [true, false]],
+      ['settings/general', [true, false, false]],
+      ['settings/members', [true, true, false]],
+    ])('should link the breadcrumbs of %s only to other pages', async (path, links) => {
+      await harness.navigateByUrl(`${projectUrl}/${path}`);
+
+      const breadcrumbs = findBreadcrumbs(router.routerState.root);
+      expect(breadcrumbs.map((breadcrumb) => !!breadcrumb.linkTo)).toEqual(links);
+    });
+
     it('should send a member to the tasks', async () => {
       projectService.getProject.mockReturnValue(of(member));
 
@@ -175,8 +190,7 @@ describe('taskdule routes', () => {
       expect(router.url).toBe(`${projectUrl}/tasks`);
     });
 
-    it('should show the edited project in the shell after a reload', async () => {
-      const shell = TestBed.inject(ShellContextService);
+    it('should show the edited project in the breadcrumbs after a reload', async () => {
       await harness.navigateByUrl(`${projectUrl}/settings/general`);
       const renamed = { ...admin, name: 'Hub' };
       projectService.getProject.mockReturnValue(of(renamed));
@@ -184,7 +198,10 @@ describe('taskdule routes', () => {
       await reload();
 
       expect(router.url).toBe(`${projectUrl}/settings/general`);
-      expect(shell.context()?.data['project']).toBe(renamed);
+      expect(findBreadcrumbs(router.routerState.root)[0].element).toEqual({
+        code: 'MH',
+        name: 'Hub',
+      });
     });
 
     it('should leave the settings after a reload when the user is no longer an admin', async () => {

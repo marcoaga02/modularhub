@@ -320,7 +320,9 @@ describe('TaskDetailComponent', () => {
         severity: 'success',
         detail: 'modules.taskdule.pages.task-detail.deletion-message',
       });
-      expect(navigate).toHaveBeenCalledWith(['/taskdule', 'projects', project.id, 'tasks']);
+      expect(navigate).toHaveBeenCalledWith(['/taskdule', 'projects', project.id, 'tasks'], {
+        queryParamsHandling: 'preserve',
+      });
     });
 
     it('should leave the deleted task without asking for the unsaved changes', async () => {

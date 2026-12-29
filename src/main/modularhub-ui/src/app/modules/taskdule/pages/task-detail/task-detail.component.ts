@@ -1,6 +1,6 @@
 import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
@@ -39,7 +39,6 @@ type TextField = 'name' | 'description';
 @Component({
   selector: 'app-task-detail',
   imports: [
-    RouterLink,
     TranslatePipe,
     Button,
     Tooltip,
@@ -67,7 +66,7 @@ export class TaskDetailComponent implements HasUnsavedChanges {
 
   private readonly project: ProjectResponse = this.route.snapshot.data['project'];
   private readonly enqueue = injectWriteQueue(() => this.fetchTask());
-  protected readonly tasksUrl = projectTasksUrl(this.project.id);
+  private readonly tasksUrl = projectTasksUrl(this.project.id);
   protected readonly nameMaxLength = TASK_NAME_MAX_LENGTH;
   protected readonly descriptionMaxLength = TASK_DESCRIPTION_MAX_LENGTH;
 
@@ -198,7 +197,7 @@ export class TaskDetailComponent implements HasUnsavedChanges {
           'modules.taskdule.pages.task-detail.deletion-message',
         ),
       });
-      void this.router.navigate(this.tasksUrl);
+      void this.router.navigate(this.tasksUrl, { queryParamsHandling: 'preserve' });
     });
   }
 }

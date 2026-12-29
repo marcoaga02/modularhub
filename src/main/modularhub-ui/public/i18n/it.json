@@ -10,6 +10,7 @@
         "expand": "Espandi"
       },
       "top-bar": {
+        "breadcrumbs": "Percorso",
         "profile": "Il mio profilo",
         "switch-to": "Passa a"
       }
@@ -74,6 +75,10 @@
         }
       },
       "role-list": {
+        "count": {
+          "one": "{{count}} ruolo",
+          "other": "{{count}} ruoli"
+        },
         "empty": {
           "new-role": "Nuovo ruolo",
           "no-roles": "Inizia creando il primo ruolo.",
@@ -335,6 +340,10 @@
         },
         "project-list": {
           "all-projects": "Tutti i progetti",
+          "count": {
+            "one": "{{count}} progetto",
+            "other": "{{count}} progetti"
+          },
           "creation-message": "Progetto creato con successo",
           "delete-message": "Progetto eliminato con successo",
           "edit-message": "Progetto modificato con successo",
@@ -393,6 +402,10 @@
         "project-members": {
           "add": "Aggiungi membri",
           "change-role": "Cambia ruolo",
+          "count": {
+            "one": "{{count}} membro",
+            "other": "{{count}} membri"
+          },
           "messages": {
             "added": {
               "one": "{{count}} membro aggiunto",
@@ -417,6 +430,10 @@
           "label": "I task saranno"
         },
         "project-workflow": {
+          "count": {
+            "one": "{{count}} stato",
+            "other": "{{count}} stati"
+          },
           "delete-state": {
             "message": "Verranno eliminate anche le transizioni da e verso questo stato. Continuare?",
             "title": "Elimina stato"
@@ -476,6 +493,7 @@
             "other": "{{count}} task"
           },
           "creation-message": "Task creato con successo",
+          "drag": "Trascina per riordinare",
           "empty": {
             "create": "Crea il primo task di questo progetto.",
             "filtered": {
@@ -490,7 +508,11 @@
           },
           "loading": "Caricamento dei task…",
           "new-task": "Nuovo task",
-          "title": "Task"
+          "title": "Task",
+          "views": {
+            "board": "Board",
+            "list": "Lista"
+          }
         },
         "task-properties": {
           "created": "Creato",
@@ -625,6 +647,10 @@
           "confirmation-delete-dialog": {
             "message": "Sei sicuro di voler eliminare questo utente?",
             "title": "Conferma eliminazione utente"
+          },
+          "count": {
+            "one": "{{count}} utente",
+            "other": "{{count}} utenti"
           },
           "creation-message": "L'utente è stato creato con successo",
           "delete-message": "Utente eliminato con successo",

@@ -1,10 +1,5 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <div class="flex items-center gap-3">
-    <h1 class="text-2xl font-semibold">
-      {{ 'modules.taskdule.pages.project-list.title' | translate }}
-    </h1>
-    <p-badge [value]="totalRecords()" class="bg-accent-subtle text-accent" />
-  </div>
+  <app-item-count labelKey="modules.taskdule.pages.project-list.count" [count]="totalRecords()" />
   <div class="flex flex-wrap items-center gap-3">
     @if (!isEmpty() || criteria.filter.text) {
       <p-iconfield>

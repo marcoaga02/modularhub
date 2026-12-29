@@ -1,0 +1,4 @@
+<p-badge
+  class="bg-accent-subtle text-accent"
+  [value]="labelKey() + (count() === 1 ? '.one' : '.other') | translate: { count: count() }"
+/>

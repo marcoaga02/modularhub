@@ -7,7 +7,7 @@ import { PluginService } from 'app/core/api/services/plugin.service';
 import { AuthService } from 'app/core/auth/auth.service';
 import { AppShellComponent } from 'app/core/components/app-shell/app-shell.component';
 import { DashboardComponent } from 'app/core/pages/dashboard/dashboard.component';
-import { RegisteredApp, ShellApp } from 'app/core/routing/app-nav';
+import { Breadcrumb, BREADCRUMB_KEY, RegisteredApp, ShellApp } from 'app/core/routing/app-nav';
 import { CORE_PAGES, CorePage, SETTINGS_APP, SETTINGS_PATH } from 'app/core/routing/core-pages';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
@@ -71,6 +71,7 @@ export function buildRoutes(
             { path: '', redirectTo: settingsPages[0].path, pathMatch: 'full' },
             ...settingsPages.map((page) => ({
               path: page.path,
+              data: { [BREADCRUMB_KEY]: { label: page.labelKey } satisfies Breadcrumb },
               loadComponent: page.loadComponent,
               canDeactivate: [unsavedChangesGuard],
             })),

@@ -19,6 +19,14 @@
   --color-on-highlight: var(--p-highlight-color);
   --color-success: var(--p-green-500);
   --color-danger: var(--p-red-500);
+  --animate-flash: flash 1.5s ease-out;
+
+  @keyframes flash {
+    from {
+      border-color: var(--p-primary-color);
+      background: var(--p-primary-100);
+    }
+  }
 }
 
 @layer base {
@@ -38,5 +46,9 @@
 @layer primeng {
   .p-button-outlined.p-button-secondary {
     background: var(--p-content-background);
+  }
+
+  .p-tooltip {
+    width: max-content !important;
   }
 }

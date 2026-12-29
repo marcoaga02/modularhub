@@ -51,7 +51,6 @@ describe('ShellContextService', () => {
     expect(active?.navItems).toEqual([tasks]);
     expect(active?.back).toEqual(context.back);
     expect(active?.route.snapshot.paramMap.get('uuid')).toBe('42');
-    expect(active?.data['title']).toBe('project');
   });
 
   it('should have no context on a page that does not declare one', async () => {

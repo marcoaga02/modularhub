@@ -1,10 +1,5 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <div class="flex items-center gap-3">
-    <h1 class="text-2xl font-semibold">
-      {{ 'core.pages.role-list.title' | translate }}
-    </h1>
-    <p-badge [value]="roles().length" class="bg-accent-subtle text-accent" />
-  </div>
+  <app-item-count labelKey="core.pages.role-list.count" [count]="roles().length" />
   <div class="flex flex-wrap items-center gap-3">
     <p-button [label]="'core.pages.role-list.new-role' | translate" (onClick)="onAddClick()" />
   </div>

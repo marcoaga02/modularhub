@@ -10,6 +10,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDescriptionUpdateR
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDetailResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskNameUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPositionUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
@@ -382,6 +383,21 @@ class TaskControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.id").value(TASK_ID));
 
             verify(taskService).updateAssignee(PROJECT_ID, TASK_ID, request);
+        }
+    }
+
+    @Nested
+    class UpdateTaskPosition {
+
+        @Test
+        void updateTaskPosition_shouldReturnNoContent() throws Exception {
+            TaskPositionUpdateRequestDTO request = new TaskPositionUpdateRequestDTO().afterTaskId("previous-id");
+
+            performWithPermissions(json(put(TASK + "/position", PROJECT_ID, TASK_ID), request),
+                    TaskdulePermissions.PROJECT_READ)
+                    .andExpect(status().isNoContent());
+
+            verify(taskService).updatePosition(PROJECT_ID, TASK_ID, request);
         }
     }
 

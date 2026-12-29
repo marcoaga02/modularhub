@@ -7,6 +7,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDescriptionUpdateR
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDetailResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskNameUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPositionUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
@@ -86,6 +87,14 @@ public class TaskController implements TaskApi {
     public ResponseEntity<TaskDetailResponseDTO> updateTaskAssignee(String projectUuid, String taskUuid,
                                                                     TaskAssigneeUpdateRequestDTO request) {
         return ResponseEntity.ok(taskService.updateAssignee(projectUuid, taskUuid, request));
+    }
+
+    @Override
+    @PreAuthorize("@projectPermissions.canAccessProjects()")
+    public ResponseEntity<Void> updateTaskPosition(String projectUuid, String taskUuid,
+                                                   TaskPositionUpdateRequestDTO request) {
+        taskService.updatePosition(projectUuid, taskUuid, request);
+        return ResponseEntity.noContent().build();
     }
 
     @Override

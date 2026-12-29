@@ -7,6 +7,7 @@ import { Tag } from 'primeng/tag';
 import { finalize, Observable, retry, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
@@ -44,6 +45,7 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
     Tag,
     DefaultWorkflowStateCreateComponent,
     DefaultWorkflowStateEditorComponent,
+    ItemCountComponent,
     WorkflowStateViewComponent,
     WorkflowStatesComponent,
   ],
