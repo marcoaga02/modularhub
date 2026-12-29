@@ -491,7 +491,11 @@
           },
           "loading": "Loading tasks…",
           "new-task": "New task",
-          "title": "Tasks"
+          "title": "Tasks",
+          "views": {
+            "board": "Board",
+            "list": "List"
+          }
         },
         "task-properties": {
           "created": "Created",

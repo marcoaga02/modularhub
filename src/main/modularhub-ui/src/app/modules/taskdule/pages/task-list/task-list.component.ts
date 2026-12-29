@@ -8,12 +8,14 @@ import {
 } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
+import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import {
@@ -21,6 +23,7 @@ import {
   debounceTime,
   defer,
   EMPTY,
+  map,
   merge,
   Observable,
   retry,
@@ -46,6 +49,7 @@ import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
 import { TaskAssigneeSelectComponent } from 'app/modules/taskdule/pages/task-assignee-select/task-assignee-select.component';
+import { TaskBoardComponent } from 'app/modules/taskdule/pages/task-board/task-board.component';
 import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 import {
   TaskFormComponent,
@@ -56,6 +60,12 @@ import { TaskStateSelectComponent } from 'app/modules/taskdule/pages/task-state-
 import { currentUserFirst } from 'app/modules/taskdule/utils/functions/people.utils';
 import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-queue.utils';
 
+type TaskView = 'list' | 'board';
+
+const TASK_VIEWS: { value: TaskView; icon: string }[] = [
+  { value: 'list', icon: 'pi pi-list' },
+  { value: 'board', icon: 'pi pi-objects-column' },
+];
 const SKELETON_ROWS = 8;
 const FILTER_DEBOUNCE_MS = 200;
 
@@ -67,13 +77,16 @@ const FILTER_DEBOUNCE_MS = 200;
     CdkDragPreview,
     CdkDropList,
     CdkScrollable,
+    FormsModule,
     RouterLink,
     TranslatePipe,
     Button,
+    SelectButton,
     Skeleton,
     TableModule,
     EmptyStateComponent,
     TaskAssigneeSelectComponent,
+    TaskBoardComponent,
     TaskFiltersComponent,
     TaskPrioritySelectComponent,
     TaskStateSelectComponent,
@@ -82,6 +95,8 @@ const FILTER_DEBOUNCE_MS = 200;
   host: { class: 'flex h-full flex-col gap-6' },
 })
 export class TaskListComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly dialogService = inject(DialogService);
   private readonly translateService = inject(TranslateService);
   private readonly messageService = inject(MessageService);
@@ -90,17 +105,24 @@ export class TaskListComponent {
   private readonly workflowService = inject(WorkflowService);
   private readonly projectMemberService = inject(ProjectMemberService);
 
-  private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
+  private readonly project: ProjectResponse = this.route.snapshot.data['project'];
   private readonly enqueue = injectWriteQueue(() =>
     defer(() => {
       this.reloadSubject.next();
       return EMPTY;
     }),
   );
+  protected readonly views = TASK_VIEWS;
   protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
   protected readonly noCriteria = NO_TASK_CRITERIA;
   protected readonly trackById = (_: number, { id }: TaskResponse) => id;
 
+  protected readonly view = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params): TaskView => (params.get('view') === 'board' ? 'board' : 'list')),
+    ),
+    { requireSync: true },
+  );
   protected readonly loading = signal(true);
   protected readonly tasks = signal<TaskResponse[]>([]);
   protected readonly total = signal<number | undefined>(undefined);
@@ -112,6 +134,7 @@ export class TaskListComponent {
 
   protected readonly showSkeleton = computed(() => this.loading() && this.total() === undefined);
   protected readonly isProjectEmpty = computed(() => !this.showSkeleton() && !this.total());
+  protected readonly isFilteredEmpty = computed(() => !this.showSkeleton() && !this.tasks().length);
   protected readonly people = computed(() =>
     currentUserFirst(this.members(), this.accountService.account()),
   );
@@ -135,6 +158,13 @@ export class TaskListComponent {
     this.reloadSubject.next();
     this.loadWorkflow();
     this.loadMembers();
+  }
+
+  protected onViewChange(view: TaskView) {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: view === 'board' ? view : null },
+    });
   }
 
   protected onAddClick() {

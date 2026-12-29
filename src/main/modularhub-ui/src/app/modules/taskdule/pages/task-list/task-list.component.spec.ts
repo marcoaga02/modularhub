@@ -2,14 +2,15 @@ import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { signal, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Params, provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
+import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
 import { Table } from 'primeng/table';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, map, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
@@ -30,6 +31,7 @@ import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
 import { TaskAssigneeSelectComponent } from 'app/modules/taskdule/pages/task-assignee-select/task-assignee-select.component';
+import { TaskBoardComponent } from 'app/modules/taskdule/pages/task-board/task-board.component';
 import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 import {
   TaskFormComponent,
@@ -109,9 +111,11 @@ describe('TaskListComponent', () => {
     >;
   };
   let formDialogClose: Subject<TaskResponse | undefined>;
+  let queryParams: BehaviorSubject<Params>;
   let messages: ToastMessageOptions[];
 
   beforeEach(() => {
+    queryParams = new BehaviorSubject<Params>({});
     taskService = {
       getTasks: vi.fn().mockReturnValue(of(listOf([banner, footer]))),
       updatePriority: vi.fn().mockReturnValue(of(undefined)),
@@ -136,8 +140,15 @@ describe('TaskListComponent', () => {
       imports: [TaskListComponent],
       providers: [
         provideTranslateService({ lang: 'en' }),
+        provideRouter([]),
         MessageService,
-        { provide: ActivatedRoute, useValue: { snapshot: { data: { project } } } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { data: { project } },
+            queryParamMap: queryParams.pipe(map(convertToParamMap)),
+          },
+        },
         { provide: TaskService, useValue: taskService },
         {
           provide: WorkflowService,
@@ -396,6 +407,64 @@ describe('TaskListComponent', () => {
 
       expect(taskService.getTasks).toHaveBeenCalledTimes(2);
       expect(shownTasks()).toEqual([banner, footer, newsletter]);
+    });
+  });
+
+  describe('board', () => {
+    const done: TaskStateResponse = { id: 'done-id' as UUID, name: 'Done' };
+
+    function board(): TaskBoardComponent | undefined {
+      return fixture.debugElement.query(By.directive(TaskBoardComponent))?.componentInstance;
+    }
+
+    it('should open on the list', async () => {
+      await setUp();
+
+      expect(board()).toBeUndefined();
+      expect(shownTasks()).toEqual([banner, footer]);
+    });
+
+    it('should show the view of the url without loading the tasks again', async () => {
+      await setUp();
+
+      queryParams.next({ view: 'board' });
+      fixture.detectChanges();
+
+      expect(board()!.tasks()).toEqual([banner, footer]);
+      expect(shownTasks()).toBeUndefined();
+      expect(taskService.getTasks).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['board', 'board'],
+      ['list', null],
+    ])('should put the chosen view in the url: %s', async (view, param) => {
+      await setUp();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      fixture.debugElement
+        .query(By.directive(SelectButton))
+        .triggerEventHandler('ngModelChange', view);
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith([], {
+        relativeTo: TestBed.inject(ActivatedRoute),
+        queryParams: { view: param },
+      });
+    });
+
+    it('should save the state of a moved task', async () => {
+      queryParams.next({ view: 'board' });
+      await setUp();
+
+      board()!.stateChange.emit({ taskId: banner.id, state: done });
+      fixture.detectChanges();
+
+      expect(taskService.updateState).toHaveBeenCalledExactlyOnceWith(
+        project.id,
+        banner.id,
+        done.id,
+      );
+      expect(board()!.tasks()).toEqual([{ ...banner, state: done }, footer]);
     });
   });
 

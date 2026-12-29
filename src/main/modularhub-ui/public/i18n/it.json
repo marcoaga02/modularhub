@@ -491,7 +491,11 @@
           },
           "loading": "Caricamento dei task…",
           "new-task": "Nuovo task",
-          "title": "Task"
+          "title": "Task",
+          "views": {
+            "board": "Board",
+            "list": "Lista"
+          }
         },
         "task-properties": {
           "created": "Creato",

@@ -13,6 +13,18 @@
   </div>
   <div class="flex flex-wrap items-center gap-2">
     @if (!isProjectEmpty()) {
+      <p-selectbutton
+        optionValue="value"
+        [allowEmpty]="false"
+        [options]="views"
+        [ngModel]="view()"
+        (ngModelChange)="onViewChange($event)"
+      >
+        <ng-template #item let-option>
+          <i [class]="option.icon"></i>
+          <span>{{ 'modules.taskdule.pages.task-list.views.' + option.value | translate }}</span>
+        </ng-template>
+      </p-selectbutton>
       <app-task-filters
         [states]="workflow().states"
         [people]="people()"
@@ -39,6 +51,25 @@
       (onClick)="onAddClick()"
     />
   </app-empty-state>
+} @else if (view() === 'board') {
+  @if (isFilteredEmpty()) {
+    <app-empty-state
+      icon="pi pi-search-minus"
+      heading="modules.taskdule.pages.task-list.empty.filtered.title"
+      message="modules.taskdule.pages.task-list.empty.filtered.message"
+      [filtered]="true"
+      (clearFilters)="onCriteriaChange(noCriteria)"
+    />
+  } @else {
+    <app-task-board
+      class="min-h-0 flex-1 transition-opacity"
+      [class.opacity-60]="loading() && !showSkeleton()"
+      [tasks]="tasks()"
+      [workflow]="workflow()"
+      [loading]="showSkeleton()"
+      (stateChange)="onStateChange($event.taskId, $event.state)"
+    />
+  }
 } @else {
   <div
     cdkScrollable
@@ -121,7 +152,6 @@
           <td class="max-w-0">
             <app-task-state-select
               class="-my-2 -ml-3"
-              badge
               [state]="task.state"
               [workflow]="workflow()"
               (stateChange)="onStateChange(task.id, $event)"
