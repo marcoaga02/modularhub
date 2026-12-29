@@ -22,6 +22,7 @@ import java.util.List;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.assigned;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.deleted;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
@@ -149,46 +150,76 @@ class TaskRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
-    class ExistsByState {
+    class FindByProjectAndUuidAndDeletedOnIsNull {
 
         @Test
-        void existsByState_shouldReturnTrue_whenATaskIsInTheState() {
-            taskRepository.save(task(done, 1, "001000"));
+        void findByProjectAndUuidAndDeletedOnIsNull_shouldReturnTheTaskOfTheProject() {
+            Task task = taskRepository.save(task(todo, 1, "001000"));
             flushAndClear();
 
-            assertThat(taskRepository.existsByState(done)).isTrue();
+            assertThat(taskRepository.findByProjectAndUuidAndDeletedOnIsNull(alpha, task.getUuid())).hasValue(task);
         }
 
         @Test
-        void existsByState_shouldReturnFalse_whenNoTaskIsInTheState() {
-            taskRepository.save(task(done, 1, "001000"));
+        void findByProjectAndUuidAndDeletedOnIsNull_shouldReturnEmpty_whenTheTaskBelongsToAnotherProject() {
+            Task task = taskRepository.save(task(beta, 1, "001000"));
             flushAndClear();
 
-            assertThat(taskRepository.existsByState(todo)).isFalse();
+            assertThat(taskRepository.findByProjectAndUuidAndDeletedOnIsNull(alpha, task.getUuid())).isEmpty();
         }
-    }
-
-    @Nested
-    class CountByProject {
 
         @Test
-        void countByProject_shouldCountOnlyTheTasksOfTheProject() {
-            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(done, 2, "002000"), task(beta, 1, "001000")));
+        void findByProjectAndUuidAndDeletedOnIsNull_shouldReturnEmpty_whenTheTaskIsDeleted() {
+            Task task = taskRepository.save(deleted(task(todo, 1, "001000")));
             flushAndClear();
 
-            assertThat(taskRepository.countByProject(alpha)).isEqualTo(2);
+            assertThat(taskRepository.findByProjectAndUuidAndDeletedOnIsNull(alpha, task.getUuid())).isEmpty();
         }
     }
 
     @Nested
-    class CountByState {
+    class ExistsByStateAndDeletedOnIsNull {
 
         @Test
-        void countByState_shouldCountOnlyTheTasksOfTheState() {
-            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(done, 2, "002000"), task(todo, 3, "003000")));
+        void existsByStateAndDeletedOnIsNull_shouldReturnTrue_whenATaskIsInTheState() {
+            taskRepository.save(task(done, 1, "001000"));
             flushAndClear();
 
-            assertThat(taskRepository.countByState(todo)).isEqualTo(2);
+            assertThat(taskRepository.existsByStateAndDeletedOnIsNull(done)).isTrue();
+        }
+
+        @Test
+        void existsByStateAndDeletedOnIsNull_shouldReturnFalse_whenTheStateHasOnlyDeletedTasks() {
+            taskRepository.saveAll(List.of(task(done, 1, "001000"), deleted(task(todo, 2, "002000"))));
+            flushAndClear();
+
+            assertThat(taskRepository.existsByStateAndDeletedOnIsNull(todo)).isFalse();
+        }
+    }
+
+    @Nested
+    class CountByProjectAndDeletedOnIsNull {
+
+        @Test
+        void countByProjectAndDeletedOnIsNull_shouldCountOnlyTheTasksOfTheProjectThatAreNotDeleted() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(done, 2, "002000"),
+                    deleted(task(todo, 3, "003000")), task(beta, 1, "001000")));
+            flushAndClear();
+
+            assertThat(taskRepository.countByProjectAndDeletedOnIsNull(alpha)).isEqualTo(2);
+        }
+    }
+
+    @Nested
+    class CountByStateAndDeletedOnIsNull {
+
+        @Test
+        void countByStateAndDeletedOnIsNull_shouldCountOnlyTheTasksOfTheStateThatAreNotDeleted() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(done, 2, "002000"), task(todo, 3, "003000"),
+                    deleted(task(todo, 4, "004000"))));
+            flushAndClear();
+
+            assertThat(taskRepository.countByStateAndDeletedOnIsNull(todo)).isEqualTo(2);
         }
     }
 
@@ -196,8 +227,9 @@ class TaskRepositoryTest extends BaseRepositoryTest {
     class CountTasksByState {
 
         @Test
-        void countTasksByState_shouldCountTheTasksOfEveryStateOfTheProjectThatHasTasks() {
-            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(todo, 2, "002000"), task(beta, 1, "001000")));
+        void countTasksByState_shouldCountTheTasksThatAreNotDeletedOfEveryStateOfTheProject() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(todo, 2, "002000"),
+                    deleted(task(todo, 3, "003000")), deleted(task(done, 4, "004000")), task(beta, 1, "001000")));
             flushAndClear();
 
             assertThat(taskRepository.countTasksByState(alpha))

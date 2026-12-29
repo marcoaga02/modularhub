@@ -88,19 +88,20 @@ public class WorkflowService {
 
         apply(dto, state, states);
 
-        return workflowMapper.toStateDto(state, taskRepository.countByState(state));
+        return workflowMapper.toStateDto(state, taskRepository.countByStateAndDeletedOnIsNull(state));
     }
 
     @Transactional
     public void deleteState(String projectUuid, String stateUuid, String targetStateUuid) {
-        List<WorkflowState> states = findStates(projectAccessService.getManageableProject(projectUuid));
+        List<WorkflowState> states = findStates(projectAccessService.getManageableProjectWithLock(projectUuid));
         WorkflowState state = WorkflowRules.findStateOrElseThrow(states, stateUuid);
 
         WorkflowRules.detach(states, state);
 
-        if (taskRepository.existsByState(state)) {
-            taskRepository.moveToState(state, findTargetStateOrElseThrow(states, state, targetStateUuid));
-        }
+        WorkflowState target = taskRepository.existsByStateAndDeletedOnIsNull(state)
+                ? findTargetStateOrElseThrow(states, state, targetStateUuid)
+                : WorkflowRules.findInitialState(states);
+        taskRepository.moveToState(state, target);
 
         workflowStateRepository.delete(state);
     }

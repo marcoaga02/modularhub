@@ -141,7 +141,10 @@
         "unknown-permission": "Permessi non validi: {{permissions}}"
       },
       "task": {
-        "assignee-not-member": "L'assegnatario non è più membro del progetto"
+        "assignee-not-member": "L'assegnatario non è più membro del progetto",
+        "deletion-forbidden": "Solo l'autore del task o un admin del progetto può eliminarlo",
+        "not-found": "Task non trovato",
+        "transition-not-allowed": "Il task non può passare a questo stato: il suo stato o il workflow potrebbero essere cambiati"
       },
       "user": {
         "already-exists": {

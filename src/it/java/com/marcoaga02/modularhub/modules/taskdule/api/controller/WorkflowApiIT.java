@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.deleted;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
@@ -264,6 +265,18 @@ class WorkflowApiIT extends BaseApiIT {
                             tuple(1, "Done", "001000"),
                             tuple(2, "To Do", "002000"),
                             tuple(3, "Done", "003000"));
+        }
+
+        @Test
+        void deleteWorkflowState_shouldMoveTheDeletedTasksToTheInitialState_whenTheStateHasNoOtherTasks()
+                throws Exception {
+            taskRepository.save(deleted(task(progress, 1, "001000")));
+
+            mockMvc.perform(delete(STATE, alpha.getUuid(), progress.getUuid()).with(asManager()))
+                    .andExpect(status().isNoContent());
+
+            assertThat(storedStates()).extracting(WorkflowState::getName).containsExactly("To Do", "Done");
+            assertThat(storedTasks()).extracting(task -> task.getState().getName()).containsExactly("To Do");
         }
 
         @Test

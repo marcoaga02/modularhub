@@ -65,6 +65,15 @@ class WorkflowRulesTest {
     }
 
     @Nested
+    class FindInitialState {
+
+        @Test
+        void findInitialState_shouldReturnTheInitialStateWhateverItsPosition() {
+            assertThat(WorkflowRules.findInitialState(states.reversed())).isSameAs(todo);
+        }
+    }
+
+    @Nested
     class NextPosition {
 
         @Test

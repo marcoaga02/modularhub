@@ -35,7 +35,10 @@ public final class TaskduleExceptionCodes {
 
         public static final class Task {
 
+            public static final String NOT_FOUND = "exception.model.task.not-found";
             public static final String ASSIGNEE_NOT_MEMBER = "exception.model.task.assignee-not-member";
+            public static final String TRANSITION_NOT_ALLOWED = "exception.model.task.transition-not-allowed";
+            public static final String DELETION_FORBIDDEN = "exception.model.task.deletion-forbidden";
 
             private Task() {
             }

@@ -4,7 +4,7 @@ import { Avatar } from 'primeng/avatar';
 import { AccountService } from 'app/core/api/services/account.service';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
-import { TaskAssigneeResponse } from 'app/modules/taskdule/api/generated';
+import { TaskUserResponse } from 'app/modules/taskdule/api/generated';
 
 @Component({
   selector: 'app-task-assignee',
@@ -15,7 +15,7 @@ import { TaskAssigneeResponse } from 'app/modules/taskdule/api/generated';
 export class TaskAssigneeComponent {
   private readonly accountService = inject(AccountService);
 
-  readonly assignee = input<TaskAssigneeResponse>();
+  readonly assignee = input<TaskUserResponse>();
   readonly detailed = input(false, { transform: booleanAttribute });
 
   protected readonly person = computed(() => {
