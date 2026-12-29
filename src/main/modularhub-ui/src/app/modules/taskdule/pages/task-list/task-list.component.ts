@@ -1,3 +1,12 @@
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDragPreview,
+  CdkDropList,
+  moveItemInArray,
+} from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -53,6 +62,11 @@ const FILTER_DEBOUNCE_MS = 200;
 @Component({
   selector: 'app-task-list',
   imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDragPreview,
+    CdkDropList,
+    CdkScrollable,
     RouterLink,
     TranslatePipe,
     Button,
@@ -146,6 +160,23 @@ export class TaskListComponent {
   protected onCriteriaChange(criteria: TaskCriteria) {
     this.criteria.set(criteria);
     this.filterSubject.next();
+  }
+
+  protected onDrop({ previousIndex, currentIndex }: CdkDragDrop<unknown>) {
+    if (previousIndex === currentIndex) {
+      return;
+    }
+
+    const tasks = [...this.tasks()];
+    moveItemInArray(tasks, previousIndex, currentIndex);
+    this.tasks.set(tasks);
+    this.enqueue(
+      this.taskService.updatePosition(
+        this.project.id,
+        tasks[currentIndex].id,
+        tasks[currentIndex - 1]?.id,
+      ),
+    );
   }
 
   protected onPriorityChange(taskId: UUID, priority: TaskPriority) {

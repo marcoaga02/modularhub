@@ -476,6 +476,7 @@
             "other": "{{count}} tasks"
           },
           "creation-message": "Task created successfully",
+          "drag": "Drag to reorder",
           "empty": {
             "create": "Create the first task of this project.",
             "filtered": {

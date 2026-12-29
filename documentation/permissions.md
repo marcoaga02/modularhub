@@ -47,6 +47,7 @@ What a user can do inside a project depends only on their role in that project, 
 | Viewing the project, its members, its workflow and its tasks | yes     | yes      |
 | Creating tasks, assigned to any member or to nobody          | yes     | yes      |
 | Editing any task of the project                              | yes     | yes      |
+| Reordering the tasks of the project                          | yes     | yes      |
 | Deleting a task                                              | yes     | own only |
 | Editing and deleting the project                             | yes     | no       |
 | Configuring the states and transitions of its workflow       | yes     | no       |

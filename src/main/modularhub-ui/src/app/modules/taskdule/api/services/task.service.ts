@@ -52,6 +52,10 @@ export class TaskService {
     return this.taskApi.updateTaskAssignee(projectId, taskId, { assigneeId });
   }
 
+  updatePosition(projectId: UUID, taskId: UUID, afterTaskId?: UUID) {
+    return this.taskApi.updateTaskPosition(projectId, taskId, { afterTaskId });
+  }
+
   deleteTask(projectId: UUID, taskId: UUID) {
     return this.taskApi.deleteTask(projectId, taskId);
   }

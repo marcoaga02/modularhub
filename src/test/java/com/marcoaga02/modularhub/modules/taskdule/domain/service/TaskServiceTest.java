@@ -12,6 +12,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDescriptionUpdateR
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDetailResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskNameUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPositionUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
@@ -258,8 +259,9 @@ class TaskServiceTest {
 
             taskService.createTask(PROJECT_UUID, request);
 
-            assertThat(List.of(first.getRank(), second.getRank(), saved().getRank()))
-                    .containsExactly("001000", "002000", "003000");
+            verify(taskRepository).updateRank(first, "001000");
+            verify(taskRepository).updateRank(second, "002000");
+            assertThat(saved().getRank()).isEqualTo("003000");
         }
 
         @Test
@@ -497,6 +499,108 @@ class TaskServiceTest {
         private TaskDetailResponseDTO updateAssignee(String userUuid) {
             return taskService.updateAssignee(PROJECT_UUID, TASK_UUID,
                     new TaskAssigneeUpdateRequestDTO().assigneeId(userUuid));
+        }
+    }
+
+    @Nested
+    class UpdatePosition {
+
+        private Task previous;
+
+        @BeforeEach
+        void setUp() {
+            previous = task(todo, 2, "002000");
+        }
+
+        @Test
+        void updatePosition_shouldPutTheTaskBetweenThePreviousOneAndTheNext() {
+            givenTaskForChange();
+            givenPrevious();
+            when(taskRepository.findNextRank(project, "002000")).thenReturn(Optional.of("004000"));
+
+            updatePosition(previous.getUuid());
+
+            verify(taskRepository).updateRank(task, "003000");
+            verify(taskRepository, never()).findByProjectOrderByRank(any());
+        }
+
+        @Test
+        void updatePosition_shouldPutTheTaskAtTheEnd_whenThePreviousOneIsTheLast() {
+            givenTaskForChange();
+            givenPrevious();
+            when(taskRepository.findNextRank(project, "002000")).thenReturn(Optional.empty());
+
+            updatePosition(previous.getUuid());
+
+            verify(taskRepository).updateRank(task, "003000");
+        }
+
+        @Test
+        void updatePosition_shouldPutTheTaskAtTheTop_whenThePreviousOneIsMissing() {
+            givenTaskForChange();
+            when(taskRepository.findFirstRank(project)).thenReturn(Optional.of("002000"));
+
+            updatePosition(null);
+
+            verify(taskRepository).updateRank(task, "001000");
+        }
+
+        @Test
+        void updatePosition_shouldChangeNothing_whenThePreviousTaskIsTheTaskItself() {
+            givenTaskForChange();
+
+            updatePosition(TASK_UUID);
+
+            verify(taskRepository, never()).updateRank(any(), any());
+        }
+
+        @Test
+        void updatePosition_shouldRebalanceTheRanksInTheNewOrder_whenTheRankIsTooLong() {
+            Task next = task(todo, 3, "002000000001");
+            givenTaskForChange();
+            givenPrevious();
+            when(taskRepository.findNextRank(project, "002000")).thenReturn(Optional.of(next.getRank()));
+            when(taskRepository.findByProjectOrderByRank(project)).thenReturn(List.of(task, previous, next));
+
+            updatePosition(previous.getUuid());
+
+            verify(taskRepository).updateRank(previous, "001000");
+            verify(taskRepository).updateRank(task, "002000");
+            verify(taskRepository).updateRank(next, "003000");
+        }
+
+        @Test
+        void updatePosition_shouldRebalanceWithTheTaskAtTheTop_whenTheRankIsTooLongAndThePreviousOneIsMissing() {
+            Task first = task(todo, 3, "000000000001");
+            givenTaskForChange();
+            when(taskRepository.findFirstRank(project)).thenReturn(Optional.of(first.getRank()));
+            when(taskRepository.findByProjectOrderByRank(project)).thenReturn(List.of(first, task));
+
+            updatePosition(null);
+
+            verify(taskRepository).updateRank(task, "001000");
+            verify(taskRepository).updateRank(first, "002000");
+        }
+
+        @Test
+        void updatePosition_shouldThrowTaskNotFoundException_whenThePreviousTaskIsNotInTheProject() {
+            givenTaskForChange();
+            when(taskRepository.findByProjectAndUuidAndDeletedOnIsNull(project, previous.getUuid()))
+                    .thenReturn(Optional.empty());
+
+            assertError(() -> updatePosition(previous.getUuid()), TaskNotFoundException.class,
+                    TaskduleExceptionCodes.Model.Task.NOT_FOUND);
+            verify(taskRepository, never()).updateRank(any(), any());
+        }
+
+        private void givenPrevious() {
+            when(taskRepository.findByProjectAndUuidAndDeletedOnIsNull(project, previous.getUuid()))
+                    .thenReturn(Optional.of(previous));
+        }
+
+        private void updatePosition(String afterTaskUuid) {
+            taskService.updatePosition(PROJECT_UUID, TASK_UUID,
+                    new TaskPositionUpdateRequestDTO().afterTaskId(afterTaskUuid));
         }
     }
 

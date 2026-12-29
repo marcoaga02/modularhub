@@ -41,16 +41,21 @@
   </app-empty-state>
 } @else {
   <div
-    class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content transition-opacity"
+    cdkScrollable
+    class="min-h-0 overflow-y-auto rounded-xl border bg-content transition-opacity"
     [class.opacity-60]="loading() && !showSkeleton()"
   >
     <p-table
-      class="min-h-0 [&_.p-select:not(:hover,.p-focus,.p-select-open)_.p-select-dropdown]:invisible"
+      cdkDropList
+      cdkDropListElementContainer=".p-datatable-tbody"
+      cdkDropListLockAxis="y"
+      cdkDropListAutoScrollStep="6"
+      (cdkDropListDropped)="onDrop($event)"
+      class="[&_.p-datatable-table-container]:overflow-visible! [&_.p-select:not(:hover,.p-focus,.p-select-open)_.p-select-dropdown]:invisible"
       [value]="tasks()"
       dataKey="id"
       [rowTrackBy]="trackById"
       [scrollable]="true"
-      scrollHeight="flex"
     >
       <ng-template #header>
         <tr>
@@ -62,8 +67,31 @@
         </tr>
       </ng-template>
       <ng-template #body let-task>
-        <tr>
-          <td></td>
+        <tr cdkDrag class="[&.cdk-drag-placeholder]:opacity-40">
+          <td>
+            <i
+              cdkDragHandle
+              class="pi pi-bars cursor-grab text-muted"
+              [attr.aria-label]="'modules.taskdule.pages.task-list.drag' | translate"
+            ></i>
+            <ng-template cdkDragPreview matchSize>
+              <div>
+                <div
+                  class="flex h-full items-center gap-8 rounded-lg border bg-content px-4 shadow-lg"
+                >
+                  <i class="pi pi-bars text-muted"></i>
+                  <div class="flex min-w-0 items-center gap-3">
+                    <span
+                      class="shrink-0 rounded-md bg-primary-subtle px-2 py-0.5 font-mono text-sm font-semibold text-primary"
+                    >
+                      {{ task.key }}
+                    </span>
+                    <span class="truncate">{{ task.name }}</span>
+                  </div>
+                </div>
+              </div>
+            </ng-template>
+          </td>
           <td class="max-w-0">
             <div class="flex min-w-0 items-center gap-3">
               <a

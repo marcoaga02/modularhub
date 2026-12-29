@@ -92,6 +92,40 @@ class TaskRepositoryTest extends BaseRepositoryTest {
     }
 
     @Nested
+    class FindFirstRank {
+
+        @Test
+        void findFirstRank_shouldReturnTheLowestRankOfTheProjectIncludingTheDeletedTasks() {
+            taskRepository.saveAll(List.of(task(todo, 1, "003000"), deleted(task(done, 2, "002000")),
+                    task(beta, 1, "001000")));
+            flushAndClear();
+
+            assertThat(taskRepository.findFirstRank(alpha)).hasValue("002000");
+        }
+    }
+
+    @Nested
+    class FindNextRank {
+
+        @Test
+        void findNextRank_shouldReturnTheClosestHigherRankOfTheProjectIncludingTheDeletedTasks() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), deleted(task(done, 2, "001000i")),
+                    task(todo, 3, "002000"), task(beta, 1, "0010001")));
+            flushAndClear();
+
+            assertThat(taskRepository.findNextRank(alpha, "001000")).hasValue("001000i");
+        }
+
+        @Test
+        void findNextRank_shouldReturnEmpty_whenTheRankIsTheLast() {
+            taskRepository.saveAll(List.of(task(todo, 1, "001000"), task(beta, 1, "002000")));
+            flushAndClear();
+
+            assertThat(taskRepository.findNextRank(alpha, "001000")).isEmpty();
+        }
+    }
+
+    @Nested
     class FindByProjectOrderByRank {
 
         @Test
@@ -234,6 +268,24 @@ class TaskRepositoryTest extends BaseRepositoryTest {
 
             assertThat(taskRepository.countTasksByState(alpha))
                     .containsExactly(new StateTaskCount(todo.getUuid(), 2));
+        }
+    }
+
+    @Nested
+    class UpdateRank {
+
+        @Test
+        void updateRank_shouldChangeOnlyTheRankOfTheTask() {
+            Task moved = task(todo, 1, "001000");
+            taskRepository.saveAll(List.of(moved, task(todo, 2, "002000")));
+            flushAndClear();
+
+            taskRepository.updateRank(moved, "003000");
+            flushAndClear();
+
+            assertThat(taskRepository.findByProjectOrderByRank(alpha))
+                    .extracting(Task::getNumber, Task::getRank)
+                    .containsExactly(tuple(2, "002000"), tuple(1, "003000"));
         }
     }
 

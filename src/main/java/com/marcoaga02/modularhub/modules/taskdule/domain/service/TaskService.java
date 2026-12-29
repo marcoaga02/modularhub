@@ -10,6 +10,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDescriptionUpdateR
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDetailResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskNameUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPositionUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateUpdateRequestDTO;
@@ -34,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -159,6 +161,29 @@ public class TaskService {
     }
 
     @Transactional
+    public void updatePosition(String projectUuid, String taskUuid, TaskPositionUpdateRequestDTO dto) {
+        Task task = findTaskForChange(projectUuid, taskUuid);
+        String previousUuid = dto.getAfterTaskId();
+
+        if (taskUuid.equals(previousUuid)) {
+            return;
+        }
+
+        Project project = task.getProject();
+        Task previous = previousUuid == null ? null : findTaskOrElseThrow(project, previousUuid);
+        String rank = rankAfter(project, previous);
+
+        if (RANKS.needsRebalance(rank)) {
+            List<Task> tasks = new ArrayList<>(taskRepository.findByProjectOrderByRank(project));
+            tasks.remove(task);
+            tasks.add(tasks.indexOf(previous) + 1, task);
+            updateRanks(tasks, RANKS.rebalance(tasks.size()));
+        } else {
+            taskRepository.updateRank(task, rank);
+        }
+    }
+
+    @Transactional
     public void deleteTask(String projectUuid, String taskUuid) {
         Task task = findTaskForChange(projectUuid, taskUuid);
         String identityId = accountService.getCurrentIdentityId();
@@ -223,8 +248,21 @@ public class TaskService {
 
         List<Task> tasks = taskRepository.findByProjectOrderByRank(project);
         List<String> ranks = RANKS.rebalance(tasks.size() + 1);
-        IntStream.range(0, tasks.size()).forEach(index -> tasks.get(index).setRank(ranks.get(index)));
+        updateRanks(tasks, ranks);
 
         return ranks.getLast();
+    }
+
+    private String rankAfter(Project project, Task previous) {
+        String lower = previous == null ? null : previous.getRank();
+        Optional<String> upper = previous == null
+                ? taskRepository.findFirstRank(project)
+                : taskRepository.findNextRank(project, lower);
+
+        return upper.map(rank -> RANKS.between(lower, rank)).orElseGet(() -> RANKS.after(lower));
+    }
+
+    private void updateRanks(List<Task> tasks, List<String> ranks) {
+        IntStream.range(0, tasks.size()).forEach(index -> taskRepository.updateRank(tasks.get(index), ranks.get(index)));
     }
 }

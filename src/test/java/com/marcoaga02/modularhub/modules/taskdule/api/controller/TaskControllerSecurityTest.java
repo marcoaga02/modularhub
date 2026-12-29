@@ -256,6 +256,33 @@ class TaskControllerSecurityTest extends BaseControllerSecurityTest {
     }
 
     @Nested
+    class UpdateTaskPosition {
+
+        private MockHttpServletRequestBuilder request() {
+            return putJson("/position", "{}");
+        }
+
+        @Test
+        void updateTaskPosition_shouldReturnNoContent_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isNoContent());
+        }
+
+        @Test
+        void updateTaskPosition_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void updateTaskPosition_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    @Nested
     class DeleteTask {
 
         private MockHttpServletRequestBuilder request() {

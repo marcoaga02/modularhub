@@ -136,6 +136,19 @@ describe('TaskService', () => {
     expect(await result).toEqual(detail);
   });
 
+  it('should move a task after another one', async () => {
+    const result = firstValueFrom(
+      service.updatePosition(projectId, task.id, 'previous-id' as UUID),
+    );
+
+    const call = httpTesting.expectOne(`${taskUrl}/position`);
+    expect(call.request.method).toBe('PUT');
+    expect(call.request.body).toEqual({ afterTaskId: 'previous-id' });
+    call.flush(null);
+
+    await result;
+  });
+
   it('should delete a task of the project', async () => {
     const result = firstValueFrom(service.deleteTask(projectId, task.id));
 

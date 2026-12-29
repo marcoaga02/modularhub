@@ -1,3 +1,4 @@
+import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { signal, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -97,6 +98,7 @@ describe('TaskListComponent', () => {
     updatePriority: Mock;
     updateAssignee: Mock;
     updateState: Mock;
+    updatePosition: Mock;
   };
   let dialogService: {
     open: Mock<
@@ -115,6 +117,7 @@ describe('TaskListComponent', () => {
       updatePriority: vi.fn().mockReturnValue(of(undefined)),
       updateAssignee: vi.fn().mockReturnValue(of(undefined)),
       updateState: vi.fn().mockReturnValue(of(undefined)),
+      updatePosition: vi.fn().mockReturnValue(of(undefined)),
     };
     dialogService = {
       open: vi.fn(() => {
@@ -339,6 +342,60 @@ describe('TaskListComponent', () => {
 
       expect(taskService.getTasks).toHaveBeenCalledTimes(2);
       expect(shownTasks()).toEqual([banner, footer]);
+    });
+  });
+
+  describe('reordering', () => {
+    const newsletter = taskWith('newsletter-id', 'WEB-3', 'Newsletter');
+
+    beforeEach(async () => {
+      taskService.getTasks.mockReturnValue(of(listOf([banner, footer, newsletter], 3)));
+      await setUp();
+    });
+
+    function drop(previousIndex: number, currentIndex: number) {
+      fixture.debugElement
+        .query(By.directive(CdkDropList))
+        .injector.get(CdkDropList)
+        .dropped.emit({ previousIndex, currentIndex } as CdkDragDrop<unknown>);
+      fixture.detectChanges();
+    }
+
+    it('should move the task after the one that precedes it', () => {
+      drop(0, 1);
+
+      expect(shownTasks()).toEqual([footer, banner, newsletter]);
+      expect(taskService.updatePosition).toHaveBeenCalledExactlyOnceWith(
+        project.id,
+        banner.id,
+        footer.id,
+      );
+    });
+
+    it('should move the task to the top when nothing precedes it', () => {
+      drop(2, 0);
+
+      expect(shownTasks()).toEqual([newsletter, banner, footer]);
+      expect(taskService.updatePosition).toHaveBeenCalledExactlyOnceWith(
+        project.id,
+        newsletter.id,
+        undefined,
+      );
+    });
+
+    it('should save nothing when the task is dropped where it was', () => {
+      drop(1, 1);
+
+      expect(taskService.updatePosition).not.toHaveBeenCalled();
+    });
+
+    it('should show the saved order again when the move is rejected', () => {
+      taskService.updatePosition.mockReturnValue(throwError(() => new Error('not found')));
+
+      drop(0, 1);
+
+      expect(taskService.getTasks).toHaveBeenCalledTimes(2);
+      expect(shownTasks()).toEqual([banner, footer, newsletter]);
     });
   });
 

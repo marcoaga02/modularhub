@@ -8,6 +8,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskAssigneeUpdateRequ
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDescriptionUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskNameUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPositionUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateUpdateRequestDTO;
@@ -374,6 +375,82 @@ class TaskApiIT extends BaseApiIT {
 
         private Task stored() {
             return taskRepository.findAll(Specification.unrestricted(), Sort.by("rank")).getFirst();
+        }
+    }
+
+    @Nested
+    class UpdateTaskPosition {
+
+        private Task first;
+
+        private Task second;
+
+        private Task third;
+
+        @BeforeEach
+        void setUp() {
+            first = taskRepository.save(task(todo, 1, "001000"));
+            second = taskRepository.save(task(todo, 2, "002000"));
+            taskRepository.save(deleted(task(todo, 3, "002001")));
+            third = taskRepository.save(task(todo, 4, "003000"));
+        }
+
+        @Test
+        void updateTaskPosition_shouldMoveTheTaskAfterThePreviousOneAndThenToTheTop() throws Exception {
+            move(first, second.getUuid()).andExpect(status().isNoContent());
+            expectOrder("ALPHA-2", "ALPHA-1", "ALPHA-4");
+
+            move(third, null).andExpect(status().isNoContent());
+            expectOrder("ALPHA-4", "ALPHA-2", "ALPHA-1");
+
+            assertThat(taskRepository.findByProjectOrderByRank(alpha)).extracting(Task::getRank)
+                    .doesNotHaveDuplicates();
+        }
+
+        @Test
+        void updateTaskPosition_shouldNotCountAsAChangeOfTheTask() throws Exception {
+            Task before = stored(first);
+
+            move(first, third.getUuid()).andExpect(status().isNoContent());
+
+            assertThat(stored(first)).extracting(Task::getUpdatedOn, Task::getUpdatedBy)
+                    .containsExactly(before.getUpdatedOn(), before.getUpdatedBy());
+        }
+
+        @Test
+        void updateTaskPosition_shouldRebalanceTheProject_whenThereIsNoRoomLeft() throws Exception {
+            taskRepository.save(task(todo, 5, "001000000001"));
+
+            move(third, first.getUuid()).andExpect(status().isNoContent());
+
+            expectOrder("ALPHA-1", "ALPHA-4", "ALPHA-5", "ALPHA-2");
+            assertThat(taskRepository.findByProjectOrderByRank(alpha)).extracting(Task::getRank)
+                    .containsExactly("001000", "002000", "003000", "004000", "005000");
+        }
+
+        @Test
+        void updateTaskPosition_shouldReturnNotFoundAndKeepTheOrder_whenThePreviousTaskIsUnknown() throws Exception {
+            move(first, "unknown-id")
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Task.NOT_FOUND));
+
+            expectOrder("ALPHA-1", "ALPHA-2", "ALPHA-4");
+        }
+
+        private ResultActions move(Task task, String afterTaskUuid) throws Exception {
+            return mockMvc.perform(put(TASK + "/position", alpha.getUuid(), task.getUuid()).with(as(mario))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(
+                            new TaskPositionUpdateRequestDTO().afterTaskId(afterTaskUuid))));
+        }
+
+        private void expectOrder(String... keys) throws Exception {
+            mockMvc.perform(get(TASKS, alpha.getUuid()).with(as(mario)))
+                    .andExpect(jsonPath("$.tasks[*].key", contains(keys)));
+        }
+
+        private Task stored(Task task) {
+            return taskRepository.findById(task.getId()).orElseThrow();
         }
     }
 
