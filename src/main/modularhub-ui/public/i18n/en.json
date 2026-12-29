@@ -445,6 +445,16 @@
           "search": "Search by name or username",
           "unassigned": "Unassigned"
         },
+        "task-detail": {
+          "add-description": "Add a description…",
+          "click-to-edit": "Click to edit",
+          "delete": {
+            "message": "The task will no longer be visible in the project. Continue?",
+            "title": "Delete task"
+          },
+          "deletion-message": "Task deleted successfully",
+          "details": "Details"
+        },
         "task-filters": {
           "clear": "Clear",
           "clear-all": "Clear all",
@@ -481,6 +491,10 @@
           "loading": "Loading tasks…",
           "new-task": "New task",
           "title": "Tasks"
+        },
+        "task-properties": {
+          "created": "Created",
+          "updated": "Last updated"
         },
         "workflow-state-create": {
           "create": "Create state",

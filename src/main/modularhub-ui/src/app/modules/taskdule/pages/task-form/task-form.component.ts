@@ -25,6 +25,10 @@ import {
   toAssigneeOptions,
   toTaskCreateRequest,
 } from 'app/modules/taskdule/pages/task-form/task-form.utils';
+import {
+  TASK_DESCRIPTION_MAX_LENGTH,
+  TASK_NAME_MAX_LENGTH,
+} from 'app/modules/taskdule/utils/constants/task-limits';
 import { TASK_PRIORITIES } from 'app/modules/taskdule/utils/constants/task-priority';
 import { currentUserFirst } from 'app/modules/taskdule/utils/functions/people.utils';
 
@@ -59,8 +63,8 @@ export class TaskFormComponent {
 
   protected readonly project = this.config.data!.project;
   protected readonly priorities = TASK_PRIORITIES;
-  protected readonly nameMaxLength = 255;
-  protected readonly descriptionMaxLength = 5000;
+  protected readonly nameMaxLength = TASK_NAME_MAX_LENGTH;
+  protected readonly descriptionMaxLength = TASK_DESCRIPTION_MAX_LENGTH;
 
   protected readonly saving = signal(false);
   private readonly members = signal<ProjectMemberResponse[]>([]);

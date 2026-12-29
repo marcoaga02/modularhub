@@ -1,14 +1,24 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { Tag } from 'primeng/tag';
-import { catchError, debounceTime, EMPTY, merge, retry, Subject, switchMap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  defer,
+  EMPTY,
+  merge,
+  Observable,
+  retry,
+  Subject,
+  switchMap,
+} from 'rxjs';
+import { UUID } from 'app/core/api/models/uuid';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { AccountService } from 'app/core/api/services/account.service';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
@@ -16,21 +26,26 @@ import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/ret
 import {
   ProjectMemberResponse,
   ProjectResponse,
+  TaskPriority,
   TaskResponse,
-  WorkflowStateResponse,
+  TaskStateResponse,
+  TaskUserResponse,
+  WorkflowResponse,
 } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
-import { TaskAssigneeComponent } from 'app/modules/taskdule/pages/task-assignee/task-assignee.component';
+import { TaskAssigneeSelectComponent } from 'app/modules/taskdule/pages/task-assignee-select/task-assignee-select.component';
 import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 import {
   TaskFormComponent,
   TaskFormConfig,
 } from 'app/modules/taskdule/pages/task-form/task-form.component';
-import { TaskPriorityComponent } from 'app/modules/taskdule/pages/task-priority/task-priority.component';
+import { TaskPrioritySelectComponent } from 'app/modules/taskdule/pages/task-priority-select/task-priority-select.component';
+import { TaskStateSelectComponent } from 'app/modules/taskdule/pages/task-state-select/task-state-select.component';
 import { currentUserFirst } from 'app/modules/taskdule/utils/functions/people.utils';
+import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-queue.utils';
 
 const SKELETON_ROWS = 8;
 const FILTER_DEBOUNCE_MS = 200;
@@ -38,15 +53,16 @@ const FILTER_DEBOUNCE_MS = 200;
 @Component({
   selector: 'app-task-list',
   imports: [
+    RouterLink,
     TranslatePipe,
     Button,
     Skeleton,
     TableModule,
-    Tag,
     EmptyStateComponent,
-    TaskAssigneeComponent,
+    TaskAssigneeSelectComponent,
     TaskFiltersComponent,
-    TaskPriorityComponent,
+    TaskPrioritySelectComponent,
+    TaskStateSelectComponent,
   ],
   templateUrl: './task-list.component.html',
   host: { class: 'flex h-full flex-col gap-6' },
@@ -61,14 +77,21 @@ export class TaskListComponent {
   private readonly projectMemberService = inject(ProjectMemberService);
 
   private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
+  private readonly enqueue = injectWriteQueue(() =>
+    defer(() => {
+      this.reloadSubject.next();
+      return EMPTY;
+    }),
+  );
   protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
   protected readonly noCriteria = NO_TASK_CRITERIA;
+  protected readonly trackById = (_: number, { id }: TaskResponse) => id;
 
   protected readonly loading = signal(true);
   protected readonly tasks = signal<TaskResponse[]>([]);
   protected readonly total = signal<number | undefined>(undefined);
-  protected readonly states = signal<WorkflowStateResponse[]>([]);
-  private readonly members = signal<ProjectMemberResponse[]>([]);
+  protected readonly workflow = signal<WorkflowResponse>({ states: [], transitions: [] });
+  protected readonly members = signal<ProjectMemberResponse[]>([]);
   protected readonly criteria = signal(NO_TASK_CRITERIA);
   private readonly filterSubject = new Subject<void>();
   private readonly reloadSubject = new Subject<void>();
@@ -96,7 +119,7 @@ export class TaskListComponent {
       });
 
     this.reloadSubject.next();
-    this.loadStates();
+    this.loadWorkflow();
     this.loadMembers();
   }
 
@@ -125,11 +148,42 @@ export class TaskListComponent {
     this.filterSubject.next();
   }
 
-  private loadStates() {
+  protected onPriorityChange(taskId: UUID, priority: TaskPriority) {
+    this.saveProperty(
+      taskId,
+      { priority },
+      this.taskService.updatePriority(this.project.id, taskId, priority),
+    );
+  }
+
+  protected onAssigneeChange(taskId: UUID, assignee: TaskUserResponse | undefined) {
+    this.saveProperty(
+      taskId,
+      { assignee },
+      this.taskService.updateAssignee(this.project.id, taskId, assignee?.userId),
+    );
+  }
+
+  protected onStateChange(taskId: UUID, state: TaskStateResponse) {
+    this.saveProperty(
+      taskId,
+      { state },
+      this.taskService.updateState(this.project.id, taskId, state.id),
+    );
+  }
+
+  private saveProperty(taskId: UUID, change: Partial<TaskResponse>, update: Observable<unknown>) {
+    this.tasks.update((tasks) =>
+      tasks.map((task) => (task.id === taskId ? { ...task, ...change } : task)),
+    );
+    this.enqueue(update);
+  }
+
+  private loadWorkflow() {
     this.workflowService
       .getWorkflow(this.project.id)
       .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
-      .subscribe(({ states }) => this.states.set(states));
+      .subscribe((workflow) => this.workflow.set(workflow));
   }
 
   private loadMembers() {

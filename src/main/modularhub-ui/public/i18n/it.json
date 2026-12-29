@@ -445,6 +445,16 @@
           "search": "Cerca per nome o username",
           "unassigned": "Senza assegnatario"
         },
+        "task-detail": {
+          "add-description": "Aggiungi una descrizione…",
+          "click-to-edit": "Clicca per modificare",
+          "delete": {
+            "message": "Il task non sarà più visibile nel progetto. Continuare?",
+            "title": "Elimina task"
+          },
+          "deletion-message": "Task eliminato con successo",
+          "details": "Dettagli"
+        },
         "task-filters": {
           "clear": "Azzera",
           "clear-all": "Azzera tutto",
@@ -481,6 +491,10 @@
           "loading": "Caricamento dei task…",
           "new-task": "Nuovo task",
           "title": "Task"
+        },
+        "task-properties": {
+          "created": "Creato",
+          "updated": "Ultima modifica"
         },
         "workflow-state-create": {
           "create": "Crea stato",

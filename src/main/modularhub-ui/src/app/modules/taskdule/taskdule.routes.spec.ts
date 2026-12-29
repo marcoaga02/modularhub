@@ -14,8 +14,10 @@ import { ProjectGeneralComponent } from 'app/modules/taskdule/pages/project-gene
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
 import { ProjectMembersComponent } from 'app/modules/taskdule/pages/project-members/project-members.component';
 import { ProjectWorkflowComponent } from 'app/modules/taskdule/pages/project-workflow/project-workflow.component';
+import { TaskDetailComponent } from 'app/modules/taskdule/pages/task-detail/task-detail.component';
 import { TaskListComponent } from 'app/modules/taskdule/pages/task-list/task-list.component';
 import { projectResolver } from 'app/modules/taskdule/routing/project.resolver';
+import { taskResolver } from 'app/modules/taskdule/routing/task.resolver';
 import {
   PROJECT_SHELL,
   TASKDULE_NAV_ITEMS,
@@ -65,6 +67,13 @@ describe('taskdule routes', () => {
     );
   });
 
+  it('should load the task before its lazy loaded page', async () => {
+    const task = route('tasks/:taskUuid', project.children);
+
+    expect(task.resolve).toEqual({ task: taskResolver });
+    expect(await task.loadComponent!()).toBe(TaskDetailComponent);
+  });
+
   it('should link the project sidebar to its pages and back to the project list', () => {
     expect(navPaths(ProjectRole.Member)).toEqual(['tasks', 'workflow']);
     expect(PROJECT_SHELL.back.path).toBe('/taskdule');
@@ -96,6 +105,7 @@ describe('taskdule routes', () => {
 
   it('should protect every page from unsaved changes', () => {
     expect(pages(TASKDULE_ROUTES).map((r) => r.canDeactivate)).toEqual([
+      [unsavedChangesGuard],
       [unsavedChangesGuard],
       [unsavedChangesGuard],
       [unsavedChangesGuard],

@@ -5,6 +5,7 @@ import { ProjectRole } from 'app/modules/taskdule/api/generated';
 import { ProjectTopbarComponent } from 'app/modules/taskdule/pages/project-topbar/project-topbar.component';
 import { adminProjectResolver } from 'app/modules/taskdule/routing/admin-project.resolver';
 import { projectResolver } from 'app/modules/taskdule/routing/project.resolver';
+import { taskResolver } from 'app/modules/taskdule/routing/task.resolver';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
@@ -61,6 +62,15 @@ export const TASKDULE_ROUTES: Routes = [
         loadComponent: () =>
           import('app/modules/taskdule/pages/task-list/task-list.component').then(
             (m) => m.TaskListComponent,
+          ),
+        canDeactivate: [unsavedChangesGuard],
+      },
+      {
+        path: 'tasks/:taskUuid',
+        resolve: { task: taskResolver },
+        loadComponent: () =>
+          import('app/modules/taskdule/pages/task-detail/task-detail.component').then(
+            (m) => m.TaskDetailComponent,
           ),
         canDeactivate: [unsavedChangesGuard],
       },

@@ -14,7 +14,7 @@
   <div class="flex flex-wrap items-center gap-2">
     @if (!isProjectEmpty()) {
       <app-task-filters
-        [states]="states()"
+        [states]="workflow().states"
         [people]="people()"
         [criteria]="criteria()"
         (criteriaChange)="onCriteriaChange($event)"
@@ -44,14 +44,21 @@
     class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content transition-opacity"
     [class.opacity-60]="loading() && !showSkeleton()"
   >
-    <p-table class="min-h-0" [value]="tasks()" dataKey="id" [scrollable]="true" scrollHeight="flex">
+    <p-table
+      class="min-h-0 [&_.p-select:not(:hover,.p-focus,.p-select-open)_.p-select-dropdown]:invisible"
+      [value]="tasks()"
+      dataKey="id"
+      [rowTrackBy]="trackById"
+      [scrollable]="true"
+      scrollHeight="flex"
+    >
       <ng-template #header>
         <tr>
           <th scope="col" class="w-8"></th>
           <th scope="col">{{ 'model.task.name' | translate }}</th>
-          <th scope="col" class="w-36">{{ 'model.task.priority' | translate }}</th>
-          <th scope="col" class="w-56">{{ 'model.task.assignee' | translate }}</th>
-          <th scope="col" class="w-40">{{ 'model.task.state' | translate }}</th>
+          <th scope="col" class="w-44">{{ 'model.task.priority' | translate }}</th>
+          <th scope="col" class="w-64">{{ 'model.task.assignee' | translate }}</th>
+          <th scope="col" class="w-52">{{ 'model.task.state' | translate }}</th>
         </tr>
       </ng-template>
       <ng-template #body let-task>
@@ -59,15 +66,39 @@
           <td></td>
           <td class="max-w-0">
             <div class="flex min-w-0 items-center gap-3">
-              <span class="shrink-0 font-mono text-sm font-semibold text-primary">
+              <a
+                [routerLink]="task.id"
+                class="shrink-0 rounded-md bg-primary-subtle px-2 py-0.5 font-mono text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
+              >
                 {{ task.key }}
-              </span>
+              </a>
               <span class="truncate" [title]="task.name">{{ task.name }}</span>
             </div>
           </td>
-          <td><app-task-priority class="text-sm" [priority]="task.priority" /></td>
-          <td class="max-w-0"><app-task-assignee class="text-sm" [assignee]="task.assignee" /></td>
-          <td><p-tag severity="secondary" [value]="task.state.name" /></td>
+          <td class="max-w-0">
+            <app-task-priority-select
+              class="-my-2 -ml-3"
+              [priority]="task.priority"
+              (priorityChange)="onPriorityChange(task.id, $event)"
+            />
+          </td>
+          <td class="max-w-0">
+            <app-task-assignee-select
+              class="-my-2 -ml-3"
+              [assignee]="task.assignee"
+              [members]="members()"
+              (assigneeChange)="onAssigneeChange(task.id, $event)"
+            />
+          </td>
+          <td class="max-w-0">
+            <app-task-state-select
+              class="-my-2 -ml-3"
+              badge
+              [state]="task.state"
+              [workflow]="workflow()"
+              (stateChange)="onStateChange(task.id, $event)"
+            />
+          </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
