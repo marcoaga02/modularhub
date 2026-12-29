@@ -198,7 +198,7 @@ export class TaskDetailComponent implements HasUnsavedChanges {
           'modules.taskdule.pages.task-detail.deletion-message',
         ),
       });
-      this.router.navigate(this.tasksUrl);
+      void this.router.navigate(this.tasksUrl);
     });
   }
 }
