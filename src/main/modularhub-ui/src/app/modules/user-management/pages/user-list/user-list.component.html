@@ -1,10 +1,8 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <div class="flex items-center gap-3">
-    <h1 class="text-2xl font-semibold">
-      {{ 'modules.user-management.pages.user-list.title' | translate }}
-    </h1>
-    <p-badge [value]="totalRecords()" class="bg-accent-subtle text-accent" />
-  </div>
+  <app-item-count
+    labelKey="modules.user-management.pages.user-list.count"
+    [count]="totalRecords()"
+  />
   <div class="flex flex-wrap items-center gap-3">
     <p-iconfield>
       <p-inputicon class="pi pi-search" />

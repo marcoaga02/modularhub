@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
@@ -13,6 +12,7 @@ import { debounceTime, retry, Subject } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
@@ -27,13 +27,13 @@ import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/proje
   imports: [
     FormsModule,
     TranslatePipe,
-    Badge,
     Button,
     IconField,
     InputIcon,
     InputText,
     Paginator,
     ProgressSpinner,
+    ItemCountComponent,
     ProjectCardComponent,
     EmptyStateComponent,
   ],

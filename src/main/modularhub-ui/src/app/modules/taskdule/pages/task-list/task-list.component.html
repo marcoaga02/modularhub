@@ -1,17 +1,5 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <div class="flex flex-col gap-1">
-    <h1 class="text-2xl font-semibold">
-      {{ 'modules.taskdule.pages.task-list.title' | translate }}
-    </h1>
-    <span class="text-sm text-muted">
-      @if (showSkeleton()) {
-        {{ 'modules.taskdule.pages.task-list.loading' | translate }}
-      } @else {
-        {{ countKey() | translate: { count: tasks().length, total: total() ?? 0 } }}
-      }
-    </span>
-  </div>
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex items-center gap-4">
     @if (!isProjectEmpty()) {
       <p-selectbutton
         optionValue="value"
@@ -25,6 +13,17 @@
           <span>{{ 'modules.taskdule.pages.task-list.views.' + option.value | translate }}</span>
         </ng-template>
       </p-selectbutton>
+    }
+    <span class="text-sm text-muted">
+      @if (showSkeleton()) {
+        {{ 'modules.taskdule.pages.task-list.loading' | translate }}
+      } @else {
+        {{ countKey() | translate: { count: tasks().length, total: total() ?? 0 } }}
+      }
+    </span>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    @if (!isProjectEmpty()) {
       <app-task-filters
         [states]="workflow().states"
         [people]="people()"

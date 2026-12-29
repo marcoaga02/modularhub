@@ -7,6 +7,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
 import { finalize, Observable, retry, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
+import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
@@ -41,6 +42,7 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
     Button,
     ProgressSpinner,
     Tag,
+    ItemCountComponent,
     WorkflowStateCreateComponent,
     WorkflowStateEditorComponent,
     WorkflowStateViewComponent,

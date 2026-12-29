@@ -1,8 +1,11 @@
-<div class="flex items-center gap-2">
+<div class="flex min-h-10 items-center gap-2">
   <div class="flex flex-1 items-center gap-3">
-    <h1 class="text-2xl font-semibold">
-      {{ 'modules.taskdule.pages.default-workflow.title' | translate }}
-    </h1>
+    @if (!loading()) {
+      <app-item-count
+        labelKey="modules.taskdule.pages.project-workflow.count"
+        [count]="workflow().states.length"
+      />
+    }
     @if (!canManage()) {
       <p-tag
         severity="secondary"

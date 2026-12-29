@@ -4,7 +4,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MenuItem, MessageService } from 'primeng/api';
 import { Avatar } from 'primeng/avatar';
-import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
@@ -14,6 +13,7 @@ import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
 import { retry } from 'rxjs';
 import { AccountService } from 'app/core/api/services/account.service';
+import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
@@ -42,7 +42,6 @@ import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permis
   imports: [
     TranslatePipe,
     Avatar,
-    Badge,
     Button,
     Menu,
     ProgressSpinner,
@@ -50,6 +49,7 @@ import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permis
     Tag,
     Tooltip,
     TemplateItemDirective,
+    ItemCountComponent,
   ],
   templateUrl: './project-members.component.html',
   host: { class: 'flex h-full flex-col gap-6' },

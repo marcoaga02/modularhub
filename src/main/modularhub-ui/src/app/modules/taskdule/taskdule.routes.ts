@@ -1,8 +1,13 @@
 import { Routes } from '@angular/router';
-import { AppNavItem, SHELL_CONTEXT_KEY, ShellContext } from 'app/core/routing/app-nav';
+import {
+  AppNavItem,
+  Breadcrumb,
+  BREADCRUMB_KEY,
+  SHELL_CONTEXT_KEY,
+  ShellContext,
+} from 'app/core/routing/app-nav';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 import { ProjectRole } from 'app/modules/taskdule/api/generated';
-import { ProjectTopbarComponent } from 'app/modules/taskdule/pages/project-topbar/project-topbar.component';
 import { adminProjectResolver } from 'app/modules/taskdule/routing/admin-project.resolver';
 import { projectResolver } from 'app/modules/taskdule/routing/project.resolver';
 import { taskResolver } from 'app/modules/taskdule/routing/task.resolver';
@@ -38,12 +43,14 @@ export const PROJECT_SHELL: ShellContext = {
     icon: 'pi pi-angle-left',
     path: PROJECT_LIST_URL,
   },
-  topbar: ProjectTopbarComponent,
 };
 
 export const TASKDULE_ROUTES: Routes = [
   {
     path: '',
+    data: {
+      [BREADCRUMB_KEY]: { label: 'modules.taskdule.pages.project-list.title' } satisfies Breadcrumb,
+    },
     loadComponent: () =>
       import('app/modules/taskdule/pages/project-list/project-list.component').then(
         (m) => m.ProjectListComponent,
@@ -54,28 +61,51 @@ export const TASKDULE_ROUTES: Routes = [
     path: 'projects/:projectUuid',
     resolve: { project: projectResolver },
     runGuardsAndResolvers: 'always',
-    data: { [SHELL_CONTEXT_KEY]: PROJECT_SHELL },
+    data: {
+      [SHELL_CONTEXT_KEY]: PROJECT_SHELL,
+      [BREADCRUMB_KEY]: {
+        label: ({ project }) => ({ code: project.code, name: project.name }),
+      } satisfies Breadcrumb,
+    },
     children: [
       { path: '', redirectTo: 'tasks', pathMatch: 'full' },
       {
         path: 'tasks',
-        loadComponent: () =>
-          import('app/modules/taskdule/pages/task-list/task-list.component').then(
-            (m) => m.TaskListComponent,
-          ),
-        canDeactivate: [unsavedChangesGuard],
-      },
-      {
-        path: 'tasks/:taskUuid',
-        resolve: { task: taskResolver },
-        loadComponent: () =>
-          import('app/modules/taskdule/pages/task-detail/task-detail.component').then(
-            (m) => m.TaskDetailComponent,
-          ),
-        canDeactivate: [unsavedChangesGuard],
+        data: {
+          [BREADCRUMB_KEY]: {
+            label: 'modules.taskdule.pages.task-list.title',
+          } satisfies Breadcrumb,
+        },
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('app/modules/taskdule/pages/task-list/task-list.component').then(
+                (m) => m.TaskListComponent,
+              ),
+            canDeactivate: [unsavedChangesGuard],
+          },
+          {
+            path: ':taskUuid',
+            resolve: { task: taskResolver },
+            data: {
+              [BREADCRUMB_KEY]: { label: ({ task }) => ({ code: task.key }) } satisfies Breadcrumb,
+            },
+            loadComponent: () =>
+              import('app/modules/taskdule/pages/task-detail/task-detail.component').then(
+                (m) => m.TaskDetailComponent,
+              ),
+            canDeactivate: [unsavedChangesGuard],
+          },
+        ],
       },
       {
         path: 'workflow',
+        data: {
+          [BREADCRUMB_KEY]: {
+            label: 'modules.taskdule.pages.project-workflow.title',
+          } satisfies Breadcrumb,
+        },
         loadComponent: () =>
           import('app/modules/taskdule/pages/project-workflow/project-workflow.component').then(
             (m) => m.ProjectWorkflowComponent,
@@ -84,12 +114,20 @@ export const TASKDULE_ROUTES: Routes = [
       },
       {
         path: 'settings',
+        data: {
+          [BREADCRUMB_KEY]: { label: 'modules.taskdule.routes.settings' } satisfies Breadcrumb,
+        },
         resolve: { project: adminProjectResolver },
         runGuardsAndResolvers: 'always',
         children: [
           { path: '', redirectTo: 'general', pathMatch: 'full' },
           {
             path: 'general',
+            data: {
+              [BREADCRUMB_KEY]: {
+                label: 'modules.taskdule.pages.project-general.title',
+              } satisfies Breadcrumb,
+            },
             loadComponent: () =>
               import('app/modules/taskdule/pages/project-general/project-general.component').then(
                 (m) => m.ProjectGeneralComponent,
@@ -98,6 +136,11 @@ export const TASKDULE_ROUTES: Routes = [
           },
           {
             path: 'members',
+            data: {
+              [BREADCRUMB_KEY]: {
+                label: 'modules.taskdule.pages.project-members.title',
+              } satisfies Breadcrumb,
+            },
             loadComponent: () =>
               import('app/modules/taskdule/pages/project-members/project-members.component').then(
                 (m) => m.ProjectMembersComponent,
@@ -110,6 +153,11 @@ export const TASKDULE_ROUTES: Routes = [
   },
   {
     path: 'default-workflow',
+    data: {
+      [BREADCRUMB_KEY]: {
+        label: 'modules.taskdule.pages.default-workflow.title',
+      } satisfies Breadcrumb,
+    },
     loadComponent: () =>
       import('app/modules/taskdule/pages/default-workflow/default-workflow.component').then(
         (m) => m.DefaultWorkflowComponent,

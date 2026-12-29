@@ -1,14 +1,13 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <div class="flex items-center gap-3">
-    <h1 class="text-2xl font-semibold">
-      {{ 'modules.taskdule.pages.project-members.title' | translate }}
-    </h1>
-    @if (!loading()) {
-      <p-badge [value]="rows().length" class="bg-accent-subtle text-accent" />
-    }
-  </div>
+  @if (!loading()) {
+    <app-item-count
+      labelKey="modules.taskdule.pages.project-members.count"
+      [count]="rows().length"
+    />
+  }
   <p-button
     [label]="'modules.taskdule.pages.project-members.add' | translate"
+    class="ml-auto"
     (onClick)="onAddClick()"
   />
 </div>

@@ -10,6 +10,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { PermissionService } from 'app/core/api/services/permission.service';
 import { RoleService } from 'app/core/api/services/role.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { groupRolesByScope, RoleGroup, upsertRole } from 'app/core/pages/role-list/role-list.utils';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
@@ -56,6 +57,7 @@ function toScopeNode(group: RoleGroup, expanded: boolean): ScopeNode {
     Tree,
     PrimeTemplate,
     TemplateItemDirective,
+    ItemCountComponent,
     RoleDetailComponent,
     EmptyStateComponent,
   ],

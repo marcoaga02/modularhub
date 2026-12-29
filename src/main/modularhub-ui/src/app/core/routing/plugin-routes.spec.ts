@@ -93,8 +93,18 @@ describe('plugin routes', () => {
         data: { app: { ...SETTINGS_APP, navItems: [roles, audit] } },
         children: [
           { path: '', redirectTo: 'roles', pathMatch: 'full' },
-          { path: 'roles', loadComponent: loadDummy, canDeactivate: [unsavedChangesGuard] },
-          { path: 'audit', loadComponent: loadDummy, canDeactivate: [unsavedChangesGuard] },
+          {
+            path: 'roles',
+            data: { breadcrumb: { label: 'roles.title' } },
+            loadComponent: loadDummy,
+            canDeactivate: [unsavedChangesGuard],
+          },
+          {
+            path: 'audit',
+            data: { breadcrumb: { label: 'audit.title' } },
+            loadComponent: loadDummy,
+            canDeactivate: [unsavedChangesGuard],
+          },
         ],
       });
     });

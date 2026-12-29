@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { Avatar } from 'primeng/avatar';
-import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { IconField } from 'primeng/iconfield';
@@ -17,6 +16,7 @@ import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
@@ -45,7 +45,6 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
     FormsModule,
     TranslatePipe,
     Avatar,
-    Badge,
     Button,
     IconField,
     InputIcon,
@@ -54,6 +53,7 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
     Tag,
     TemplateItemDirective,
     RoleNamePipe,
+    ItemCountComponent,
     UserDetailComponent,
     EmptyStateComponent,
   ],

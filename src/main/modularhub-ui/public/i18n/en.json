@@ -10,6 +10,7 @@
         "expand": "Expand"
       },
       "top-bar": {
+        "breadcrumbs": "Breadcrumbs",
         "profile": "My profile",
         "switch-to": "Switch to"
       }
@@ -74,6 +75,10 @@
         }
       },
       "role-list": {
+        "count": {
+          "one": "{{count}} role",
+          "other": "{{count}} roles"
+        },
         "empty": {
           "new-role": "New role",
           "no-roles": "Get started by creating the first role.",
@@ -335,6 +340,10 @@
         },
         "project-list": {
           "all-projects": "All projects",
+          "count": {
+            "one": "{{count}} project",
+            "other": "{{count}} projects"
+          },
           "creation-message": "Project created successfully",
           "delete-message": "Project deleted successfully",
           "edit-message": "Project updated successfully",
@@ -393,6 +402,10 @@
         "project-members": {
           "add": "Add members",
           "change-role": "Change role",
+          "count": {
+            "one": "{{count}} member",
+            "other": "{{count}} members"
+          },
           "messages": {
             "added": {
               "one": "{{count}} member added",
@@ -417,6 +430,10 @@
           "label": "Tasks will be"
         },
         "project-workflow": {
+          "count": {
+            "one": "{{count}} state",
+            "other": "{{count}} states"
+          },
           "delete-state": {
             "message": "The transitions from and to this state will be deleted too. Continue?",
             "title": "Delete state"
@@ -630,6 +647,10 @@
           "confirmation-delete-dialog": {
             "message": "Are you sure you want to delete this user?",
             "title": "Confirm user deletion"
+          },
+          "count": {
+            "one": "{{count}} user",
+            "other": "{{count}} users"
           },
           "creation-message": "The user has been created successfully",
           "delete-message": "User deleted successfully",
