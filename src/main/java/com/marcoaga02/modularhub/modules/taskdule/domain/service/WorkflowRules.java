@@ -30,6 +30,10 @@ public final class WorkflowRules {
                 .orElseThrow(() -> new WorkflowStateNotFoundException(uuid));
     }
 
+    public static <S extends WorkflowNode<S>> S findInitialState(List<S> states) {
+        return states.stream().filter(WorkflowNode::isInitialState).findFirst().orElseThrow();
+    }
+
     public static <S extends WorkflowNode<S>> int nextPosition(List<S> states) {
         return states.isEmpty() ? 0 : states.getLast().getPosition() + 1;
     }

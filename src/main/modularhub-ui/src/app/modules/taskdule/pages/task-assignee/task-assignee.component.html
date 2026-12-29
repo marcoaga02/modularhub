@@ -5,15 +5,21 @@
     [class]="person.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
     [label]="person.initials"
   />
-  <span class="truncate" [title]="person.fullName">{{ person.fullName }}</span>
-  @if (detailed()) {
-    @if (person.isCurrentUser) {
-      <span class="shrink-0">
-        ({{ 'modules.taskdule.pages.project-members.you' | translate }})
+  <span class="flex min-w-0 flex-col">
+    <span class="flex gap-1">
+      <span class="truncate" [title]="person.fullName">{{ person.fullName }}</span>
+      @if (detailed() && person.isCurrentUser) {
+        <span class="shrink-0">
+          ({{ 'modules.taskdule.pages.project-members.you' | translate }})
+        </span>
+      }
+    </span>
+    @if (detailed()) {
+      <span class="truncate text-xs text-muted" [title]="person.username">
+        {{ person.username }}
       </span>
     }
-    <span class="truncate text-xs text-muted">{{ person.username }}</span>
-  }
+  </span>
 } @else {
   <span
     class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-current text-muted"

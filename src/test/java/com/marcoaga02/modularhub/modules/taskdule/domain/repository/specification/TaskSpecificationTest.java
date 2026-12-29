@@ -25,6 +25,7 @@ import java.util.List;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.assigned;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.deleted;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
@@ -76,13 +77,14 @@ class TaskSpecificationTest extends BaseRepositoryTest {
                 assigned(task(done, 2, "Login API", TaskPriority.LOW), luisa),
                 task(blocked, 3, "Footer", TaskPriority.HIGH),
                 task(todo, 12, "Cookie banner", TaskPriority.MEDIUM),
+                deleted(task(todo, 13, "Login deleted", TaskPriority.HIGH)),
                 assigned(task(beta, 1, "Login page", TaskPriority.HIGH), mario)));
         entityManager.flush();
         entityManager.clear();
     }
 
     @Test
-    void byCriteria_shouldReturnAllTheTasksOfTheProject_whenThereAreNoFilters() {
+    void byCriteria_shouldReturnAllTheTasksOfTheProjectThatAreNotDeleted_whenThereAreNoFilters() {
         assertThat(find(new TaskCriteriaDTO())).containsExactlyInAnyOrder(1, 2, 3, 12);
     }
 

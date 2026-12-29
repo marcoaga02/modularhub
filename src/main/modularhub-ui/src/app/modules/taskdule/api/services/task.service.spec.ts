@@ -7,6 +7,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import {
   provideApi,
   TaskCreateRequest,
+  TaskDetailResponse,
   TaskListResponse,
   TaskPriority,
   TaskResponse,
@@ -26,6 +27,8 @@ describe('TaskService', () => {
     priority: TaskPriority.High,
     state: { id: 'todo-id' as UUID, name: 'To do' },
   };
+  const taskUrl = `${tasksUrl}/${task.id}`;
+  const detail: TaskDetailResponse = { ...task, createdOn: '2026-12-12T10:24:00Z' };
   const response: TaskListResponse = { total: 12, tasks: [task] };
   const criteria: TaskCriteria = {
     stateIds: ['todo-id' as UUID, 'done-id' as UUID],
@@ -84,5 +87,62 @@ describe('TaskService', () => {
     call.flush(task);
 
     expect(await result).toEqual(task);
+  });
+
+  it('should get a task of the project', async () => {
+    const result = firstValueFrom(service.getTask(projectId, task.id));
+
+    const call = httpTesting.expectOne(taskUrl);
+    expect(call.request.method).toBe('GET');
+    call.flush(detail);
+
+    expect(await result).toEqual(detail);
+  });
+
+  it.each([
+    {
+      field: 'name',
+      body: { name: 'Home' },
+      update: () => service.updateName(projectId, task.id, 'Home'),
+    },
+    {
+      field: 'description',
+      body: { description: 'Text' },
+      update: () => service.updateDescription(projectId, task.id, 'Text'),
+    },
+    {
+      field: 'priority',
+      body: { priority: TaskPriority.Low },
+      update: () => service.updatePriority(projectId, task.id, TaskPriority.Low),
+    },
+    {
+      field: 'state',
+      body: { stateId: 'done-id' },
+      update: () => service.updateState(projectId, task.id, 'done-id' as UUID),
+    },
+    {
+      field: 'assignee',
+      body: { assigneeId: 'mario-id' },
+      update: () => service.updateAssignee(projectId, task.id, 'mario-id' as UUID),
+    },
+  ])('should update the $field of a task', async ({ field, body, update }) => {
+    const result = firstValueFrom(update());
+
+    const call = httpTesting.expectOne(`${taskUrl}/${field}`);
+    expect(call.request.method).toBe('PUT');
+    expect(call.request.body).toEqual(body);
+    call.flush(detail);
+
+    expect(await result).toEqual(detail);
+  });
+
+  it('should delete a task of the project', async () => {
+    const result = firstValueFrom(service.deleteTask(projectId, task.id));
+
+    const call = httpTesting.expectOne(taskUrl);
+    expect(call.request.method).toBe('DELETE');
+    call.flush(null);
+
+    await result;
   });
 });

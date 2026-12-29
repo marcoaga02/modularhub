@@ -23,45 +23,47 @@ public class WorkflowController implements WorkflowApi {
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<WorkflowResponseDTO> getWorkflow(String uuid) {
-        return ResponseEntity.ok(workflowService.getWorkflow(uuid));
+    public ResponseEntity<WorkflowResponseDTO> getWorkflow(String projectUuid) {
+        return ResponseEntity.ok(workflowService.getWorkflow(projectUuid));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<WorkflowStateResponseDTO> createWorkflowState(String uuid, WorkflowStateRequestDTO state) {
+    public ResponseEntity<WorkflowStateResponseDTO> createWorkflowState(String projectUuid,
+                                                                        WorkflowStateRequestDTO state) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(workflowService.createState(uuid, state));
+                .body(workflowService.createState(projectUuid, state));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<WorkflowStateResponseDTO> updateWorkflowState(String uuid, String stateUuid,
+    public ResponseEntity<WorkflowStateResponseDTO> updateWorkflowState(String projectUuid, String stateUuid,
                                                                         WorkflowStateRequestDTO state) {
-        return ResponseEntity.ok(workflowService.updateState(uuid, stateUuid, state));
+        return ResponseEntity.ok(workflowService.updateState(projectUuid, stateUuid, state));
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<Void> deleteWorkflowState(String uuid, String stateUuid, String targetStateUuid) {
-        workflowService.deleteState(uuid, stateUuid, targetStateUuid);
+    public ResponseEntity<Void> deleteWorkflowState(String projectUuid, String stateUuid, String targetStateUuid) {
+        workflowService.deleteState(projectUuid, stateUuid, targetStateUuid);
 
         return ResponseEntity.noContent().build();
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<Void> reorderWorkflowStates(String uuid, WorkflowStateOrderRequestDTO order) {
-        workflowService.reorderStates(uuid, order);
+    public ResponseEntity<Void> reorderWorkflowStates(String projectUuid, WorkflowStateOrderRequestDTO order) {
+        workflowService.reorderStates(projectUuid, order);
 
         return ResponseEntity.noContent().build();
     }
 
     @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
-    public ResponseEntity<Void> updateWorkflowTransitions(String uuid, WorkflowTransitionsRequestDTO transitions) {
-        workflowService.updateTransitions(uuid, transitions);
+    public ResponseEntity<Void> updateWorkflowTransitions(String projectUuid,
+                                                          WorkflowTransitionsRequestDTO transitions) {
+        workflowService.updateTransitions(projectUuid, transitions);
 
         return ResponseEntity.noContent().build();
     }

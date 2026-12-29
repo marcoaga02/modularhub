@@ -238,7 +238,7 @@ class WorkflowServiceTest {
         @Test
         void updateState_shouldRenameTheStateAndSetItsFlagsAndReturnItWithItsTaskCount() {
             givenWorkflow(todo, progress, done);
-            when(taskRepository.countByState(progress)).thenReturn(2L);
+            when(taskRepository.countByStateAndDeletedOnIsNull(progress)).thenReturn(2L);
             when(workflowMapper.toStateDto(progress, 2L)).thenReturn(STATE_RESPONSE);
 
             assertThat(workflowService.updateState(PROJECT_UUID, progress.getUuid(), request(" Review ", false, true)))
@@ -294,29 +294,29 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldDeleteTheStateWithItsTransitions() {
-            givenWorkflow(todo, progress, done);
+            givenLockedWorkflow(todo, progress, done);
 
             workflowService.deleteState(PROJECT_UUID, progress.getUuid(), null);
 
             verify(workflowStateRepository).delete(progress);
             assertThat(todo.getTargets()).isEmpty();
-            verify(taskRepository, never()).moveToState(any(), any());
         }
 
         @Test
-        void deleteState_shouldIgnoreTheTargetState_whenTheStateHasNoTasks() {
-            givenWorkflow(todo, progress, done);
+        void deleteState_shouldMoveTheDeletedTasksToTheInitialStateIgnoringTheTarget_whenTheStateHasNoOtherTasks() {
+            givenLockedWorkflow(todo, progress, done);
 
             workflowService.deleteState(PROJECT_UUID, progress.getUuid(), UNKNOWN_UUID);
 
-            verify(workflowStateRepository).delete(progress);
-            verify(taskRepository, never()).moveToState(any(), any());
+            InOrder inOrder = inOrder(taskRepository, workflowStateRepository);
+            inOrder.verify(taskRepository).moveToState(progress, todo);
+            inOrder.verify(workflowStateRepository).delete(progress);
         }
 
         @Test
         void deleteState_shouldMoveTheTasksToTheTargetStateBeforeDeletingTheState_whenTheStateHasTasks() {
-            givenWorkflow(todo, progress, done);
-            when(taskRepository.existsByState(progress)).thenReturn(true);
+            givenLockedWorkflow(todo, progress, done);
+            when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             workflowService.deleteState(PROJECT_UUID, progress.getUuid(), done.getUuid());
 
@@ -327,8 +327,8 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowTargetStateException_whenTheStateHasTasksAndNoTargetIsGiven() {
-            givenWorkflow(todo, progress, done);
-            when(taskRepository.existsByState(progress)).thenReturn(true);
+            givenLockedWorkflow(todo, progress, done);
+            when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), null),
                     TargetStateException.class, TaskduleExceptionCodes.Model.WorkflowState.TARGET_REQUIRED);
@@ -337,8 +337,8 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowTargetStateException_whenTheTargetIsNotInTheProject() {
-            givenWorkflow(todo, progress, done);
-            when(taskRepository.existsByState(progress)).thenReturn(true);
+            givenLockedWorkflow(todo, progress, done);
+            when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), UNKNOWN_UUID),
                     TargetStateException.class, TaskduleExceptionCodes.Model.WorkflowState.TARGET_INVALID);
@@ -347,8 +347,8 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowTargetStateException_whenTheTargetIsTheDeletedState() {
-            givenWorkflow(todo, progress, done);
-            when(taskRepository.existsByState(progress)).thenReturn(true);
+            givenLockedWorkflow(todo, progress, done);
+            when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), progress.getUuid()),
                     TargetStateException.class, TaskduleExceptionCodes.Model.WorkflowState.TARGET_INVALID);
@@ -357,7 +357,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowInitialStateException_whenTheStateIsInitial() {
-            givenWorkflow(todo, progress, done);
+            givenLockedWorkflow(todo, progress, done);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, todo.getUuid(), progress.getUuid()),
                     InitialStateException.class, TaskduleExceptionCodes.Model.WorkflowState.INITIAL_NOT_DELETABLE);
@@ -366,7 +366,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowWorkflowStateNotFoundException_whenTheStateIsNotInTheProject() {
-            givenWorkflow(todo, progress, done);
+            givenLockedWorkflow(todo, progress, done);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, UNKNOWN_UUID, null),
                     WorkflowStateNotFoundException.class, TaskduleExceptionCodes.Model.WorkflowState.NOT_FOUND);
@@ -425,6 +425,11 @@ class WorkflowServiceTest {
 
     private void givenWorkflow(WorkflowState... states) {
         when(projectAccessService.getManageableProject(PROJECT_UUID)).thenReturn(project);
+        givenStates(states);
+    }
+
+    private void givenLockedWorkflow(WorkflowState... states) {
+        when(projectAccessService.getManageableProjectWithLock(PROJECT_UUID)).thenReturn(project);
         givenStates(states);
     }
 

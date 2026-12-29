@@ -1,15 +1,28 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.service;
 
 import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
+import com.marcoaga02.modularhub.core.domain.service.AccountService;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskAssigneeUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCriteriaDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDescriptionUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDetailResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskListResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskNameUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskAssigneeNotMemberException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskDeletionForbiddenException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskNotFoundException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskTransitionNotAllowedException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
@@ -18,8 +31,11 @@ import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskConstants;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 @Service
@@ -36,15 +52,22 @@ public class TaskService {
 
     private final ProjectMemberRepository projectMemberRepository;
 
+    private final UserRepository userRepository;
+
+    private final AccountService accountService;
+
     private final TaskMapper taskMapper;
 
     public TaskService(TaskRepository taskRepository, ProjectAccessService projectAccessService,
                        WorkflowStateRepository workflowStateRepository,
-                       ProjectMemberRepository projectMemberRepository, TaskMapper taskMapper) {
+                       ProjectMemberRepository projectMemberRepository, UserRepository userRepository,
+                       AccountService accountService, TaskMapper taskMapper) {
         this.taskRepository = taskRepository;
         this.projectAccessService = projectAccessService;
         this.workflowStateRepository = workflowStateRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.userRepository = userRepository;
+        this.accountService = accountService;
         this.taskMapper = taskMapper;
     }
 
@@ -58,24 +81,126 @@ public class TaskService {
                 .map(taskMapper::toDto)
                 .toList();
 
-        return new TaskListResponseDTO().total(taskRepository.countByProject(project)).tasks(tasks);
+        return new TaskListResponseDTO().total(taskRepository.countByProjectAndDeletedOnIsNull(project)).tasks(tasks);
+    }
+
+    @Transactional(readOnly = true)
+    public TaskDetailResponseDTO getTask(String projectUuid, String taskUuid) {
+        return toDetailDto(findTaskOrElseThrow(projectAccessService.getVisibleProject(projectUuid), taskUuid));
     }
 
     @Transactional
     public TaskResponseDTO createTask(String projectUuid, TaskCreateRequestDTO dto) {
         Project project = projectAccessService.getVisibleProjectWithLock(projectUuid);
         dto.setName(dto.getName().strip());
+        dto.setDescription(blankToNull(dto.getDescription()));
 
         Task task = taskMapper.toEntity(dto);
         task.setProject(project);
         task.setNumber(nextNumber(project));
         task.setState(workflowStateRepository.findByProjectAndInitialStateTrue(project).orElseThrow());
         task.setRank(nextRank(project));
-        if (dto.getAssigneeId() != null) {
-            task.setAssignee(findMemberOrElseThrow(project, dto.getAssigneeId()));
-        }
+        task.setAssignee(findAssignee(project, dto.getAssigneeId()));
 
         return taskMapper.toDto(taskRepository.save(task));
+    }
+
+    @Transactional
+    public TaskDetailResponseDTO updateName(String projectUuid, String taskUuid, TaskNameUpdateRequestDTO dto) {
+        Task task = findTaskForChange(projectUuid, taskUuid);
+
+        task.setName(dto.getName().strip());
+
+        return flushAndMap(task);
+    }
+
+    @Transactional
+    public TaskDetailResponseDTO updateDescription(String projectUuid, String taskUuid,
+                                                   TaskDescriptionUpdateRequestDTO dto) {
+        Task task = findTaskForChange(projectUuid, taskUuid);
+
+        task.setDescription(blankToNull(dto.getDescription()));
+
+        return flushAndMap(task);
+    }
+
+    @Transactional
+    public TaskDetailResponseDTO updatePriority(String projectUuid, String taskUuid, TaskPriorityUpdateRequestDTO dto) {
+        Task task = findTaskForChange(projectUuid, taskUuid);
+
+        task.setPriority(taskMapper.toPriority(dto.getPriority()));
+
+        return flushAndMap(task);
+    }
+
+    @Transactional
+    public TaskDetailResponseDTO updateState(String projectUuid, String taskUuid, TaskStateUpdateRequestDTO dto) {
+        Task task = findTaskForChange(projectUuid, taskUuid);
+        WorkflowState current = task.getState();
+        WorkflowState target = WorkflowRules.findStateOrElseThrow(
+                workflowStateRepository.findByProjectOrderByPosition(task.getProject()), dto.getStateId());
+
+        if (!target.equals(current) && !current.getTargets().contains(target)) {
+            throw new TaskTransitionNotAllowedException(current.getUuid(), target.getUuid());
+        }
+
+        task.setState(target);
+
+        return flushAndMap(task);
+    }
+
+    @Transactional
+    public TaskDetailResponseDTO updateAssignee(String projectUuid, String taskUuid, TaskAssigneeUpdateRequestDTO dto) {
+        Task task = findTaskForChange(projectUuid, taskUuid);
+
+        task.setAssignee(findAssignee(task.getProject(), dto.getAssigneeId()));
+
+        return flushAndMap(task);
+    }
+
+    @Transactional
+    public void deleteTask(String projectUuid, String taskUuid) {
+        Task task = findTaskForChange(projectUuid, taskUuid);
+        String identityId = accountService.getCurrentIdentityId();
+
+        if (!identityId.equals(task.getCreatedBy())
+                && projectAccessService.getRole(task.getProject()) != ProjectRole.ADMIN) {
+            throw new TaskDeletionForbiddenException(taskUuid);
+        }
+
+        task.setDeletedBy(identityId);
+        task.setDeletedOn(OffsetDateTime.now());
+    }
+
+    private Task findTaskForChange(String projectUuid, String taskUuid) {
+        return findTaskOrElseThrow(projectAccessService.getVisibleProjectWithLock(projectUuid), taskUuid);
+    }
+
+    private Task findTaskOrElseThrow(Project project, String taskUuid) {
+        return taskRepository.findByProjectAndUuidAndDeletedOnIsNull(project, taskUuid)
+                .orElseThrow(() -> new TaskNotFoundException(taskUuid));
+    }
+
+    private TaskDetailResponseDTO flushAndMap(Task task) {
+        taskRepository.flush();
+
+        return toDetailDto(task);
+    }
+
+    private TaskDetailResponseDTO toDetailDto(Task task) {
+        return taskMapper.toDetailDto(task, findUser(task.getCreatedBy()), findUser(task.getUpdatedBy()));
+    }
+
+    private User findUser(String identityId) {
+        return Optional.ofNullable(identityId).flatMap(userRepository::findByIdentityId).orElse(null);
+    }
+
+    private User findAssignee(Project project, String userUuid) {
+        return userUuid == null ? null : findMemberOrElseThrow(project, userUuid);
+    }
+
+    private static String blankToNull(String text) {
+        return StringUtils.hasText(text) ? text : null;
     }
 
     private User findMemberOrElseThrow(Project project, String userUuid) {

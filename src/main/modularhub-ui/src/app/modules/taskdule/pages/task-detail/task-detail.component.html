@@ -1,0 +1,98 @@
+<nav class="flex shrink-0 items-center gap-2 text-sm">
+  <a [routerLink]="tasksUrl" class="flex items-center gap-1 text-muted hover:text-primary">
+    <i class="pi pi-angle-left"></i>
+    {{ 'modules.taskdule.pages.task-list.title' | translate }}
+  </a>
+  <span class="text-muted">/</span>
+  <span class="font-mono font-semibold">{{ task().key }}</span>
+</nav>
+
+<header class="flex shrink-0 items-start justify-between gap-4">
+  @if (editing() === 'name') {
+    <app-task-text-editor
+      class="flex-1"
+      required
+      [value]="task().name"
+      [label]="'model.task.name' | translate"
+      [maxLength]="nameMaxLength"
+      [saving]="saving()"
+      (save)="onNameSave($event)"
+      (cancelled)="editing.set(null)"
+    />
+  } @else {
+    <h1 class="min-w-0 text-2xl font-semibold wrap-anywhere">
+      <span
+        class="block"
+        [pTooltip]="'modules.taskdule.pages.task-detail.click-to-edit' | translate"
+        tooltipPosition="bottom"
+        [showDelay]="500"
+        (appClickToEdit)="onEdit('name')"
+      >
+        {{ task().name }}
+      </span>
+    </h1>
+  }
+  @if (canDelete()) {
+    <p-button
+      class="shrink-0"
+      icon="pi pi-trash"
+      size="small"
+      severity="danger"
+      [outlined]="true"
+      [label]="'general.button.label.delete' | translate"
+      (onClick)="onDeleteClick()"
+    />
+  }
+</header>
+
+<div
+  class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto lg:flex-row lg:items-start lg:overflow-visible"
+>
+  <section
+    class="flex shrink-0 flex-col gap-4 rounded-xl border bg-content p-5 lg:max-h-full lg:min-w-0 lg:flex-1"
+  >
+    <app-section-title class="shrink-0" icon="pi pi-align-left">
+      {{ 'model.task.description' | translate }}
+    </app-section-title>
+    @if (editing() === 'description') {
+      <app-task-text-editor
+        multiline
+        [value]="task().description ?? ''"
+        [label]="'model.task.description' | translate"
+        [maxLength]="descriptionMaxLength"
+        [saving]="saving()"
+        (save)="onDescriptionSave($event)"
+        (cancelled)="editing.set(null)"
+      />
+    } @else {
+      <div
+        class="min-h-0 overflow-y-auto text-sm whitespace-pre-line wrap-anywhere"
+        [class.text-muted]="!task().description"
+        [pTooltip]="'modules.taskdule.pages.task-detail.click-to-edit' | translate"
+        tooltipPosition="bottom"
+        [showDelay]="500"
+        (appClickToEdit)="onEdit('description')"
+      >
+        {{
+          task().description || ('modules.taskdule.pages.task-detail.add-description' | translate)
+        }}
+      </div>
+    }
+  </section>
+
+  <section
+    class="flex shrink-0 flex-col gap-3 rounded-xl border bg-content p-5 lg:max-h-full lg:w-104 lg:overflow-y-auto"
+  >
+    <app-section-title icon="pi pi-info-circle">
+      {{ 'modules.taskdule.pages.task-detail.details' | translate }}
+    </app-section-title>
+    <app-task-properties
+      [task]="task()"
+      [workflow]="workflow()"
+      [members]="members()"
+      (stateChange)="onStateChange($event)"
+      (priorityChange)="onPriorityChange($event)"
+      (assigneeChange)="onAssigneeChange($event)"
+    />
+  </section>
+</div>

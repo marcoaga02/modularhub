@@ -27,12 +27,12 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### Taskdule (`TASKDULE`)
 
-| Permission                | Allows                                                                  | Endpoints                                                  |
-|---------------------------|-------------------------------------------------------------------------|------------------------------------------------------------|
-| `PROJECT_READ`            | Entering Taskdule and viewing the projects the user is a member of      | `GET /taskdule/projects`, `GET /taskdule/projects/{uuid}`  |
-| `PROJECT_CREATE`          | Creating projects, becoming their admin                                 | `POST /taskdule/projects`                                  |
-| `PROJECT_MANAGE_ALL`      | Viewing and managing every project as an admin, without being a member  | everything under `/taskdule/projects/{uuid}`               |
-| `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow          | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow` |
+| Permission                | Allows                                                                 | Endpoints                                                        |
+|---------------------------|------------------------------------------------------------------------|------------------------------------------------------------------|
+| `PROJECT_READ`            | Entering Taskdule and viewing the projects the user is a member of     | `GET /taskdule/projects`, `GET /taskdule/projects/{projectUuid}` |
+| `PROJECT_CREATE`          | Creating projects, becoming their admin                                | `POST /taskdule/projects`                                        |
+| `PROJECT_MANAGE_ALL`      | Viewing and managing every project as an admin, without being a member | everything under `/taskdule/projects/{projectUuid}`              |
+| `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow         | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow`       |
 
 Any Taskdule permission also allows entering the module and viewing the default workflow
 (`GET /taskdule/default-workflow`).
@@ -46,6 +46,8 @@ What a user can do inside a project depends only on their role in that project, 
 |--------------------------------------------------------------|---------|----------|
 | Viewing the project, its members, its workflow and its tasks | yes     | yes      |
 | Creating tasks, assigned to any member or to nobody          | yes     | yes      |
+| Editing any task of the project                              | yes     | yes      |
+| Deleting a task                                              | yes     | own only |
 | Editing and deleting the project                             | yes     | no       |
 | Configuring the states and transitions of its workflow       | yes     | no       |
 | Adding and removing members, changing their role             | yes     | no       |
@@ -56,6 +58,8 @@ What a user can do inside a project depends only on their role in that project, 
   admin (not disabled). If the only admin is disabled or deleted from User Management, a user with
   `PROJECT_MANAGE_ALL` can appoint another one.
 - Only active users with at least one Taskdule permission can be added.
+- A member can delete only the tasks they created. A deleted task is no longer visible and does not count among the
+  tasks of its state.
 - Only members can be assigned a task, so a user with `PROJECT_MANAGE_ALL` must be added to the project first. Removing a
   member leaves their tasks unassigned; deleting a user from User Management does the same in every project and removes
   their memberships.
@@ -68,7 +72,8 @@ The project code cannot be changed after creation, and the code of a deleted pro
 with a copy of the default workflow, in the language of its creator: the default workflow has a state name for every
 language, and changing it does not touch the existing projects. In a workflow exactly one state is initial, at least one
 is final and the initial state cannot be final. A new task gets the key `<project code>-<n>` from a counter of the
-project and starts at the end of the list, in the initial state; deleting a state that contains tasks moves them to
+project and starts at the end of the list, in the initial state; from there it moves only
+to the states reachable from its current one through the transitions. Deleting a state that contains tasks moves them to
 another state of the project, chosen by the user. Taskdule has no sample roles yet.
 
 ### User Management (`USER_MANAGEMENT`)

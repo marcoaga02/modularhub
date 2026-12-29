@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
@@ -21,18 +21,22 @@ import {
   TaskListResponse,
   TaskPriority,
   TaskResponse,
+  TaskStateResponse,
   WorkflowStateResponse,
 } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { NO_TASK_CRITERIA, TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
+import { TaskAssigneeSelectComponent } from 'app/modules/taskdule/pages/task-assignee-select/task-assignee-select.component';
 import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
 import {
   TaskFormComponent,
   TaskFormConfig,
 } from 'app/modules/taskdule/pages/task-form/task-form.component';
 import { TaskListComponent } from 'app/modules/taskdule/pages/task-list/task-list.component';
+import { TaskPrioritySelectComponent } from 'app/modules/taskdule/pages/task-priority-select/task-priority-select.component';
+import { TaskStateSelectComponent } from 'app/modules/taskdule/pages/task-state-select/task-state-select.component';
 
 describe('TaskListComponent', () => {
   const DEBOUNCE_MS = 200;
@@ -90,6 +94,9 @@ describe('TaskListComponent', () => {
   let fixture: ComponentFixture<TaskListComponent>;
   let taskService: {
     getTasks: Mock<(projectId: UUID, criteria: TaskCriteria) => Observable<TaskListResponse>>;
+    updatePriority: Mock;
+    updateAssignee: Mock;
+    updateState: Mock;
   };
   let dialogService: {
     open: Mock<
@@ -105,6 +112,9 @@ describe('TaskListComponent', () => {
   beforeEach(() => {
     taskService = {
       getTasks: vi.fn().mockReturnValue(of(listOf([banner, footer]))),
+      updatePriority: vi.fn().mockReturnValue(of(undefined)),
+      updateAssignee: vi.fn().mockReturnValue(of(undefined)),
+      updateState: vi.fn().mockReturnValue(of(undefined)),
     };
     dialogService = {
       open: vi.fn(() => {
@@ -272,6 +282,63 @@ describe('TaskListComponent', () => {
       formDialogClose.next(banner);
 
       expect(taskService.getTasks).toHaveBeenLastCalledWith(project.id, loginCriteria);
+    });
+  });
+
+  describe('inline changes', () => {
+    const done: TaskStateResponse = { id: 'done-id' as UUID, name: 'Done' };
+
+    beforeEach(() => setUp());
+
+    function firstRow<T>(component: Type<T>): T {
+      return fixture.debugElement.query(By.directive(component)).componentInstance;
+    }
+
+    it('should save the changed properties and show them in the row', () => {
+      firstRow(TaskPrioritySelectComponent).priorityChange.emit(TaskPriority.High);
+      firstRow(TaskAssigneeSelectComponent).assigneeChange.emit(mario);
+      firstRow(TaskStateSelectComponent).stateChange.emit(done);
+      fixture.detectChanges();
+
+      expect(taskService.updatePriority).toHaveBeenCalledExactlyOnceWith(
+        project.id,
+        banner.id,
+        TaskPriority.High,
+      );
+      expect(taskService.updateAssignee).toHaveBeenCalledExactlyOnceWith(
+        project.id,
+        banner.id,
+        mario.userId,
+      );
+      expect(taskService.updateState).toHaveBeenCalledExactlyOnceWith(
+        project.id,
+        banner.id,
+        done.id,
+      );
+      expect(shownTasks()).toEqual([
+        { ...banner, priority: TaskPriority.High, assignee: mario, state: done },
+        footer,
+      ]);
+    });
+
+    it('should remove the assignee when nobody is chosen', () => {
+      firstRow(TaskAssigneeSelectComponent).assigneeChange.emit(undefined);
+
+      expect(taskService.updateAssignee).toHaveBeenCalledExactlyOnceWith(
+        project.id,
+        banner.id,
+        undefined,
+      );
+    });
+
+    it('should show the saved tasks again when a change is rejected', () => {
+      taskService.updateState.mockReturnValue(throwError(() => new Error('conflict')));
+
+      firstRow(TaskStateSelectComponent).stateChange.emit(done);
+      fixture.detectChanges();
+
+      expect(taskService.getTasks).toHaveBeenCalledTimes(2);
+      expect(shownTasks()).toEqual([banner, footer]);
     });
   });
 

@@ -1,0 +1,15 @@
+<p-select
+  class="w-full not-hover:not-[.p-focus]:border-transparent not-hover:not-[.p-focus]:shadow-none"
+  [ariaLabel]="'model.task.priority' | translate"
+  [options]="priorities"
+  [ngModel]="priority()"
+  (ngModelChange)="priorityChange.emit($event)"
+  appendTo="body"
+>
+  <ng-template #selectedItem let-priority>
+    <app-task-priority class="text-sm" [priority]="priority" />
+  </ng-template>
+  <ng-template #item let-priority>
+    <app-task-priority [priority]="priority" />
+  </ng-template>
+</p-select>

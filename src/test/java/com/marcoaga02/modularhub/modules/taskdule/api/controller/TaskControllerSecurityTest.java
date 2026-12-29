@@ -15,8 +15,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TaskController.class)
@@ -24,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TaskControllerSecurityTest extends BaseControllerSecurityTest {
 
     private static final String TASKS_URL = "/taskdule/projects/project-uuid/tasks";
+    private static final String TASK_URL = TASKS_URL + "/task-uuid";
 
     @MockitoBean
     private TaskService taskService;
@@ -88,5 +91,198 @@ class TaskControllerSecurityTest extends BaseControllerSecurityTest {
 
             verifyNoInteractions(taskService);
         }
+    }
+
+    @Nested
+    class GetTask {
+
+        private MockHttpServletRequestBuilder request() {
+            return get(TASK_URL);
+        }
+
+        @Test
+        void getTask_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
+        }
+
+        @Test
+        void getTask_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void getTask_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    @Nested
+    class UpdateTaskName {
+
+        private MockHttpServletRequestBuilder request() {
+            return putJson("/name", "{\"name\": \"Login\"}");
+        }
+
+        @Test
+        void updateTaskName_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
+        }
+
+        @Test
+        void updateTaskName_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void updateTaskName_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    @Nested
+    class UpdateTaskDescription {
+
+        private MockHttpServletRequestBuilder request() {
+            return putJson("/description", "{}");
+        }
+
+        @Test
+        void updateTaskDescription_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
+        }
+
+        @Test
+        void updateTaskDescription_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void updateTaskDescription_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    @Nested
+    class UpdateTaskPriority {
+
+        private MockHttpServletRequestBuilder request() {
+            return putJson("/priority", "{\"priority\": \"HIGH\"}");
+        }
+
+        @Test
+        void updateTaskPriority_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
+        }
+
+        @Test
+        void updateTaskPriority_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void updateTaskPriority_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    @Nested
+    class UpdateTaskState {
+
+        private MockHttpServletRequestBuilder request() {
+            return putJson("/state", "{\"stateId\": \"state-uuid\"}");
+        }
+
+        @Test
+        void updateTaskState_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
+        }
+
+        @Test
+        void updateTaskState_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void updateTaskState_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    @Nested
+    class UpdateTaskAssignee {
+
+        private MockHttpServletRequestBuilder request() {
+            return putJson("/assignee", "{}");
+        }
+
+        @Test
+        void updateTaskAssignee_shouldReturnOk_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isOk());
+        }
+
+        @Test
+        void updateTaskAssignee_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void updateTaskAssignee_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    @Nested
+    class DeleteTask {
+
+        private MockHttpServletRequestBuilder request() {
+            return delete(TASK_URL);
+        }
+
+        @Test
+        void deleteTask_shouldReturnNoContent_whenUserCanAccessTaskdule() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_READ).andExpect(status().isNoContent());
+        }
+
+        @Test
+        void deleteTask_shouldReturnForbidden_whenUserHasNoTaskdulePermission() throws Exception {
+            assertForbidden(request(), OTHER_PERMISSION);
+
+            verifyNoInteractions(taskService);
+        }
+
+        @Test
+        void deleteTask_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(taskService);
+        }
+    }
+
+    private static MockHttpServletRequestBuilder putJson(String path, String body) {
+        return put(TASK_URL + path).contentType(MediaType.APPLICATION_JSON).content(body);
     }
 }

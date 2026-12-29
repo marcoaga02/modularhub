@@ -18,7 +18,7 @@ public class TaskSpecification {
     }
 
     public static Specification<Task> byCriteria(Project project, TaskCriteriaDTO criteria) {
-        Specification<Task> spec = Specification.where(ofProject(project));
+        Specification<Task> spec = Specification.where(ofProject(project)).and(notDeleted());
 
         if (!CollectionUtils.isEmpty(criteria.getStateIds())) {
             spec = spec.and(inStates(criteria.getStateIds()));
@@ -51,6 +51,10 @@ public class TaskSpecification {
 
     private static Specification<Task> ofProject(Project project) {
         return (root, query, cb) -> cb.equal(root.get("project"), project);
+    }
+
+    private static Specification<Task> notDeleted() {
+        return (root, query, cb) -> cb.isNull(root.get("deletedOn"));
     }
 
     private static Specification<Task> inStates(List<String> stateIds) {

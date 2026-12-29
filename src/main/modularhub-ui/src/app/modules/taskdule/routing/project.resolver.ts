@@ -6,11 +6,11 @@ import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
 
-/** Project of the `uuid` route parameter; when it cannot be loaded, back to the project list. */
+/** Project of the `projectUuid` route parameter; when it cannot be loaded, back to the project list. */
 export const projectResolver: ResolveFn<ProjectResponse> = (route) => {
   const router = inject(Router);
 
   return inject(ProjectService)
-    .getProject(route.paramMap.get('uuid') as UUID)
+    .getProject(route.paramMap.get('projectUuid') as UUID)
     .pipe(catchError(() => of(new RedirectCommand(router.parseUrl(PROJECT_LIST_URL)))));
 };

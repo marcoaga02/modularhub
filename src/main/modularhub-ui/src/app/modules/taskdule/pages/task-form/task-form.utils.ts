@@ -1,9 +1,9 @@
 import { UUID } from 'app/core/api/models/uuid';
 import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import {
-  TaskAssigneeResponse,
   TaskCreateRequest,
   TaskPriority,
+  TaskUserResponse,
 } from 'app/modules/taskdule/api/generated';
 import { getSearchText } from 'app/modules/taskdule/utils/functions/people.utils';
 
@@ -18,7 +18,7 @@ export interface AssigneeOption {
   value: UUID | null;
   label: string;
   searchText: string;
-  assignee?: TaskAssigneeResponse;
+  assignee?: TaskUserResponse;
 }
 
 export function toTaskCreateRequest(value: TaskFormValue): TaskCreateRequest {
@@ -32,7 +32,7 @@ export function toTaskCreateRequest(value: TaskFormValue): TaskCreateRequest {
 
 /** Options to choose an assignee: nobody first, then the people in the given order. */
 export function toAssigneeOptions(
-  people: TaskAssigneeResponse[],
+  people: TaskUserResponse[],
   unassignedLabel: string,
 ): AssigneeOption[] {
   return [

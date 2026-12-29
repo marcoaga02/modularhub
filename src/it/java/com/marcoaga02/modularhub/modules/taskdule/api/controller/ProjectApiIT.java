@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProjectApiIT extends BaseApiIT {
 
     private static final String PROJECTS = "/taskdule/projects";
-    private static final String PROJECT = "/taskdule/projects/{uuid}";
+    private static final String PROJECT = "/taskdule/projects/{projectUuid}";
     private static final String MANAGER_IDENTITY_ID = "identity-project-manager";
 
     @Autowired

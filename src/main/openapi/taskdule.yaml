@@ -82,7 +82,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}:
+  /taskdule/projects/{projectUuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -148,7 +148,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/members:
+  /taskdule/projects/{projectUuid}/members:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -204,7 +204,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/members/{userUuid}:
+  /taskdule/projects/{projectUuid}/members/{userUuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/MemberUserUuid'
@@ -252,7 +252,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/member-candidates:
+  /taskdule/projects/{projectUuid}/member-candidates:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -277,7 +277,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow:
+  /taskdule/projects/{projectUuid}/workflow:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -299,7 +299,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/states:
+  /taskdule/projects/{projectUuid}/workflow/states:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     post:
@@ -332,7 +332,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/states/order:
+  /taskdule/projects/{projectUuid}/workflow/states/order:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     put:
@@ -358,7 +358,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/states/{stateUuid}:
+  /taskdule/projects/{projectUuid}/workflow/states/{stateUuid}:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
       - $ref: '#/components/parameters/WorkflowStateUuid'
@@ -419,7 +419,7 @@ paths:
           $ref: 'common.yaml#/components/responses/Conflict'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/workflow/transitions:
+  /taskdule/projects/{projectUuid}/workflow/transitions:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     put:
@@ -446,7 +446,7 @@ paths:
           $ref: 'common.yaml#/components/responses/NotFound'
         '500':
           $ref: 'common.yaml#/components/responses/InternalServerError'
-  /taskdule/projects/{uuid}/tasks:
+  /taskdule/projects/{projectUuid}/tasks:
     parameters:
       - $ref: '#/components/parameters/ProjectUuid'
     get:
@@ -495,6 +495,205 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectUuid'
+      - $ref: '#/components/parameters/TaskUuid'
+    get:
+      tags:
+        - Task
+      operationId: getTask
+      responses:
+        '200':
+          description: Task with its author and its last change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetailResponse'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Task
+      operationId: deleteTask
+      description: Allowed to the author of the task and to the admins of the project
+      responses:
+        '204':
+          description: Task deleted
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/name:
+    parameters:
+      - $ref: '#/components/parameters/ProjectUuid'
+      - $ref: '#/components/parameters/TaskUuid'
+    put:
+      tags:
+        - Task
+      operationId: updateTaskName
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskNameUpdateRequest'
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetailResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/description:
+    parameters:
+      - $ref: '#/components/parameters/ProjectUuid'
+      - $ref: '#/components/parameters/TaskUuid'
+    put:
+      tags:
+        - Task
+      operationId: updateTaskDescription
+      description: Replaces the description, without a text the task has none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskDescriptionUpdateRequest'
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetailResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/priority:
+    parameters:
+      - $ref: '#/components/parameters/ProjectUuid'
+      - $ref: '#/components/parameters/TaskUuid'
+    put:
+      tags:
+        - Task
+      operationId: updateTaskPriority
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskPriorityUpdateRequest'
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetailResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/state:
+    parameters:
+      - $ref: '#/components/parameters/ProjectUuid'
+      - $ref: '#/components/parameters/TaskUuid'
+    put:
+      tags:
+        - Task
+      operationId: updateTaskState
+      description: Moves the task to a state reachable from the current one through the transitions of the workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskStateUpdateRequest'
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetailResponse'
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: 'common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: 'common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: 'common.yaml#/components/responses/Conflict'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalServerError'
+  /taskdule/projects/{projectUuid}/tasks/{taskUuid}/assignee:
+    parameters:
+      - $ref: '#/components/parameters/ProjectUuid'
+      - $ref: '#/components/parameters/TaskUuid'
+    put:
+      tags:
+        - Task
+      operationId: updateTaskAssignee
+      description: Assigns the task to a member of the project, without a user the task becomes unassigned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskAssigneeUpdateRequest'
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetailResponse'
         '400':
           $ref: 'common.yaml#/components/responses/BadRequest'
         '401':
@@ -653,7 +852,7 @@ components:
       $ref: 'common.yaml#/components/securitySchemes/bearerAuth'
   parameters:
     ProjectUuid:
-      name: uuid
+      name: projectUuid
       in: path
       required: true
       schema:
@@ -668,6 +867,13 @@ components:
         format: uuid
     WorkflowStateUuid:
       name: stateUuid
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TaskUuid:
+      name: taskUuid
       in: path
       required: true
       schema:
@@ -1018,7 +1224,43 @@ components:
           type: string
           format: uuid
           description: User the task is assigned to, a member of the project; without it the task is unassigned
-    TaskAssigneeResponse:
+    TaskNameUpdateRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+    TaskDescriptionUpdateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 5000
+    TaskPriorityUpdateRequest:
+      type: object
+      required:
+        - priority
+      properties:
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+    TaskStateUpdateRequest:
+      type: object
+      required:
+        - stateId
+      properties:
+        stateId:
+          type: string
+          format: uuid
+    TaskAssigneeUpdateRequest:
+      type: object
+      properties:
+        assigneeId:
+          type: string
+          format: uuid
+    TaskUserResponse:
       type: object
       required:
         - userId
@@ -1070,7 +1312,24 @@ components:
         state:
           $ref: '#/components/schemas/TaskStateResponse'
         assignee:
-          $ref: '#/components/schemas/TaskAssigneeResponse'
+          $ref: '#/components/schemas/TaskUserResponse'
+    TaskDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/TaskResponse'
+        - type: object
+          required:
+            - createdOn
+          properties:
+            createdOn:
+              type: string
+              format: date-time
+            createdBy:
+              $ref: '#/components/schemas/TaskUserResponse'
+            updatedOn:
+              type: string
+              format: date-time
+            updatedBy:
+              $ref: '#/components/schemas/TaskUserResponse'
     TaskListResponse:
       type: object
       required:

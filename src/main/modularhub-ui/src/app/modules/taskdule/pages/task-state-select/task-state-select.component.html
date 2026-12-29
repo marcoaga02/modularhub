@@ -1,0 +1,29 @@
+<ng-template #current>
+  @if (badge()) {
+    <p-tag severity="secondary" [value]="state().name" />
+  } @else {
+    <span class="text-sm">{{ state().name }}</span>
+  }
+</ng-template>
+
+@if (states().length > 1) {
+  <p-select
+    class="w-full not-hover:not-[.p-focus]:border-transparent not-hover:not-[.p-focus]:shadow-none"
+    dataKey="id"
+    optionLabel="name"
+    [ariaLabel]="'model.task.state' | translate"
+    [options]="states()"
+    [checkmark]="true"
+    [ngModel]="state()"
+    (ngModelChange)="stateChange.emit($event)"
+    appendTo="body"
+  >
+    <ng-template #selectedItem>
+      <ng-container [ngTemplateOutlet]="current" />
+    </ng-template>
+  </p-select>
+} @else {
+  <div class="truncate px-3 py-2">
+    <ng-container [ngTemplateOutlet]="current" />
+  </div>
+}

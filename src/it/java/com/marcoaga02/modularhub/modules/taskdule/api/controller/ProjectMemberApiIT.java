@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ProjectMemberApiIT extends BaseApiIT {
 
-    private static final String PROJECT = "/taskdule/projects/{uuid}";
+    private static final String PROJECT = "/taskdule/projects/{projectUuid}";
     private static final String MEMBERS = PROJECT + "/members";
     private static final String MEMBER = MEMBERS + "/{userUuid}";
     private static final String CANDIDATES = PROJECT + "/member-candidates";

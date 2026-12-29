@@ -4,8 +4,13 @@ import com.marcoaga02.modularhub.config.BaseApiIT;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskAssigneeUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskDescriptionUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskNameUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
@@ -25,6 +30,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.ObjectMapper;
@@ -34,21 +41,26 @@ import java.util.List;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.SecurityFixtures.authenticate;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.assigned;
+import static com.marcoaga02.modularhub.fixture.TaskFixtures.deleted;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.contains;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class TaskApiIT extends BaseApiIT {
 
-    private static final String TASKS = "/taskdule/projects/{uuid}/tasks";
+    private static final String TASKS = "/taskdule/projects/{projectUuid}/tasks";
+    private static final String TASK = TASKS + "/{taskUuid}";
     private static final String CREATOR_IDENTITY_ID = "creator-identity-id";
 
     @Autowired
@@ -75,6 +87,8 @@ class TaskApiIT extends BaseApiIT {
 
     private WorkflowState todo;
 
+    private WorkflowState done;
+
     private User mario;
 
     @BeforeEach
@@ -83,8 +97,9 @@ class TaskApiIT extends BaseApiIT {
         backlog = state(alpha, "Backlog", 0);
         todo = state(alpha, "To Do", 1);
         todo.setInitialState(true);
-        WorkflowState done = state(alpha, "Done", 2);
+        done = state(alpha, "Done", 2);
         done.setFinalState(true);
+        todo.getTargets().add(done);
         workflowStateRepository.saveAll(List.of(backlog, todo, done));
         mario = userRepository.save(user("mario", Language.IT));
         projectMemberRepository.save(member(alpha, mario, ProjectRole.MEMBER));
@@ -228,6 +243,201 @@ class TaskApiIT extends BaseApiIT {
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
         }
+    }
+
+    @Nested
+    class GetTask {
+
+        @Test
+        void getTask_shouldReturnTheTaskWithItsAuthor() throws Exception {
+            Task task = createdBy(mario);
+
+            mockMvc.perform(get(TASK, alpha.getUuid(), task.getUuid()).with(as(mario)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(task.getUuid()))
+                    .andExpect(jsonPath("$.key").value("ALPHA-1"))
+                    .andExpect(jsonPath("$.createdOn").isNotEmpty())
+                    .andExpect(jsonPath("$.createdBy.userId").value(mario.getUuid()));
+        }
+
+        @Test
+        void getTask_shouldReturnNotFound_whenTheTaskIsDeletedOrInAnotherProject() throws Exception {
+            WorkflowState betaTodo = workflowStateRepository.save(state(projectRepository.save(project("BETA")),
+                    "To Do", 0));
+            Task deleted = taskRepository.save(deleted(task(todo, 1, "001000")));
+            Task ofBeta = taskRepository.save(task(betaTodo, 1, "001000"));
+
+            for (Task task : List.of(deleted, ofBeta)) {
+                mockMvc.perform(get(TASK, alpha.getUuid(), task.getUuid()).with(asCreator()))
+                        .andExpect(status().isNotFound())
+                        .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Task.NOT_FOUND));
+            }
+        }
+    }
+
+    @Nested
+    class UpdateTask {
+
+        private Task task;
+
+        private User luisa;
+
+        @BeforeEach
+        void setUp() {
+            luisa = userRepository.save(user("luisa", Language.IT));
+            projectMemberRepository.save(member(alpha, luisa, ProjectRole.MEMBER));
+            task = createdBy(mario);
+        }
+
+        @Test
+        void updateTaskName_shouldStoreTheNameAndReturnWhoChangedTheTaskAndWhen() throws Exception {
+            OffsetDateTime previousUpdate = stored().getUpdatedOn();
+
+            update("/name", new TaskNameUpdateRequestDTO().name(" Login "))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.name").value("Login"))
+                    .andExpect(jsonPath("$.createdBy.userId").value(mario.getUuid()))
+                    .andExpect(jsonPath("$.updatedBy.userId").value(luisa.getUuid()));
+
+            assertThat(stored()).extracting(Task::getName, Task::getUpdatedBy)
+                    .containsExactly("Login", luisa.getIdentityId());
+            assertThat(stored().getUpdatedOn()).isAfter(previousUpdate);
+        }
+
+        @Test
+        void updateTaskDescription_shouldStoreAndClearTheDescription() throws Exception {
+            update("/description", new TaskDescriptionUpdateRequestDTO().description("Details"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.description").value("Details"));
+            assertThat(stored().getDescription()).isEqualTo("Details");
+
+            update("/description", new TaskDescriptionUpdateRequestDTO().description(""))
+                    .andExpect(status().isOk());
+            assertThat(stored().getDescription()).isNull();
+        }
+
+        @Test
+        void updateTaskPriority_shouldStoreThePriority() throws Exception {
+            update("/priority", new TaskPriorityUpdateRequestDTO().priority(TaskPriorityDTO.HIGHEST))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.priority").value("HIGHEST"));
+
+            assertThat(stored().getPriority()).isEqualTo(TaskPriority.HIGHEST);
+        }
+
+        @Test
+        void updateTaskState_shouldMoveTheTask_whenTheTransitionIsAllowed() throws Exception {
+            update("/state", new TaskStateUpdateRequestDTO().stateId(done.getUuid()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.state.name").value("Done"));
+
+            assertThat(stored().getState()).isEqualTo(done);
+        }
+
+        @Test
+        void updateTaskState_shouldReturnConflictAndKeepTheState_whenTheTransitionIsNotAllowed() throws Exception {
+            update("/state", new TaskStateUpdateRequestDTO().stateId(backlog.getUuid()))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.Task.TRANSITION_NOT_ALLOWED));
+
+            assertThat(stored().getState()).isEqualTo(todo);
+        }
+
+        @Test
+        void updateTaskAssignee_shouldAssignAndUnassignTheTask() throws Exception {
+            update("/assignee", new TaskAssigneeUpdateRequestDTO().assigneeId(mario.getUuid()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.assignee.userId").value(mario.getUuid()));
+            assertThat(stored().getAssignee()).isEqualTo(mario);
+
+            update("/assignee", new TaskAssigneeUpdateRequestDTO()).andExpect(status().isOk());
+            assertThat(stored().getAssignee()).isNull();
+        }
+
+        @Test
+        void updateTaskAssignee_shouldReturnBadRequest_whenTheUserIsNotAMember() throws Exception {
+            User anna = userRepository.save(user("anna", Language.IT));
+
+            update("/assignee", new TaskAssigneeUpdateRequestDTO().assigneeId(anna.getUuid()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Task.ASSIGNEE_NOT_MEMBER));
+
+            assertThat(stored().getAssignee()).isNull();
+        }
+
+        private ResultActions update(String path, Object body) throws Exception {
+            return mockMvc.perform(put(TASK + path, alpha.getUuid(), task.getUuid()).with(as(luisa))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(body)));
+        }
+
+        private Task stored() {
+            return taskRepository.findAll(Specification.unrestricted(), Sort.by("rank")).getFirst();
+        }
+    }
+
+    @Nested
+    class DeleteTask {
+
+        private Task task;
+
+        private User luisa;
+
+        @BeforeEach
+        void setUp() {
+            luisa = userRepository.save(user("luisa", Language.IT));
+            task = createdBy(mario);
+            taskRepository.save(task(todo, 2, "002000"));
+        }
+
+        @Test
+        void deleteTask_shouldRemoveTheTaskFromTheListAndTheCounts_whenTheUserIsItsAuthor() throws Exception {
+            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(mario)))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(get(TASKS, alpha.getUuid()).with(as(mario)))
+                    .andExpect(jsonPath("$.total").value(1))
+                    .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2")));
+            mockMvc.perform(get("/taskdule/projects/{projectUuid}/workflow", alpha.getUuid()).with(as(mario)))
+                    .andExpect(jsonPath("$.states[*].taskCount", contains(0, 1, 0)));
+            assertThat(taskRepository.findById(task.getId()).orElseThrow().getDeletedBy())
+                    .isEqualTo(mario.getIdentityId());
+        }
+
+        @Test
+        void deleteTask_shouldDeleteTheTask_whenTheUserIsAProjectAdmin() throws Exception {
+            projectMemberRepository.save(member(alpha, luisa, ProjectRole.ADMIN));
+
+            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(luisa)))
+                    .andExpect(status().isNoContent());
+
+            assertThat(taskRepository.findById(task.getId()).orElseThrow().getDeletedOn()).isNotNull();
+        }
+
+        @Test
+        void deleteTask_shouldReturnForbiddenAndKeepTheTask_whenTheUserIsAnotherMember() throws Exception {
+            projectMemberRepository.save(member(alpha, luisa, ProjectRole.MEMBER));
+
+            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(luisa)))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Task.DELETION_FORBIDDEN));
+
+            assertThat(taskRepository.findById(task.getId()).orElseThrow().getDeletedOn()).isNull();
+        }
+    }
+
+    private Task createdBy(User author) {
+        authenticate(author.getIdentityId());
+        try {
+            return taskRepository.save(task(todo, 1, "001000"));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private RequestPostProcessor as(User user) {
+        return jwtOf(user.getIdentityId(), TaskdulePermissions.PROJECT_READ);
     }
 
     private RequestPostProcessor asCreator() {

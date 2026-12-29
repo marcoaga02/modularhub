@@ -1,0 +1,49 @@
+<form class="flex min-h-0 flex-col gap-3" (ngSubmit)="onSubmit()">
+  @if (multiline()) {
+    <textarea
+      pTextarea
+      name="text"
+      rows="12"
+      class="min-h-24 resize-none"
+      [pAutoFocus]="true"
+      [attr.aria-label]="label()"
+      [maxlength]="maxLength()"
+      [(ngModel)]="draft"
+    ></textarea>
+  } @else {
+    <div class="flex flex-col gap-1.5">
+      <input
+        pInputText
+        name="text"
+        [pAutoFocus]="true"
+        [attr.aria-label]="label()"
+        [maxlength]="maxLength()"
+        [invalid]="missing()"
+        [(ngModel)]="draft"
+      />
+      @if (missing()) {
+        <p-message severity="error" size="small" variant="simple">
+          {{ 'modules.taskdule.pages.task-form.errors.required' | translate }}
+        </p-message>
+      }
+    </div>
+  }
+  <div class="flex shrink-0 flex-wrap items-center gap-3">
+    <p-button
+      type="submit"
+      size="small"
+      [label]="'general.button.label.save' | translate"
+      [loading]="saving()"
+      [disabled]="!canSave()"
+    />
+    <p-button
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      [label]="'general.button.label.cancel' | translate"
+      [disabled]="saving()"
+      (onClick)="cancelled.emit()"
+    />
+    <span class="text-xs text-muted">{{ draft().length }} / {{ maxLength() }}</span>
+  </div>
+</form>

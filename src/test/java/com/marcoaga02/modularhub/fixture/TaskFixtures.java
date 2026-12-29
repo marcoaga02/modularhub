@@ -6,6 +6,8 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.TaskPriority;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 
+import java.time.OffsetDateTime;
+
 public final class TaskFixtures {
 
     private TaskFixtures() {
@@ -27,6 +29,11 @@ public final class TaskFixtures {
         Task task = task(state, number, "%06d".formatted(number));
         task.setName(name);
         task.setPriority(priority);
+        return task;
+    }
+
+    public static Task deleted(Task task) {
+        task.setDeletedOn(OffsetDateTime.now());
         return task;
     }
 

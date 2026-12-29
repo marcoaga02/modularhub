@@ -29,16 +29,19 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     @EntityGraph(attributePaths = {"project", "state"})
     List<Task> findByProjectOrderByRank(Project project);
 
-    boolean existsByState(WorkflowState state);
+    Optional<Task> findByProjectAndUuidAndDeletedOnIsNull(Project project, String uuid);
 
-    long countByProject(Project project);
+    boolean existsByStateAndDeletedOnIsNull(WorkflowState state);
 
-    long countByState(WorkflowState state);
+    long countByProjectAndDeletedOnIsNull(Project project);
+
+    long countByStateAndDeletedOnIsNull(WorkflowState state);
 
     @Query("""
             select t.state.uuid, count(t)
             from Task t
             where t.project = :project
+              and t.deletedOn is null
             group by t.state.uuid
             """)
     List<StateTaskCount> countTasksByState(Project project);

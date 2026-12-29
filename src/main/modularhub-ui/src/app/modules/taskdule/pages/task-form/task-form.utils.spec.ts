@@ -1,5 +1,5 @@
 import { UUID } from 'app/core/api/models/uuid';
-import { TaskAssigneeResponse, TaskPriority } from 'app/modules/taskdule/api/generated';
+import { TaskPriority, TaskUserResponse } from 'app/modules/taskdule/api/generated';
 import {
   TaskFormValue,
   toAssigneeOptions,
@@ -35,7 +35,7 @@ describe('toTaskCreateRequest', () => {
 });
 
 describe('toAssigneeOptions', () => {
-  const mario: TaskAssigneeResponse = {
+  const mario: TaskUserResponse = {
     userId: 'mario-id' as UUID,
     firstname: 'Mario',
     lastname: 'Rossi',

@@ -1,0 +1,2 @@
+export const TASK_NAME_MAX_LENGTH = 255;
+export const TASK_DESCRIPTION_MAX_LENGTH = 5000;

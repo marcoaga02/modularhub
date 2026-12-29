@@ -141,7 +141,10 @@
         "unknown-permission": "Unknown permissions: {{permissions}}"
       },
       "task": {
-        "assignee-not-member": "The assignee is no longer a member of the project"
+        "assignee-not-member": "The assignee is no longer a member of the project",
+        "deletion-forbidden": "Only the task author or a project admin can delete it",
+        "not-found": "Task not found",
+        "transition-not-allowed": "The task cannot move to this state: its state or the workflow may have changed"
       },
       "user": {
         "already-exists": {
@@ -442,6 +445,16 @@
           "search": "Search by name or username",
           "unassigned": "Unassigned"
         },
+        "task-detail": {
+          "add-description": "Add a description…",
+          "click-to-edit": "Click to edit",
+          "delete": {
+            "message": "The task will no longer be visible in the project. Continue?",
+            "title": "Delete task"
+          },
+          "deletion-message": "Task deleted successfully",
+          "details": "Details"
+        },
         "task-filters": {
           "clear": "Clear",
           "clear-all": "Clear all",
@@ -478,6 +491,10 @@
           "loading": "Loading tasks…",
           "new-task": "New task",
           "title": "Tasks"
+        },
+        "task-properties": {
+          "created": "Created",
+          "updated": "Last updated"
         },
         "workflow-state-create": {
           "create": "Create state",
