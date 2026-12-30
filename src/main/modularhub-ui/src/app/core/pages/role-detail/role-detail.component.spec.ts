@@ -310,12 +310,14 @@ describe('RoleDetailComponent', () => {
     });
 
     it('should not save a role without permissions', async () => {
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
       await setField('permissions', []);
 
       await click(SAVE);
 
       expect(roleService.updateRole).not.toHaveBeenCalled();
       expect(form().get('permissions')!.touched).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledOnce();
     });
 
     it('should not create a role without a scope', async () => {

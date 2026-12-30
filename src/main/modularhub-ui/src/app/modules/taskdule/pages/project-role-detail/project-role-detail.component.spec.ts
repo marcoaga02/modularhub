@@ -173,12 +173,14 @@ describe('ProjectRoleDetailComponent', () => {
     });
 
     it('should not save a role without permissions', async () => {
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
       await setField('permissions', []);
 
       await click(SAVE);
 
       expect(projectRoleService.updateRole).not.toHaveBeenCalled();
       expect(form().get('permissions')!.touched).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledOnce();
     });
 
     it('should allow to save again without emitting when the role cannot be saved', async () => {

@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,7 +20,7 @@ import { PermissionGroup } from 'app/core/api/generated';
 import { RolePermissionsComponent } from 'app/core/components/role-permissions/role-permissions.component';
 import { RoleTextsComponent } from 'app/core/components/role-texts/role-texts.component';
 import { createRoleTextsGroup } from 'app/core/components/role-texts/role-texts.utils';
-import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { formSnapshot, scrollToFirstInvalid } from 'app/core/utils/functions/form.utils';
 import { getNameInitials } from 'app/core/utils/functions/text.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { ProjectPermission, ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
@@ -45,6 +54,7 @@ export class ProjectRoleDetailComponent {
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   private readonly projectRoleService = inject(ProjectRoleService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly role = input.required<ProjectRoleItem | null>();
   readonly saved = output<ProjectRoleResponse>();
@@ -106,6 +116,7 @@ export class ProjectRoleDetailComponent {
   protected onSaveClick() {
     if (this.roleForm.invalid) {
       this.roleForm.markAllAsTouched();
+      scrollToFirstInvalid(this.host.nativeElement);
       return;
     }
 

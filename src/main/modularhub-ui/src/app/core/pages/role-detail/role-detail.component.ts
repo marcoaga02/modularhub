@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map } from 'rxjs';
@@ -22,7 +31,7 @@ import {
   visibleGroups,
 } from 'app/core/pages/role-detail/role-detail.utils';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
-import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { formSnapshot, scrollToFirstInvalid } from 'app/core/utils/functions/form.utils';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { getNameInitials } from 'app/core/utils/functions/text.utils';
@@ -51,6 +60,7 @@ export class RoleDetailComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly roleService = inject(RoleService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly translateService = inject(TranslateService);
   private readonly currentLang = injectCurrentLang();
 
@@ -128,6 +138,7 @@ export class RoleDetailComponent {
   protected onSaveClick() {
     if (this.roleForm.invalid) {
       this.roleForm.markAllAsTouched();
+      scrollToFirstInvalid(this.host.nativeElement);
       return;
     }
 
