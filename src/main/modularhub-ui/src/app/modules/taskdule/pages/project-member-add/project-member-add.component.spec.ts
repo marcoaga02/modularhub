@@ -9,9 +9,11 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { ProjectMemberCandidateResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberCandidateResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
+import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectMemberAddComponent } from 'app/modules/taskdule/pages/project-member-add/project-member-add.component';
+import { ADMIN_ROLE, MEMBER_ROLE } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectMemberAddComponent', () => {
   const ADD = 'modules.taskdule.pages.project-member-add.add';
@@ -19,7 +21,7 @@ describe('ProjectMemberAddComponent', () => {
   const projectId = 'project-id' as UUID;
   const mario = candidate('Mario', 'Rossi');
   const luisa = candidate('Luisa', 'Bianchi');
-  const added = [{ ...mario, role: ProjectRole.Member }];
+  const added = [{ ...mario, role: MEMBER_ROLE }];
 
   function candidate(firstname: string, lastname: string): ProjectMemberCandidateResponse {
     return { userId: `${firstname}-id` as UUID, firstname, lastname, username: firstname };
@@ -54,6 +56,7 @@ describe('ProjectMemberAddComponent', () => {
         { provide: DynamicDialogConfig, useValue: { data: { projectId } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: ProjectMemberService, useValue: projectMemberService },
+        { provide: ProjectRoleService, useValue: { getRoles: () => of([]) } },
       ],
     });
     fixture = TestBed.createComponent(ProjectMemberAddComponent);
@@ -98,7 +101,7 @@ describe('ProjectMemberAddComponent', () => {
 
     expect(projectMemberService.getCandidates).toHaveBeenCalledWith(projectId);
     expect(shownIds()).toEqual([luisa.userId, mario.userId]);
-    expect(form().value).toEqual({ userIds: [], role: null });
+    expect(form().value).toEqual({ userIds: [], roleId: null });
   });
 
   it('should keep the selected people while searching for others', async () => {
@@ -113,7 +116,7 @@ describe('ProjectMemberAddComponent', () => {
 
   it('should add the selected people with the chosen role and close with them', async () => {
     await setUp();
-    const value = { userIds: [mario.userId, luisa.userId], role: ProjectRole.Admin };
+    const value = { userIds: [mario.userId, luisa.userId], roleId: ADMIN_ROLE.id };
     form().setValue(value);
 
     await click(ADD);
@@ -124,7 +127,7 @@ describe('ProjectMemberAddComponent', () => {
 
   it('should show the error instead of adding when nobody is selected', async () => {
     await setUp();
-    form().patchValue({ role: ProjectRole.Member });
+    form().patchValue({ roleId: MEMBER_ROLE.id });
 
     await click(ADD);
 
@@ -140,14 +143,14 @@ describe('ProjectMemberAddComponent', () => {
     await click(ADD);
 
     expect(projectMemberService.addMembers).not.toHaveBeenCalled();
-    expect(form().controls['role'].touched).toBe(true);
+    expect(form().controls['roleId'].touched).toBe(true);
     expect(closedWith).toEqual([]);
   });
 
   it('should stay open and allow to add again when the people cannot be added', async () => {
     projectMemberService.addMembers.mockReturnValue(throwError(() => new Error('conflict')));
     await setUp();
-    form().setValue({ userIds: [mario.userId], role: ProjectRole.Member });
+    form().setValue({ userIds: [mario.userId], roleId: MEMBER_ROLE.id });
 
     await click(ADD);
 

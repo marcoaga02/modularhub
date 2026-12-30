@@ -20,6 +20,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.TaskPriority;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
@@ -62,7 +63,7 @@ class TaskApiIT extends BaseApiIT {
 
     private static final String TASKS = "/taskdule/projects/{projectUuid}/tasks";
     private static final String TASK = TASKS + "/{taskUuid}";
-    private static final String CREATOR_IDENTITY_ID = "creator-identity-id";
+    private static final String CREATOR_IDENTITY_ID = "identity-creator";
 
     @Autowired
     private ProjectRepository projectRepository;
@@ -75,6 +76,9 @@ class TaskApiIT extends BaseApiIT {
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
+
+    @Autowired
+    private ProjectRoleRepository projectRoleRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -92,6 +96,10 @@ class TaskApiIT extends BaseApiIT {
 
     private User mario;
 
+    private ProjectRole admin;
+
+    private ProjectRole memberRole;
+
     @BeforeEach
     void setUp() {
         alpha = projectRepository.save(project("ALPHA"));
@@ -103,7 +111,10 @@ class TaskApiIT extends BaseApiIT {
         todo.getTargets().add(done);
         workflowStateRepository.saveAll(List.of(backlog, todo, done));
         mario = userRepository.save(user("mario", Language.IT));
-        projectMemberRepository.save(member(alpha, mario, ProjectRole.MEMBER));
+        admin = projectRoleRepository.findByCode("ADMIN").orElseThrow();
+        memberRole = projectRoleRepository.findByTranslatedName(Language.EN, "Member").orElseThrow();
+        projectMemberRepository.save(member(alpha, mario, memberRole));
+        projectMemberRepository.save(member(alpha, userRepository.save(user("creator", Language.IT)), admin));
     }
 
     @AfterEach
@@ -286,7 +297,7 @@ class TaskApiIT extends BaseApiIT {
         @BeforeEach
         void setUp() {
             luisa = userRepository.save(user("luisa", Language.IT));
-            projectMemberRepository.save(member(alpha, luisa, ProjectRole.MEMBER));
+            projectMemberRepository.save(member(alpha, luisa, memberRole));
             task = createdBy(mario);
         }
 
@@ -469,36 +480,26 @@ class TaskApiIT extends BaseApiIT {
         }
 
         @Test
-        void deleteTask_shouldRemoveTheTaskFromTheListAndTheCounts_whenTheUserIsItsAuthor() throws Exception {
-            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(mario)))
+        void deleteTask_shouldRemoveTheTaskFromTheListAndTheCounts_whenTheRoleHasThePermission() throws Exception {
+            projectMemberRepository.save(member(alpha, luisa, admin));
+
+            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(luisa)))
                     .andExpect(status().isNoContent());
 
-            mockMvc.perform(get(TASKS, alpha.getUuid()).with(as(mario)))
+            mockMvc.perform(get(TASKS, alpha.getUuid()).with(as(luisa)))
                     .andExpect(jsonPath("$.total").value(1))
                     .andExpect(jsonPath("$.tasks[*].key", contains("ALPHA-2")));
-            mockMvc.perform(get("/taskdule/projects/{projectUuid}/workflow", alpha.getUuid()).with(as(mario)))
+            mockMvc.perform(get("/taskdule/projects/{projectUuid}/workflow", alpha.getUuid()).with(as(luisa)))
                     .andExpect(jsonPath("$.states[*].taskCount", contains(0, 1, 0)));
             assertThat(taskRepository.findById(task.getId()).orElseThrow().getDeletedBy())
-                    .isEqualTo(mario.getIdentityId());
+                    .isEqualTo(luisa.getIdentityId());
         }
 
         @Test
-        void deleteTask_shouldDeleteTheTask_whenTheUserIsAProjectAdmin() throws Exception {
-            projectMemberRepository.save(member(alpha, luisa, ProjectRole.ADMIN));
-
-            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(luisa)))
-                    .andExpect(status().isNoContent());
-
-            assertThat(taskRepository.findById(task.getId()).orElseThrow().getDeletedOn()).isNotNull();
-        }
-
-        @Test
-        void deleteTask_shouldReturnForbiddenAndKeepTheTask_whenTheUserIsAnotherMember() throws Exception {
-            projectMemberRepository.save(member(alpha, luisa, ProjectRole.MEMBER));
-
-            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(luisa)))
+        void deleteTask_shouldReturnForbiddenAndKeepTheTask_whenTheRoleOfItsAuthorLacksThePermission() throws Exception {
+            mockMvc.perform(delete(TASK, alpha.getUuid(), task.getUuid()).with(as(mario)))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Task.DELETION_FORBIDDEN));
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED));
 
             assertThat(taskRepository.findById(task.getId()).orElseThrow().getDeletedOn()).isNull();
         }
@@ -518,7 +519,7 @@ class TaskApiIT extends BaseApiIT {
     }
 
     private RequestPostProcessor asCreator() {
-        return jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_MANAGE_ALL);
+        return jwtOf(CREATOR_IDENTITY_ID, TaskdulePermissions.PROJECT_READ);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {

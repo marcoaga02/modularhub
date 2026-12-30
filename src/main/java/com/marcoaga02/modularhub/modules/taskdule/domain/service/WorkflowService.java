@@ -10,6 +10,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.TargetS
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.WorkflowMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.DefaultWorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.StateTaskCount;
@@ -70,7 +71,7 @@ public class WorkflowService {
 
     @Transactional
     public WorkflowStateResponseDTO createState(String projectUuid, WorkflowStateRequestDTO dto) {
-        Project project = projectAccessService.getManageableProject(projectUuid);
+        Project project = getManageableProject(projectUuid);
         List<WorkflowState> states = findStates(project);
 
         WorkflowState state = new WorkflowState();
@@ -83,7 +84,7 @@ public class WorkflowService {
 
     @Transactional
     public WorkflowStateResponseDTO updateState(String projectUuid, String stateUuid, WorkflowStateRequestDTO dto) {
-        List<WorkflowState> states = findStates(projectAccessService.getManageableProject(projectUuid));
+        List<WorkflowState> states = findStates(getManageableProject(projectUuid));
         WorkflowState state = WorkflowRules.findStateOrElseThrow(states, stateUuid);
 
         apply(dto, state, states);
@@ -93,7 +94,8 @@ public class WorkflowService {
 
     @Transactional
     public void deleteState(String projectUuid, String stateUuid, String targetStateUuid) {
-        List<WorkflowState> states = findStates(projectAccessService.getManageableProjectWithLock(projectUuid));
+        List<WorkflowState> states = findStates(
+                projectAccessService.getAuthorizedProjectWithLock(projectUuid, ProjectPermission.WORKFLOW_MANAGE));
         WorkflowState state = WorkflowRules.findStateOrElseThrow(states, stateUuid);
 
         WorkflowRules.detach(states, state);
@@ -108,12 +110,14 @@ public class WorkflowService {
 
     @Transactional
     public void reorderStates(String projectUuid, WorkflowStateOrderRequestDTO dto) {
-        WorkflowRules.reorder(findStates(projectAccessService.getManageableProject(projectUuid)), dto.getStateIds());
+        List<WorkflowState> states = findStates(getManageableProject(projectUuid));
+
+        WorkflowRules.reorder(states, dto.getStateIds());
     }
 
     @Transactional
     public void updateTransitions(String projectUuid, WorkflowTransitionsRequestDTO dto) {
-        List<WorkflowState> states = findStates(projectAccessService.getManageableProject(projectUuid));
+        List<WorkflowState> states = findStates(getManageableProject(projectUuid));
 
         WorkflowRules.replaceTransitions(states, dto.getTransitions());
     }
@@ -128,6 +132,10 @@ public class WorkflowService {
                 .filter(target -> !target.equals(state) && target.getUuid().equals(targetStateUuid))
                 .findFirst()
                 .orElseThrow(TargetStateException::invalid);
+    }
+
+    private Project getManageableProject(String projectUuid) {
+        return projectAccessService.getAuthorizedProject(projectUuid, ProjectPermission.WORKFLOW_MANAGE);
     }
 
     private List<WorkflowState> findStates(Project project) {

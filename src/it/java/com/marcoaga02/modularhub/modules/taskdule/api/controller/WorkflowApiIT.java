@@ -12,9 +12,12 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
@@ -33,6 +36,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.deleted;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
@@ -55,7 +59,7 @@ class WorkflowApiIT extends BaseApiIT {
     private static final String STATE = STATES + "/{stateUuid}";
     private static final String ORDER = STATES + "/order";
     private static final String TRANSITIONS = WORKFLOW + "/transitions";
-    private static final String MANAGER_IDENTITY_ID = "manager-identity-id";
+    private static final String MANAGER_IDENTITY_ID = "identity-workflow-manager";
 
     @Autowired
     private ProjectRepository projectRepository;
@@ -68,6 +72,12 @@ class WorkflowApiIT extends BaseApiIT {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ProjectRoleRepository projectRoleRepository;
+
+    @Autowired
+    private ProjectMemberRepository projectMemberRepository;
 
     @Autowired
     private RoleRepository roleRepository;
@@ -86,6 +96,10 @@ class WorkflowApiIT extends BaseApiIT {
 
     private WorkflowState done;
 
+    private ProjectRole admin;
+
+    private User workflowManager;
+
     @BeforeEach
     void setUp() {
         alpha = projectRepository.save(project("ALPHA"));
@@ -98,11 +112,15 @@ class WorkflowApiIT extends BaseApiIT {
         progress.getTargets().addAll(List.of(todo, done));
         done.getTargets().add(progress);
         workflowStateRepository.saveAll(List.of(todo, progress, done));
+        admin = projectRoleRepository.findByCode("ADMIN").orElseThrow();
+        workflowManager = userRepository.save(user("workflow-manager", Language.IT));
+        projectMemberRepository.save(member(alpha, workflowManager, admin));
     }
 
     @AfterEach
     void cleanUp() {
         taskRepository.deleteAll();
+        projectMemberRepository.deleteAll();
         workflowStateRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -116,6 +134,7 @@ class WorkflowApiIT extends BaseApiIT {
             User manager = user("manager", Language.IT);
             manager.getRoles().add(roleRepository.findByCode(TaskdulePermissions.NAMESPACE).orElseThrow());
             userRepository.save(manager);
+            projectMemberRepository.save(member(alpha, manager, admin));
 
             mockMvc.perform(post(STATES, alpha.getUuid())
                             .with(SecurityMockMvcRequestPostProcessors.jwt()
@@ -218,6 +237,7 @@ class WorkflowApiIT extends BaseApiIT {
         @Test
         void updateWorkflowState_shouldReturnNotFound_whenTheStateBelongsToAnotherProject() throws Exception {
             Project beta = projectRepository.save(project("BETA"));
+            projectMemberRepository.save(member(beta, workflowManager, admin));
 
             mockMvc.perform(json(put(STATE, beta.getUuid(), progress.getUuid()), stateRequest("Review", false, false)))
                     .andExpect(status().isNotFound())
@@ -370,7 +390,7 @@ class WorkflowApiIT extends BaseApiIT {
     }
 
     private RequestPostProcessor asManager() {
-        return jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_MANAGE_ALL);
+        return jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_READ);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {

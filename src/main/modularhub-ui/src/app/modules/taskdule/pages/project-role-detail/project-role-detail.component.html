@@ -1,0 +1,92 @@
+<header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+  @if (role(); as role) {
+    <p-avatar
+      [label]="getNameInitials(role.label)"
+      shape="circle"
+      size="large"
+      class="shrink-0 bg-highlight text-on-highlight"
+    />
+    <div class="flex min-w-0 flex-1 flex-col">
+      <span class="text-sm text-muted">
+        {{
+          'modules.taskdule.pages.project-role-detail.' +
+            (role.system ? 'system-role' : 'edit-role') | translate
+        }}
+      </span>
+      <h2 class="truncate text-xl font-semibold">{{ role.label }}</h2>
+    </div>
+    @if (!role.system) {
+      <span
+        class="shrink-0"
+        [pTooltip]="'modules.taskdule.pages.project-role-detail.delete.in-use' | translate"
+        [tooltipDisabled]="role.memberCount === 0"
+        tooltipPosition="left"
+      >
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [outlined]="true"
+          [label]="'general.button.label.delete' | translate"
+          [disabled]="role.memberCount > 0"
+          [loading]="deleting()"
+          (onClick)="onDeleteClick(role)"
+        />
+      </span>
+    }
+  } @else {
+    <p-avatar
+      icon="pi pi-plus"
+      shape="circle"
+      size="large"
+      class="shrink-0 bg-highlight text-on-highlight"
+    />
+    <h2 class="min-w-0 flex-1 truncate text-xl font-semibold">
+      {{ 'modules.taskdule.pages.project-role-detail.new-role' | translate }}
+    </h2>
+  }
+</header>
+
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <form class="flex flex-col gap-4 px-6 py-4" [formGroup]="roleForm">
+    @if (role()?.admin) {
+      <p-message severity="secondary" icon="pi pi-info-circle">
+        {{ 'modules.taskdule.pages.project-role-detail.admin-hint' | translate }}
+      </p-message>
+    }
+    <app-role-texts [texts]="roleForm.controls.translations" />
+    <app-role-permissions
+      class="mt-2"
+      [control]="roleForm.controls.permissions"
+      [groups]="permissionGroups"
+      [readOnly]="readOnly()"
+    />
+  </form>
+</div>
+
+@if (!readOnly()) {
+  <footer
+    class="flex shrink-0 items-center justify-between gap-4 rounded-b-xl border-t bg-content-hover px-6 py-3"
+  >
+    <span class="text-sm text-muted">
+      <span class="text-danger">*</span>
+      {{ 'modules.taskdule.pages.project-role-detail.required-fields' | translate }}
+    </span>
+    <div class="flex shrink-0 gap-3">
+      <p-button
+        severity="secondary"
+        [outlined]="true"
+        [label]="'general.button.label.cancel' | translate"
+        [disabled]="(!!role() && !hasChanges()) || saving()"
+        (onClick)="onCancelClick()"
+      />
+      <p-button
+        [label]="
+          'modules.taskdule.pages.project-role-detail.' + (role() ? 'save' : 'create') | translate
+        "
+        [loading]="saving()"
+        [disabled]="!!role() && !hasChanges()"
+        (onClick)="onSaveClick()"
+      />
+    </div>
+  </footer>
+}

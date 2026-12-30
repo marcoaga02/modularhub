@@ -32,6 +32,7 @@ export class TaskPropertiesComponent {
   readonly task = input.required<TaskDetailResponse>();
   readonly workflow = input.required<WorkflowResponse>();
   readonly members = input.required<TaskUserResponse[]>();
+  readonly readOnly = input.required<boolean>();
   readonly stateChange = output<TaskStateResponse>();
   readonly priorityChange = output<TaskPriority>();
   readonly assigneeChange = output<TaskUserResponse | undefined>();

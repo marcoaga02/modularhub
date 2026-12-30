@@ -24,13 +24,15 @@
       [label]="'general.button.label.edit' | translate"
       (onClick)="onEditClick()"
     />
-    <p-button
-      icon="pi pi-trash"
-      size="small"
-      severity="danger"
-      [outlined]="true"
-      [label]="'general.button.label.delete' | translate"
-      (onClick)="onDeleteClick()"
-    />
+    @if (project().role.admin) {
+      <p-button
+        icon="pi pi-trash"
+        size="small"
+        severity="danger"
+        [outlined]="true"
+        [label]="'general.button.label.delete' | translate"
+        (onClick)="onDeleteClick()"
+      />
+    }
   </div>
 </section>

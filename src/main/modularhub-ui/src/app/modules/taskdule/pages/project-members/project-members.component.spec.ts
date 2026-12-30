@@ -16,14 +16,18 @@ import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/ret
 import {
   ProjectMemberResponse,
   ProjectResponse,
-  ProjectRole,
+  ProjectRoleSummary,
 } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { ProjectMemberAddComponent } from 'app/modules/taskdule/pages/project-member-add/project-member-add.component';
 import { ProjectMemberRemoveComponent } from 'app/modules/taskdule/pages/project-member-remove/project-member-remove.component';
 import { ProjectMemberRoleComponent } from 'app/modules/taskdule/pages/project-member-role/project-member-role.component';
 import { ProjectMembersComponent } from 'app/modules/taskdule/pages/project-members/project-members.component';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectMembersComponent', () => {
   const PAGE = 'modules.taskdule.pages.project-members';
@@ -35,18 +39,18 @@ describe('ProjectMembersComponent', () => {
     id: 'project-id' as UUID,
     name: 'ModularHub',
     code: 'MH',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
+    permissions: ADMIN_PERMISSIONS,
   };
-  const me = memberWith('anna', ProjectRole.Admin);
-  const bruno = memberWith('bruno', ProjectRole.Member);
-  const carla = memberWith('carla', ProjectRole.Admin);
+  const me = memberWith('anna', ADMIN_ROLE);
+  const bruno = memberWith('bruno', MEMBER_ROLE);
+  const carla = memberWith('carla', ADMIN_ROLE);
 
-  function memberWith(username: string, role: ProjectRole): ProjectMemberResponse {
+  function memberWith(username: string, role: ProjectRoleSummary): ProjectMemberResponse {
     return { userId: `${username}-id` as UUID, firstname: username, lastname: 'R', username, role };
   }
 
   let fixture: ComponentFixture<ProjectMembersComponent>;
-  let granted: string[];
   let route: { snapshot: { data: { project: ProjectResponse } } };
   let router: { navigate: Mock; navigateByUrl: Mock };
   let dialogClose: Subject<unknown>;
@@ -57,7 +61,6 @@ describe('ProjectMembersComponent', () => {
   let messages: ToastMessageOptions[];
 
   beforeEach(() => {
-    granted = [];
     route = { snapshot: { data: { project } } };
     router = { navigate: vi.fn(), navigateByUrl: vi.fn() };
     dialogClose = new Subject();
@@ -83,7 +86,6 @@ describe('ProjectMembersComponent', () => {
           provide: AccountService,
           useValue: {
             account: () => ({ username: me.username }),
-            hasPermission: (permission: string) => granted.includes(permission),
           },
         },
       ],
@@ -183,7 +185,7 @@ describe('ProjectMembersComponent', () => {
       expect(dialogService.open.mock.lastCall![0]).toBe(ProjectMemberRoleComponent);
       expect(dialogService.open.mock.lastCall![1].data).toEqual({ project, member: bruno });
 
-      await closeWith({ ...bruno, role: ProjectRole.Admin });
+      await closeWith({ ...bruno, role: ADMIN_ROLE });
 
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
       expect(router.navigate).not.toHaveBeenCalled();
@@ -193,7 +195,7 @@ describe('ProjectMembersComponent', () => {
       await setUp();
       choose(me, CHANGE_ROLE);
 
-      await closeWith({ ...me, role: ProjectRole.Member });
+      await closeWith({ ...me, role: MEMBER_ROLE });
 
       expect(router.navigate).toHaveBeenCalledWith([], {
         relativeTo: route,
@@ -215,7 +217,6 @@ describe('ProjectMembersComponent', () => {
 
   describe('remove', () => {
     it('should reload the members when another member is removed', async () => {
-      granted = [TaskdulePermissions.PROJECT_MANAGE_ALL];
       await setUp();
       choose(bruno, REMOVE);
       expect(dialogService.open.mock.lastCall![0]).toBe(ProjectMemberRemoveComponent);
@@ -223,7 +224,6 @@ describe('ProjectMembersComponent', () => {
         projectId: project.id,
         member: bruno,
         isCurrentUser: false,
-        keepsAccess: false,
       });
 
       await closeWith(bruno);
@@ -235,27 +235,12 @@ describe('ProjectMembersComponent', () => {
     it('should go to the project list when the current user leaves the project', async () => {
       await setUp();
       choose(me, REMOVE);
-      expect(dialogService.open.mock.lastCall![1].data).toMatchObject({
-        isCurrentUser: true,
-        keepsAccess: false,
-      });
+      expect(dialogService.open.mock.lastCall![1].data).toMatchObject({ isCurrentUser: true });
 
       await closeWith(me);
 
       expect(router.navigateByUrl).toHaveBeenCalledWith('/taskdule');
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
-    });
-
-    it('should stay on the page when the current user can still manage every project', async () => {
-      granted = [TaskdulePermissions.PROJECT_MANAGE_ALL];
-      await setUp();
-      choose(me, REMOVE);
-      expect(dialogService.open.mock.lastCall![1].data).toMatchObject({ keepsAccess: true });
-
-      await closeWith(me);
-
-      expect(router.navigateByUrl).not.toHaveBeenCalled();
-      expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
     });
 
     it('should do nothing when the dialog is cancelled', async () => {

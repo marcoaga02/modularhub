@@ -24,6 +24,17 @@ export class ProjectService {
     );
   }
 
+  /** Projects the current user can join, with the total count in the headers like `getProjects`. */
+  getJoinableProjects(criteria: ProjectCriteria) {
+    return this.projectApi.getJoinableProjects(
+      criteria.filter.text,
+      criteria.page,
+      criteria.size,
+      criteria.sort ? [criteria.sort] : undefined,
+      'response',
+    );
+  }
+
   getProject(id: UUID) {
     return this.projectApi.getProjectByUuid(id);
   }

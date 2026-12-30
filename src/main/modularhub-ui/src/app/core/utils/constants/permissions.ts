@@ -1,3 +1,3 @@
 export const CorePermissions = {
-  ROLE_MANAGEMENT: 'ROLE_MANAGEMENT',
+  ROLE_MANAGEMENT: 'CORE:ROLE_MANAGEMENT',
 } as const;

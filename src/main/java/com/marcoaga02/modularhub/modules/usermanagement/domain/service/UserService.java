@@ -236,7 +236,7 @@ public class UserService {
     private static boolean isActiveAdmin(User user) {
         return Boolean.TRUE.equals(user.getEnabled())
                 && user.getDeletedOn() == null
-                && user.getRoles().stream().anyMatch(role -> SecurityConstants.ADMIN_ROLE_CODE.equals(role.getCode()));
+                && user.getRoles().stream().anyMatch(Role::isAdmin);
     }
 
     private void requireAnotherActiveAdminIfDemoted(User user, boolean wasActiveAdmin) {

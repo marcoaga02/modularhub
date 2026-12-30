@@ -8,5 +8,5 @@ public final class CorePermissions {
 
     public static final String NAMESPACE = "CORE";
 
-    public static final String ROLE_MANAGEMENT = "ROLE_MANAGEMENT";
+    public static final String ROLE_MANAGEMENT = NAMESPACE + ":ROLE_MANAGEMENT";
 }

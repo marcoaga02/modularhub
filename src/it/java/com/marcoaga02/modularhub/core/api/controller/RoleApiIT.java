@@ -107,9 +107,7 @@ class RoleApiIT extends BaseApiIT {
 
             mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].code", contains(SecurityConstants.ADMIN_ROLE_CODE,
-                            CorePermissions.NAMESPACE, TaskdulePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
-                            null, null)))
+                    .andExpect(jsonPath("$[*].admin", contains(true, false, false, false, false, false)))
                     .andExpect(jsonPath(ENGLISH_NAMES, contains(SecurityConstants.ADMIN_ROLE_TEXTS.get(Language.EN).name(),
                             "Role manager", "Project manager", "User manager", "zeta", "Alpha")))
                     .andExpect(jsonPath("$[*].system", contains(true, true, true, true, false, false)))
@@ -139,7 +137,8 @@ class RoleApiIT extends BaseApiIT {
                     .andExpect(jsonPath("$[2].permissions", contains(
                             TaskdulePermissions.PROJECT_READ,
                             TaskdulePermissions.PROJECT_CREATE,
-                            TaskdulePermissions.PROJECT_MANAGE_ALL,
+                            TaskdulePermissions.PROJECT_JOIN_ALL,
+                            TaskdulePermissions.PROJECT_ROLE_MANAGE,
                             TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE)))
                     .andExpect(jsonPath("$[3].permissions", contains(
                             UserManagementPermissions.USER_READ,
@@ -236,7 +235,7 @@ class RoleApiIT extends BaseApiIT {
         @Test
         void createRole_shouldReturnBadRequest_whenATranslationIsMissing() throws Exception {
             mockMvc.perform(json(post(ROLES), """
-                            {"namespace": "USER_MANAGEMENT", "translations": [{"language": "en", "name": "%s", "description": "Role description"}], "permissions": []}
+                            {"namespace": "USER_MANAGEMENT", "translations": [{"language": "en", "name": "%s", "description": "Role description"}], "permissions": ["USER_MANAGEMENT:USER_READ"]}
                             """.formatted(OPERATORS)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING))

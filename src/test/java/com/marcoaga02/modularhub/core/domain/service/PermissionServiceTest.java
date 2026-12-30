@@ -10,6 +10,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.quality.Strictness;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
@@ -32,10 +35,10 @@ class PermissionServiceTest {
     private static final String USERS_NAMESPACE = "USERS_NAMESPACE";
     private static final String REPORTS_NAMESPACE = "REPORTS_NAMESPACE";
     private static final String AUDIT_NAMESPACE = "AUDIT_NAMESPACE";
-    private static final String USERS = "USER_MANAGEMENT";
-    private static final String REPORTS = "REPORTS";
-    private static final String AUDIT = "AUDIT";
-    private static final String ROLES = "ROLE_MANAGEMENT";
+    private static final String USERS = USERS_NAMESPACE + ":USERS";
+    private static final String EXPORT = USERS_NAMESPACE + ":EXPORT";
+    private static final String REPORTS = REPORTS_NAMESPACE + ":REPORTS";
+    private static final String AUDIT = AUDIT_NAMESPACE + ":AUDIT";
 
     @Mock
     private UserRepository userRepository;
@@ -45,17 +48,47 @@ class PermissionServiceTest {
     @BeforeEach
     void setUp() {
         permissionService = new PermissionService(
-                List.of(provider(USERS_NAMESPACE, USERS, REPORTS), provider(REPORTS_NAMESPACE, REPORTS),
+                List.of(provider(USERS_NAMESPACE, USERS, EXPORT), provider(REPORTS_NAMESPACE, REPORTS),
                         provider(AUDIT_NAMESPACE, AUDIT)),
                 userRepository);
+    }
+
+    @Nested
+    class Constructor {
+
+        @Test
+        void constructor_shouldAcceptTheProviders_whenNamespacesAndPermissionsAreConsistent() {
+            List<PermissionProvider> providers = List.of(provider(USERS_NAMESPACE, USERS, EXPORT), provider(AUDIT_NAMESPACE, AUDIT));
+
+            assertThatCode(() -> new PermissionService(providers, userRepository)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void constructor_shouldThrowIllegalStateException_whenTwoProvidersHaveTheSameNamespace() {
+            List<PermissionProvider> providers = List.of(provider(USERS_NAMESPACE, USERS), provider(USERS_NAMESPACE, EXPORT));
+
+            assertThatThrownBy(() -> new PermissionService(providers, userRepository))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining(USERS_NAMESPACE);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"USERS", "AUDIT_NAMESPACE:USERS", "USERS_NAMESPACE_USERS", "USERS_NAMESPACE_OTHER:USERS"})
+        void constructor_shouldThrowIllegalStateException_whenAPermissionDoesNotStartWithTheNamespaceOfItsProvider(String permission) {
+            List<PermissionProvider> providers = List.of(provider(USERS_NAMESPACE, USERS, permission));
+
+            assertThatThrownBy(() -> new PermissionService(providers, userRepository))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContainingAll("'" + permission + "'", USERS_NAMESPACE);
+        }
     }
 
     @Nested
     class GetAvailablePermissions {
 
         @Test
-        void getAvailablePermissions_shouldReturnSortedDistinctPermissionsOfAllProviders() {
-            assertThat(permissionService.getAvailablePermissions()).containsExactly(AUDIT, REPORTS, USERS);
+        void getAvailablePermissions_shouldReturnSortedPermissionsOfAllProviders() {
+            assertThat(permissionService.getAvailablePermissions()).containsExactly(AUDIT, REPORTS, EXPORT, USERS);
         }
 
         @Test
@@ -72,7 +105,7 @@ class PermissionServiceTest {
         @Test
         void getPermissionCatalog_shouldPutTheCoreFirstThenTheOtherProvidersByNamespace() {
             PermissionService service = new PermissionService(
-                    List.of(provider(USERS_NAMESPACE, USERS), provider(CorePermissions.NAMESPACE, ROLES),
+                    List.of(provider(USERS_NAMESPACE, USERS), provider(CorePermissions.NAMESPACE, CorePermissions.ROLE_MANAGEMENT),
                             provider(AUDIT_NAMESPACE, AUDIT)),
                     userRepository);
 
@@ -87,17 +120,17 @@ class PermissionServiceTest {
                     .filteredOn(group -> group.getNamespace().equals(USERS_NAMESPACE))
                     .singleElement()
                     .extracting(PermissionGroupDTO::getPermissions)
-                    .isEqualTo(List.of(USERS, REPORTS));
+                    .isEqualTo(List.of(USERS, EXPORT));
         }
 
         @Test
-        void getPermissionCatalog_shouldReturnOneGroupPerProviderEvenWhenPermissionsAreShared() {
+        void getPermissionCatalog_shouldReturnOneGroupPerProvider() {
             assertThat(permissionService.getPermissionCatalog())
                     .extracting(PermissionGroupDTO::getNamespace, PermissionGroupDTO::getPermissions)
                     .containsExactly(
                             tuple(AUDIT_NAMESPACE, List.of(AUDIT)),
                             tuple(REPORTS_NAMESPACE, List.of(REPORTS)),
-                            tuple(USERS_NAMESPACE, List.of(USERS, REPORTS)));
+                            tuple(USERS_NAMESPACE, List.of(USERS, EXPORT)));
         }
 
         @Test
@@ -137,7 +170,7 @@ class PermissionServiceTest {
 
         @Test
         void getNamespacePermissions_shouldReturnThePermissionsOfTheProviderInTheDeclaredOrder() {
-            assertThat(permissionService.getNamespacePermissions(USERS_NAMESPACE)).containsExactly(USERS, REPORTS);
+            assertThat(permissionService.getNamespacePermissions(USERS_NAMESPACE)).containsExactly(USERS, EXPORT);
         }
 
         @Test
@@ -159,12 +192,12 @@ class PermissionServiceTest {
         @Test
         void getSystemRolePermissions_shouldReturnTheWholeCatalog_whenRoleIsAdmin() {
             assertThat(permissionService.getSystemRolePermissions(SecurityConstants.ADMIN_ROLE_CODE))
-                    .containsExactly(AUDIT, REPORTS, USERS);
+                    .containsExactly(AUDIT, REPORTS, EXPORT, USERS);
         }
 
         @Test
         void getSystemRolePermissions_shouldReturnTheProviderPermissionsInTheDeclaredOrder_whenCodeIsANamespace() {
-            assertThat(permissionService.getSystemRolePermissions(USERS_NAMESPACE)).containsExactly(USERS, REPORTS);
+            assertThat(permissionService.getSystemRolePermissions(USERS_NAMESPACE)).containsExactly(USERS, EXPORT);
         }
 
         @Test
@@ -218,7 +251,7 @@ class PermissionServiceTest {
             when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
                     .thenReturn(List.of(custom(USERS), system(SecurityConstants.ADMIN_ROLE_CODE)));
 
-            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(AUDIT, REPORTS, USERS);
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(AUDIT, REPORTS, EXPORT, USERS);
         }
 
         @Test
@@ -226,7 +259,7 @@ class PermissionServiceTest {
             when(userRepository.findActiveRolePermissionsByIdentityId(IDENTITY_ID))
                     .thenReturn(List.of(system(USERS_NAMESPACE)));
 
-            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(REPORTS, USERS);
+            assertThat(permissionService.getEffectivePermissions(IDENTITY_ID)).containsExactly(EXPORT, USERS);
         }
 
         @Test

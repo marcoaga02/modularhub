@@ -3,10 +3,7 @@ package com.marcoaga02.modularhub.core.domain.service;
 import com.marcoaga02.modularhub.core.api.dto.RoleCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
-import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleUpdateRequestDTO;
-import com.marcoaga02.modularhub.core.api.exception.role.InvalidRoleTranslationsException;
-import com.marcoaga02.modularhub.core.api.exception.role.RoleAlreadyExistsException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleInUseException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
 import com.marcoaga02.modularhub.core.api.exception.role.RolePermissionOutsideNamespaceException;
@@ -14,13 +11,10 @@ import com.marcoaga02.modularhub.core.api.exception.role.SystemRoleNotEditableEx
 import com.marcoaga02.modularhub.core.api.exception.role.UnknownPermissionException;
 import com.marcoaga02.modularhub.core.api.exception.role.UnknownRoleNamespaceException;
 import com.marcoaga02.modularhub.core.api.mapper.RoleMapper;
-import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
 import com.marcoaga02.modularhub.core.domain.repository.RoleUserCount;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
-import com.marcoaga02.modularhub.core.util.TranslationUtils;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,12 +82,12 @@ public class RoleService {
     public RoleResponseDTO createRole(RoleCreateRequestDTO request) {
         validateNamespaceExists(request.getNamespace());
 
-        normalizeTexts(request.getTranslations());
+        RoleTranslationRules.normalizeTexts(request.getTranslations());
 
-        validateTranslationsCoverEveryLanguage(request.getTranslations());
+        RoleTranslationRules.checkEveryLanguageOnce(request.getTranslations());
         validatePermissionsAreInCatalog(request.getPermissions());
         validatePermissionsAreInNamespace(request.getNamespace(), request.getPermissions());
-        validateNamesAreUnique(request.getTranslations(), null);
+        RoleTranslationRules.checkNamesAreFree(request.getTranslations(), roleRepository::findByTranslatedName, null);
 
         Role role = new Role();
         roleMapper.updateEntity(request, role);
@@ -107,12 +101,12 @@ public class RoleService {
 
         validateRoleIsEditable(role);
 
-        normalizeTexts(request.getTranslations());
+        RoleTranslationRules.normalizeTexts(request.getTranslations());
 
-        validateTranslationsCoverEveryLanguage(request.getTranslations());
+        RoleTranslationRules.checkEveryLanguageOnce(request.getTranslations());
         validatePermissionsAreInCatalog(request.getPermissions());
         validatePermissionsAreInNamespace(role.getNamespace(), request.getPermissions());
-        validateNamesAreUnique(request.getTranslations(), uuid);
+        RoleTranslationRules.checkNamesAreFree(request.getTranslations(), roleRepository::findByTranslatedName, uuid);
 
         roleMapper.updateEntity(request, role);
 
@@ -149,18 +143,6 @@ public class RoleService {
         return responseDTO;
     }
 
-    private static void normalizeTexts(List<RoleTranslationDTO> translations) {
-        translations.forEach(translation -> {
-            translation.setName(translation.getName().strip());
-            translation.setDescription(translation.getDescription().strip());
-        });
-    }
-
-    private static void validateTranslationsCoverEveryLanguage(List<RoleTranslationDTO> translations) {
-        TranslationUtils.checkEveryLanguageOnce(translations.stream().map(RoleService::languageOf).toList(),
-                InvalidRoleTranslationsException::duplicated, InvalidRoleTranslationsException::missing);
-    }
-
     private void validatePermissionsAreInCatalog(Set<String> permissions) {
         Set<String> unknown = new LinkedHashSet<>(permissions);
         unknown.removeAll(permissionService.getAvailablePermissions());
@@ -183,22 +165,6 @@ public class RoleService {
         if (!outside.isEmpty()) {
             throw new RolePermissionOutsideNamespaceException(namespace, outside);
         }
-    }
-
-    private void validateNamesAreUnique(List<RoleTranslationDTO> translations, @Nullable String excludedUuid) {
-        translations.forEach(translation -> {
-            Language language = languageOf(translation);
-
-            roleRepository.findByTranslatedName(language, translation.getName())
-                    .filter(existing -> !existing.getUuid().equals(excludedUuid))
-                    .ifPresent(existing -> {
-                        throw new RoleAlreadyExistsException(translation.getName(), language);
-                    });
-        });
-    }
-
-    private static Language languageOf(RoleTranslationDTO translation) {
-        return Language.valueOf(translation.getLanguage().name());
     }
 
     private Role findRoleByUuid(String uuid) {

@@ -44,6 +44,14 @@ public class ProjectMemberController implements ProjectMemberApi {
     }
 
     @Override
+    @PreAuthorize("@projectPermissions.canJoinAllProjects()")
+    public ResponseEntity<Void> joinProject(String projectUuid) {
+        projectMemberService.joinProject(projectUuid);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<ProjectMemberResponseDTO> updateProjectMember(String projectUuid, String userUuid,
                                                                         ProjectMemberUpdateRequestDTO member) {

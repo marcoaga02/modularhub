@@ -10,7 +10,7 @@ import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
-  ProjectRole,
+  ProjectPermission,
   WorkflowResponse,
   WorkflowStateResponse,
   WorkflowTransition,
@@ -25,6 +25,7 @@ import {
 import { WorkflowStateEditorComponent } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.component';
 import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
+import { MEMBER_PERMISSIONS } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectWorkflowComponent', () => {
   const NEW_STATE = 'modules.taskdule.pages.project-workflow.new-state';
@@ -49,7 +50,7 @@ describe('ProjectWorkflowComponent', () => {
   }
 
   let fixture: ComponentFixture<ProjectWorkflowComponent>;
-  let role: ProjectRole;
+  let permissions: ProjectPermission[];
   let confirmAccepted: boolean;
   let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
   let dialogService: {
@@ -71,7 +72,7 @@ describe('ProjectWorkflowComponent', () => {
   };
 
   beforeEach(() => {
-    role = ProjectRole.Admin;
+    permissions = [ProjectPermission.WorkflowManage];
     confirmAccepted = true;
     confirmDialog = {
       confirm: vi.fn((_header: string, _message: string, accept: () => void) => {
@@ -103,7 +104,7 @@ describe('ProjectWorkflowComponent', () => {
         provideTranslateService(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { data: { project: { ...project, role } } } },
+          useValue: { snapshot: { data: { project: { ...project, permissions } } } },
         },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: DialogService, useValue: dialogService },
@@ -171,7 +172,7 @@ describe('ProjectWorkflowComponent', () => {
       expect(editorPanel().state()).toBe(todo);
     });
 
-    it('should allow to an admin of the project to manage the workflow', async () => {
+    it('should allow to manage the workflow with its permission', async () => {
       await setUp();
 
       expect(statesPanel().canManage()).toBe(true);
@@ -179,8 +180,8 @@ describe('ProjectWorkflowComponent', () => {
       expect(fixture.debugElement.query(By.directive(WorkflowStateViewComponent))).toBeNull();
     });
 
-    it('should show the workflow read only to a member of the project', async () => {
-      role = ProjectRole.Member;
+    it('should show the workflow read only without its permission', async () => {
+      permissions = MEMBER_PERMISSIONS;
 
       await setUp();
 
@@ -214,7 +215,7 @@ describe('ProjectWorkflowComponent', () => {
     });
 
     it('should show the state chosen from the transitions of the shown one', async () => {
-      role = ProjectRole.Member;
+      permissions = MEMBER_PERMISSIONS;
       await setUp();
 
       viewPanel().selectState.emit(doing.id);

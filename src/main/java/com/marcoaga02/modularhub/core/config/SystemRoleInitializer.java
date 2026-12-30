@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -43,7 +42,7 @@ public class SystemRoleInitializer implements ApplicationRunner {
     }
 
     private void createOrAlign(String code, String namespace, Map<Language, RoleText> texts) {
-        Set<RoleTranslation> translations = toTranslations(texts);
+        Set<RoleTranslation> translations = RoleTranslation.fromTexts(texts);
         Optional<Role> existing = roleRepository.findByCode(code);
 
         if (existing.isEmpty()) {
@@ -62,11 +61,5 @@ public class SystemRoleInitializer implements ApplicationRunner {
             role.getTranslations().addAll(translations);
             log.info("System role {} translations aligned", code);
         }
-    }
-
-    private static Set<RoleTranslation> toTranslations(Map<Language, RoleText> texts) {
-        return texts.entrySet().stream()
-                .map(entry -> new RoleTranslation(entry.getKey(), entry.getValue().name(), entry.getValue().description()))
-                .collect(Collectors.toSet());
     }
 }

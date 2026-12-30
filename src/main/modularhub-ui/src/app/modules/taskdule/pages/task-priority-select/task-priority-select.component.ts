@@ -14,6 +14,7 @@ import { TASK_PRIORITIES } from 'app/modules/taskdule/utils/constants/task-prior
 })
 export class TaskPrioritySelectComponent {
   readonly priority = input.required<TaskPriority>();
+  readonly readOnly = input(false);
   readonly priorityChange = output<TaskPriority>();
 
   protected readonly priorities = TASK_PRIORITIES;

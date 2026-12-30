@@ -9,7 +9,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowStateResponseD
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.WorkflowTransitionsRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAdminRequiredException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectPermissionRequiredException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialFinalStateException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.InitialStateException;
@@ -21,6 +21,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.Workflo
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.WorkflowMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.DefaultWorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.DefaultWorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.StateTaskCount;
@@ -222,12 +223,12 @@ class WorkflowServiceTest {
         }
 
         @Test
-        void createState_shouldThrowProjectAdminRequiredException_whenTheUserIsNotAdminOfTheProject() {
-            when(projectAccessService.getManageableProject(PROJECT_UUID))
-                    .thenThrow(new ProjectAdminRequiredException(PROJECT_UUID));
+        void createState_shouldThrowProjectPermissionRequiredException_whenTheUserLacksThePermission() {
+            when(projectAccessService.getAuthorizedProject(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE))
+                    .thenThrow(new ProjectPermissionRequiredException(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE));
 
             assertError(() -> workflowService.createState(PROJECT_UUID, request("Review", false, false)),
-                    ProjectAdminRequiredException.class, TaskduleExceptionCodes.Model.Project.ADMIN_REQUIRED);
+                    ProjectPermissionRequiredException.class, TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED);
             verifyNoInteractions(workflowStateRepository, workflowMapper);
         }
     }
@@ -424,12 +425,14 @@ class WorkflowServiceTest {
     }
 
     private void givenWorkflow(WorkflowState... states) {
-        when(projectAccessService.getManageableProject(PROJECT_UUID)).thenReturn(project);
+        when(projectAccessService.getAuthorizedProject(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE))
+                .thenReturn(project);
         givenStates(states);
     }
 
     private void givenLockedWorkflow(WorkflowState... states) {
-        when(projectAccessService.getManageableProjectWithLock(PROJECT_UUID)).thenReturn(project);
+        when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE))
+                .thenReturn(project);
         givenStates(states);
     }
 

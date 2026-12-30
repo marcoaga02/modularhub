@@ -57,7 +57,7 @@
             <p-tag
               severity="secondary"
               class="border bg-content"
-              [value]="'model.project-member.roles.' + member.role | translate"
+              [value]="member.role | roleName"
             />
           </td>
           <td>

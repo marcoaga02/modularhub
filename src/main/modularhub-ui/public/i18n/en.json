@@ -13,6 +13,17 @@
         "breadcrumbs": "Breadcrumbs",
         "profile": "My profile",
         "switch-to": "Switch to"
+      },
+      "role-texts": {
+        "title": "Role details",
+        "required": "Required field"
+      },
+      "role-permissions": {
+        "title": "Permissions",
+        "selected-count": "{{selected}} of {{total}} selected",
+        "select-all": "Select all",
+        "deselect-all": "Deselect all",
+        "required": "Choose at least one permission"
       }
     },
     "pages": {
@@ -43,16 +54,11 @@
         "system-role": "System role",
         "system-hint": "System roles are managed by the application and cannot be edited.",
         "sections": {
-          "scope": "Scope",
-          "texts": "Role details",
-          "permissions": "Permissions"
+          "scope": "Scope"
         },
         "errors": {
           "required": "Required field"
         },
-        "selected-count": "{{selected}} of {{total}} selected",
-        "select-all": "Select all",
-        "deselect-all": "Deselect all",
         "required-fields": "Required fields",
         "save": "Save changes",
         "delete": {
@@ -126,13 +132,18 @@
           "code": "The code {{value}} has already been used by an existing or deleted project",
           "name": "A project named {{value}} already exists"
         },
-        "not-found": "Project not found"
+        "not-found": "Project not found",
+        "permission-required": "Your role in the project does not allow this operation"
       },
       "project-member": {
         "already-exists": "At least one of the selected people is already a member of the project",
+        "already-joined": "You are already a member of the project",
         "last-admin": "The project needs at least one active admin",
         "not-eligible": "At least one of the selected people is not active or has no access to Taskdule",
         "not-found": "Project member not found"
+      },
+      "project-role": {
+        "in-use": "The role is currently assigned to one or more members ({{count}}): change their role to be able to delete it"
       },
       "role": {
         "already-exists": "A role named {{name}} already exists ({{language}})",
@@ -147,7 +158,6 @@
       },
       "task": {
         "assignee-not-member": "The assignee is no longer a member of the project",
-        "deletion-forbidden": "Only the task author or a project admin can delete it",
         "not-found": "Task not found",
         "transition-not-allowed": "The task cannot move to this state: its state or the workflow may have changed"
       },
@@ -268,10 +278,6 @@
     "project-member": {
       "name": "Name",
       "role": "Role",
-      "roles": {
-        "ADMIN": "Administrator",
-        "MEMBER": "Member"
-      },
       "username": "Username"
     },
     "task": {
@@ -303,6 +309,9 @@
         "default-workflow-state-editor": {
           "edit-names": "Edit",
           "names": "State name"
+        },
+        "joinable-project-card": {
+          "join": "Join as administrator"
         },
         "project-card": {
           "no-description": "No description"
@@ -356,11 +365,19 @@
               "create": "Create the first project to organise the team tasks.",
               "read-only": "The projects will appear here once you become a member.",
               "title": "No projects yet"
+            },
+            "no-joinable": {
+              "title": "No other projects",
+              "message": "You are already a member of every project."
             }
           },
           "filter-placeholder": "Search projects",
           "new-project": "New project",
-          "title": "Projects"
+          "title": "Projects",
+          "views": {
+            "mine": "My projects",
+            "others": "Other projects"
+          }
         },
         "project-member-add": {
           "add": "Add",
@@ -420,10 +437,31 @@
           "title": "Members",
           "you": "you"
         },
-        "project-role-options": {
-          "descriptions": {
-            "ADMIN": "Manages members, workflow and settings",
-            "MEMBER": "Views the project and creates tasks"
+        "project-role-detail": {
+          "edit-role": "Edit role",
+          "system-role": "System role",
+          "admin-hint": "The Administrator has every permission, is the only one who can delete the project and cannot be edited.",
+          "new-role": "New role",
+          "required-fields": "Required fields",
+          "save": "Save changes",
+          "create": "Create role",
+          "delete": {
+            "title": "Delete role",
+            "message": "The role will be deleted permanently. Continue?",
+            "in-use": "A role assigned to members cannot be deleted"
+          }
+        },
+        "project-role-list": {
+          "title": "Project roles",
+          "count": {
+            "one": "{{count}} role",
+            "other": "{{count}} roles"
+          },
+          "new-role": "New role",
+          "system": "System",
+          "members-count": {
+            "one": "1 member",
+            "other": "{{count}} members"
           }
         },
         "project-task-keys": {
@@ -470,7 +508,8 @@
             "title": "Delete task"
           },
           "deletion-message": "Task deleted successfully",
-          "details": "Details"
+          "details": "Details",
+          "no-description": "No description"
         },
         "task-filters": {
           "clear": "Clear",
@@ -500,13 +539,13 @@
               "message": "No task matches the search or the filters.",
               "title": "No tasks found"
             },
-            "title": "No tasks yet"
+            "title": "No tasks yet",
+            "read-only": "The tasks of the project will appear here."
           },
           "filtered-count": {
             "one": "{{count}} of {{total}} task",
             "other": "{{count}} of {{total}} tasks"
           },
-          "loading": "Loading tasks…",
           "new-task": "New task",
           "title": "Tasks",
           "views": {
@@ -687,39 +726,57 @@
     }
   },
   "permissions": {
-    "ROLE_MANAGEMENT": "Role and permission management",
-    "PROJECT_READ": "Project viewing",
-    "PROJECT_CREATE": "Project creation",
-    "PROJECT_MANAGE_ALL": "All projects management",
-    "DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
-    "USER_READ": "View users",
-    "USER_CREATE": "Create users",
-    "USER_UPDATE": "Edit users",
-    "USER_DELETE": "Delete users",
-    "USER_ROLE_ASSIGNMENT": "Assign roles",
-    "USER_PASSWORD_RESET": "Reset passwords",
+    "CORE:ROLE_MANAGEMENT": "Role and permission management",
+    "TASKDULE:PROJECT_READ": "Project viewing",
+    "TASKDULE:PROJECT_CREATE": "Project creation",
+    "TASKDULE:PROJECT_JOIN_ALL": "Joining all projects",
+    "TASKDULE:PROJECT_ROLE_MANAGE": "Project role management",
+    "TASKDULE:DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
+    "USER_MANAGEMENT:USER_READ": "View users",
+    "USER_MANAGEMENT:USER_CREATE": "Create users",
+    "USER_MANAGEMENT:USER_UPDATE": "Edit users",
+    "USER_MANAGEMENT:USER_DELETE": "Delete users",
+    "USER_MANAGEMENT:USER_ROLE_ASSIGNMENT": "Assign roles",
+    "USER_MANAGEMENT:USER_PASSWORD_RESET": "Reset passwords",
+    "TASK_READ": "View project",
+    "TASK_CREATE": "Create tasks",
+    "TASK_UPDATE": "Edit tasks",
+    "TASK_DELETE": "Delete tasks",
+    "WORKFLOW_MANAGE": "Manage workflow",
+    "MEMBER_MANAGE": "Manage members",
+    "PROJECT_UPDATE": "Edit project",
     "providers": {
       "CORE": "Platform",
       "TASKDULE": "Taskdule",
-      "USER_MANAGEMENT": "User management"
+      "USER_MANAGEMENT": "User management",
+      "PROJECT": "Project"
     },
     "descriptions": {
-      "ROLE_MANAGEMENT": "Create roles and choose their permissions",
-      "PROJECT_READ": "Views the projects the user is a member of",
-      "PROJECT_CREATE": "Creates new projects, becoming their admin (includes viewing)",
-      "PROJECT_MANAGE_ALL": "Views and manages every project as an admin, even without being a member (includes viewing)",
-      "DEFAULT_WORKFLOW_MANAGE": "Configures the states and transitions of the default workflow, copied into new projects (includes viewing)",
-      "USER_READ": "View the list and details of users",
-      "USER_CREATE": "Create new users (includes viewing)",
-      "USER_UPDATE": "Edit the data of existing users (includes viewing)",
-      "USER_DELETE": "Delete users (includes viewing)",
-      "USER_ROLE_ASSIGNMENT": "Assign and remove user roles (includes viewing)",
-      "USER_PASSWORD_RESET": "Send users the password reset email (includes viewing)"
+      "CORE:ROLE_MANAGEMENT": "Create, edit and delete roles and their permissions",
+      "TASKDULE:PROJECT_READ": "View the projects the user is a member of",
+      "TASKDULE:PROJECT_CREATE": "Create new projects, becoming their admin (includes viewing)",
+      "TASKDULE:PROJECT_JOIN_ALL": "Become an admin of every new project and join the existing ones as an admin (includes viewing)",
+      "TASKDULE:PROJECT_ROLE_MANAGE": "Create, edit and delete project roles and their permissions (includes viewing)",
+      "TASKDULE:DEFAULT_WORKFLOW_MANAGE": "Configure the states and transitions of the default workflow, copied into new projects (includes viewing)",
+      "USER_MANAGEMENT:USER_READ": "View the list and details of users",
+      "USER_MANAGEMENT:USER_CREATE": "Create new users (includes viewing)",
+      "USER_MANAGEMENT:USER_UPDATE": "Edit the data of existing users (includes viewing)",
+      "USER_MANAGEMENT:USER_DELETE": "Delete users (includes viewing)",
+      "USER_MANAGEMENT:USER_ROLE_ASSIGNMENT": "Assign and remove user roles (includes viewing)",
+      "USER_MANAGEMENT:USER_PASSWORD_RESET": "Send users the password reset email (includes viewing)",
+      "TASK_READ": "View the project with its tasks, members and workflow",
+      "TASK_CREATE": "Create tasks, including already assigned ones (includes viewing)",
+      "TASK_UPDATE": "Edit the name, description, priority, state, assignee and order of tasks (includes viewing)",
+      "TASK_DELETE": "Delete any task (includes viewing)",
+      "WORKFLOW_MANAGE": "Configure the states and transitions of the project (includes viewing)",
+      "MEMBER_MANAGE": "Add and remove members and change their role, even to Administrator (includes viewing)",
+      "PROJECT_UPDATE": "Edit the name and description of the project (includes viewing)"
     },
     "provider-descriptions": {
       "CORE": "Platform roles and permissions",
       "TASKDULE": "Projects and their management",
-      "USER_MANAGEMENT": "Platform users and their roles"
+      "USER_MANAGEMENT": "Platform users and their roles",
+      "PROJECT": "What members with the role can do in the project"
     }
   }
 }

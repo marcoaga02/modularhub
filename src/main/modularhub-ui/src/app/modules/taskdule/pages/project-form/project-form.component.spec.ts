@@ -6,12 +6,16 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import {
   ProjectFormComponent,
   ProjectFormConfig,
 } from 'app/modules/taskdule/pages/project-form/project-form.component';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectFormComponent', () => {
   const CREATE = 'modules.taskdule.pages.project-form.create';
@@ -22,7 +26,8 @@ describe('ProjectFormComponent', () => {
     id: 'project-id' as UUID,
     name: 'Sito personale',
     code: 'SP',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
+    permissions: ADMIN_PERMISSIONS,
   };
   const edited: ProjectResponse = { ...project, description: 'Portfolio' };
 

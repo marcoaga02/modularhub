@@ -38,13 +38,15 @@
           cdkDropListAutoScrollStep="6"
           class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-2"
           [cdkDropListData]="column"
+          [cdkDropListDisabled]="readOnly()"
           [cdkDropListEnterPredicate]="canEnter"
           (cdkDropListDropped)="onDrop($event)"
         >
           @for (task of column.tasks; track task.id) {
             <div
               cdkDrag
-              class="shrink-0 cursor-grab scroll-my-2 rounded-lg [&.cdk-drag-anchor]:opacity-40 [&.cdk-drag-placeholder]:opacity-40 [&.cdk-drag-preview]:shadow-lg"
+              class="shrink-0 scroll-my-2 rounded-lg [&.cdk-drag-anchor]:opacity-40 [&.cdk-drag-placeholder]:opacity-40 [&.cdk-drag-preview]:shadow-lg"
+              [class.cursor-grab]="!readOnly()"
               [cdkDragData]="task"
               (cdkDragStarted)="dragged.set(task)"
               (cdkDragEnded)="dragged.set(null)"

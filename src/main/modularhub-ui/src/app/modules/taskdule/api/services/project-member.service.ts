@@ -3,7 +3,6 @@ import { UUID } from 'app/core/api/models/uuid';
 import {
   ProjectMemberApiService,
   ProjectMemberCreateRequest,
-  ProjectRole,
 } from 'app/modules/taskdule/api/generated';
 
 @Injectable({
@@ -24,8 +23,13 @@ export class ProjectMemberService {
     return this.projectMemberApi.addProjectMembers(projectId, members);
   }
 
-  updateRole(projectId: UUID, userId: UUID, role: ProjectRole) {
-    return this.projectMemberApi.updateProjectMember(projectId, userId, { role });
+  /** Makes the current user an admin of the project. */
+  joinProject(projectId: UUID) {
+    return this.projectMemberApi.joinProject(projectId);
+  }
+
+  updateRole(projectId: UUID, userId: UUID, roleId: UUID) {
+    return this.projectMemberApi.updateProjectMember(projectId, userId, { roleId });
   }
 
   removeMember(projectId: UUID, userId: UUID) {

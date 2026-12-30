@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.tuple;
 
 class RoleMapperTest {
 
-    private static final String USERS = "USER_MANAGEMENT";
-    private static final String ROLES = "ROLE_MANAGEMENT";
+    private static final String USERS = "USER_MANAGEMENT:USER_READ";
+    private static final String ROLES = CorePermissions.ROLE_MANAGEMENT;
     private static final String USERS_NAMESPACE = "USER_MANAGEMENT";
     private static final String OTHER_NAMESPACE = "OTHER";
 
@@ -38,13 +38,13 @@ class RoleMapperTest {
     class ToSummary {
 
         @Test
-        void toSummary_shouldExposeUuidAsIdCodeNamespaceAndSystemFlag() {
+        void toSummary_shouldExposeUuidAsIdNamespaceAdminAndSystemFlags() {
             Role role = adminRole();
 
             assertThat(mapper.toSummary(role))
-                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getCode, RoleSummaryDTO::getNamespace,
+                    .extracting(RoleSummaryDTO::getId, RoleSummaryDTO::getNamespace, RoleSummaryDTO::getAdmin,
                             RoleSummaryDTO::getSystem)
-                    .containsExactly(role.getUuid(), SecurityConstants.ADMIN_ROLE_CODE, CorePermissions.NAMESPACE, true);
+                    .containsExactly(role.getUuid(), CorePermissions.NAMESPACE, true, true);
         }
 
         @Test
@@ -76,9 +76,9 @@ class RoleMapperTest {
             Role role = roleInNamespace(USERS_NAMESPACE, "custom", USERS);
 
             assertThat(mapper.toResponse(role))
-                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getCode, RoleResponseDTO::getNamespace,
+                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getNamespace, RoleResponseDTO::getAdmin,
                             RoleResponseDTO::getSystem, RoleResponseDTO::getPermissions, RoleResponseDTO::getUserCount)
-                    .containsExactly(role.getUuid(), null, USERS_NAMESPACE, false, Set.of(USERS), null);
+                    .containsExactly(role.getUuid(), USERS_NAMESPACE, false, false, Set.of(USERS), null);
         }
 
         @Test
@@ -92,10 +92,13 @@ class RoleMapperTest {
         }
 
         @Test
-        void toResponse_shouldExposeCodeAndSystemFlag_whenRoleIsASystemRole() {
-            assertThat(mapper.toResponse(adminRole()))
-                    .extracting(RoleResponseDTO::getCode, RoleResponseDTO::getSystem)
-                    .containsExactly(SecurityConstants.ADMIN_ROLE_CODE, true);
+        void toResponse_shouldExposeOnlyTheSystemFlag_whenRoleIsASystemRoleOtherThanAdmin() {
+            Role role = role("users");
+            role.setCode(USERS_NAMESPACE);
+
+            assertThat(mapper.toResponse(role))
+                    .extracting(RoleResponseDTO::getAdmin, RoleResponseDTO::getSystem)
+                    .containsExactly(false, true);
         }
 
         @Test

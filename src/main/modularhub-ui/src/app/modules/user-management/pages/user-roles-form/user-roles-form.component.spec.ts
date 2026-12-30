@@ -20,6 +20,7 @@ describe('UserRolesFormComponent', () => {
     return {
       id: id as UUID,
       namespace: 'USER_MANAGEMENT',
+      admin: false,
       system: false,
       translations: [{ language: Language.En, name: id, description: `${id} description` }],
     };

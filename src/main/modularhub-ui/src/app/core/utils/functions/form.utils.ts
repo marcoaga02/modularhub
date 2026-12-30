@@ -17,3 +17,9 @@ export function formSnapshot<T extends object>(value: T, unorderedArrays: ArrayK
     ),
   );
 }
+
+export function scrollToFirstInvalid(container: HTMLElement) {
+  container
+    .querySelector('.ng-invalid:not(:has(.ng-invalid))')
+    ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}

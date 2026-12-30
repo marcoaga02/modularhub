@@ -110,10 +110,10 @@ class DefaultWorkflowApiIT extends BaseApiIT {
         }
 
         @Test
-        void createDefaultWorkflowState_shouldReturnForbiddenAndKeepTheDefault_whenUserManagesOnlyTheProjects()
+        void createDefaultWorkflowState_shouldReturnForbiddenAndKeepTheDefault_whenUserCanOnlyJoinTheProjects()
                 throws Exception {
             mockMvc.perform(post(STATES)
-                            .with(jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_MANAGE_ALL))
+                            .with(jwtOf(MANAGER_IDENTITY_ID, TaskdulePermissions.PROJECT_JOIN_ALL))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(
                                     stateRequest("Review", "Revisione", false, false))))

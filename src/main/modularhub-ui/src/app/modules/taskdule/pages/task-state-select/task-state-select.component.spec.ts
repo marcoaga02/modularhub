@@ -40,6 +40,13 @@ describe('TaskStateSelectComponent', () => {
     return fixture.debugElement.query(By.directive(Select));
   }
 
+  it('should not allow to change the state when read only', async () => {
+    fixture.componentRef.setInput('readOnly', true);
+    await fixture.whenStable();
+
+    expect(select()).toBeNull();
+  });
+
   it('should offer the current state and the ones it can move to', () => {
     expect((select().componentInstance as Select).options).toEqual([todo, done]);
   });

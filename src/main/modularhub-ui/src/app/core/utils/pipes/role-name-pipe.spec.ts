@@ -8,6 +8,7 @@ describe('RoleNamePipe', () => {
   const role: RoleSummary = {
     id: 'role-id' as UUID,
     namespace: 'USER_MANAGEMENT',
+    admin: false,
     system: false,
     translations: [
       { language: Language.En, name: 'Operators', description: 'Operators description' },

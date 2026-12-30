@@ -25,8 +25,12 @@ describe('PermissionService', () => {
 
   it('should get the permission catalog grouped by provider', async () => {
     const catalog: PermissionGroup[] = [
-      { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
-      { namespace: 'USER_MANAGEMENT', icon: 'pi pi-user', permissions: ['USER_MANAGEMENT'] },
+      { namespace: 'CORE', icon: 'pi pi-server', permissions: ['CORE:ROLE_MANAGEMENT'] },
+      {
+        namespace: 'USER_MANAGEMENT',
+        icon: 'pi pi-user',
+        permissions: ['USER_MANAGEMENT:USER_READ'],
+      },
     ];
 
     const result = firstValueFrom(service.getPermissionCatalog());

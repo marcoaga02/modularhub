@@ -8,11 +8,17 @@ import { UUID } from 'app/core/api/models/uuid';
 import {
   ProjectMemberResponse,
   ProjectResponse,
-  ProjectRole,
+  ProjectRoleSummary,
 } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
+import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectMemberRoleComponent } from 'app/modules/taskdule/pages/project-member-role/project-member-role.component';
 import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectMemberRoleComponent', () => {
   const SAVE = 'modules.taskdule.pages.project-member-role.save';
@@ -21,16 +27,17 @@ describe('ProjectMemberRoleComponent', () => {
     id: 'project-id' as UUID,
     name: 'ModularHub',
     code: 'MH',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
+    permissions: ADMIN_PERMISSIONS,
   };
   const member: ProjectMemberResponse = {
     userId: 'user-id' as UUID,
     firstname: 'Mario',
     lastname: 'Rossi',
     username: 'm.rossi',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
   };
-  const updated = { ...member, role: ProjectRole.Admin };
+  const updated = { ...member, role: ADMIN_ROLE };
 
   let fixture: ComponentFixture<ProjectMemberRoleComponent>;
   let closedWith: unknown[];
@@ -48,17 +55,18 @@ describe('ProjectMemberRoleComponent', () => {
         { provide: DynamicDialogConfig, useValue: { data: { project, member } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: ProjectMemberService, useValue: projectMemberService },
+        { provide: ProjectRoleService, useValue: { getRoles: () => of([]) } },
       ],
     });
     fixture = TestBed.createComponent(ProjectMemberRoleComponent);
     await fixture.whenStable();
   });
 
-  async function choose(role: ProjectRole) {
+  async function choose(role: ProjectRoleSummary) {
     const options: ProjectRoleOptionsComponent = fixture.debugElement.query(
       By.directive(ProjectRoleOptionsComponent),
     ).componentInstance;
-    options.control().setValue(role);
+    options.control().setValue(role.id);
     await fixture.whenStable();
   }
 
@@ -77,29 +85,29 @@ describe('ProjectMemberRoleComponent', () => {
   it('should allow to save only a different role', async () => {
     expect(button(SAVE).disabled).toBe(true);
 
-    await choose(ProjectRole.Admin);
+    await choose(ADMIN_ROLE);
     expect(button(SAVE).disabled).toBe(false);
 
-    await choose(ProjectRole.Member);
+    await choose(MEMBER_ROLE);
     expect(button(SAVE).disabled).toBe(true);
   });
 
   it('should save the chosen role and close with the updated member', async () => {
-    await choose(ProjectRole.Admin);
+    await choose(ADMIN_ROLE);
 
     await click(SAVE);
 
     expect(projectMemberService.updateRole).toHaveBeenCalledWith(
       project.id,
       member.userId,
-      ProjectRole.Admin,
+      ADMIN_ROLE.id,
     );
     expect(closedWith).toEqual([updated]);
   });
 
   it('should stay open and allow to save again when the role cannot be saved', async () => {
     projectMemberService.updateRole.mockReturnValue(throwError(() => new Error('last admin')));
-    await choose(ProjectRole.Admin);
+    await choose(ADMIN_ROLE);
 
     await click(SAVE);
 
@@ -108,7 +116,7 @@ describe('ProjectMemberRoleComponent', () => {
   });
 
   it('should close without saving', async () => {
-    await choose(ProjectRole.Admin);
+    await choose(ADMIN_ROLE);
 
     await click(CANCEL);
 

@@ -13,6 +13,17 @@
         "breadcrumbs": "Percorso",
         "profile": "Il mio profilo",
         "switch-to": "Passa a"
+      },
+      "role-texts": {
+        "title": "Dati del ruolo",
+        "required": "Campo obbligatorio"
+      },
+      "role-permissions": {
+        "title": "Permessi",
+        "selected-count": "{{selected}} di {{total}} selezionati",
+        "select-all": "Seleziona tutti",
+        "deselect-all": "Deseleziona tutti",
+        "required": "Scegli almeno un permesso"
       }
     },
     "pages": {
@@ -43,16 +54,11 @@
         "system-role": "Ruolo di sistema",
         "system-hint": "I ruoli di sistema sono gestiti dall'applicazione e non si possono modificare.",
         "sections": {
-          "scope": "Ambito",
-          "texts": "Dati del ruolo",
-          "permissions": "Permessi"
+          "scope": "Ambito"
         },
         "errors": {
           "required": "Campo obbligatorio"
         },
-        "selected-count": "{{selected}} di {{total}} selezionati",
-        "select-all": "Seleziona tutti",
-        "deselect-all": "Deseleziona tutti",
         "required-fields": "Campi obbligatori",
         "save": "Salva modifiche",
         "delete": {
@@ -126,13 +132,18 @@
           "code": "Il codice {{value}} è già stato usato da un progetto esistente o eliminato",
           "name": "Esiste già un progetto con nome {{value}}"
         },
-        "not-found": "Progetto non trovato"
+        "not-found": "Progetto non trovato",
+        "permission-required": "Il tuo ruolo nel progetto non consente questa operazione"
       },
       "project-member": {
         "already-exists": "Almeno una delle persone scelte è già membro del progetto",
+        "already-joined": "Sei già membro del progetto",
         "last-admin": "Il progetto deve avere almeno un admin attivo",
         "not-eligible": "Almeno una delle persone scelte non è attiva o non ha accesso a Taskdule",
         "not-found": "Membro del progetto non trovato"
+      },
+      "project-role": {
+        "in-use": "Il ruolo è attualmente assegnato a uno o più membri ({{count}}): cambia il loro ruolo per poterlo eliminare"
       },
       "role": {
         "already-exists": "Esiste già un ruolo con nome {{name}} ({{language}})",
@@ -147,7 +158,6 @@
       },
       "task": {
         "assignee-not-member": "L'assegnatario non è più membro del progetto",
-        "deletion-forbidden": "Solo l'autore del task o un admin del progetto può eliminarlo",
         "not-found": "Task non trovato",
         "transition-not-allowed": "Il task non può passare a questo stato: il suo stato o il workflow potrebbero essere cambiati"
       },
@@ -268,10 +278,6 @@
     "project-member": {
       "name": "Nome",
       "role": "Ruolo",
-      "roles": {
-        "ADMIN": "Amministratore",
-        "MEMBER": "Membro"
-      },
       "username": "Username"
     },
     "task": {
@@ -303,6 +309,9 @@
         "default-workflow-state-editor": {
           "edit-names": "Modifica",
           "names": "Nome dello stato"
+        },
+        "joinable-project-card": {
+          "join": "Entra come amministratore"
         },
         "project-card": {
           "no-description": "Nessuna descrizione"
@@ -356,11 +365,19 @@
               "create": "Crea il primo progetto per organizzare i task del team.",
               "read-only": "I progetti compariranno qui quando ne diventerai membro.",
               "title": "Nessun progetto, per ora"
+            },
+            "no-joinable": {
+              "title": "Nessun altro progetto",
+              "message": "Sei già membro di tutti i progetti."
             }
           },
           "filter-placeholder": "Cerca progetto",
           "new-project": "Nuovo progetto",
-          "title": "Progetti"
+          "title": "Progetti",
+          "views": {
+            "mine": "I miei progetti",
+            "others": "Altri progetti"
+          }
         },
         "project-member-add": {
           "add": "Aggiungi",
@@ -420,10 +437,31 @@
           "title": "Membri",
           "you": "tu"
         },
-        "project-role-options": {
-          "descriptions": {
-            "ADMIN": "Gestisce membri, workflow e impostazioni",
-            "MEMBER": "Vede il progetto e crea i task"
+        "project-role-detail": {
+          "edit-role": "Modifica ruolo",
+          "system-role": "Ruolo di sistema",
+          "admin-hint": "L'Amministratore ha tutti i permessi, è l'unico a poter eliminare il progetto e non si può modificare.",
+          "new-role": "Nuovo ruolo",
+          "required-fields": "Campi obbligatori",
+          "save": "Salva modifiche",
+          "create": "Crea ruolo",
+          "delete": {
+            "title": "Elimina ruolo",
+            "message": "Il ruolo verrà eliminato definitivamente. Continuare?",
+            "in-use": "Un ruolo assegnato a dei membri non si può eliminare"
+          }
+        },
+        "project-role-list": {
+          "title": "Ruoli di progetto",
+          "count": {
+            "one": "{{count}} ruolo",
+            "other": "{{count}} ruoli"
+          },
+          "new-role": "Nuovo ruolo",
+          "system": "Sistema",
+          "members-count": {
+            "one": "1 membro",
+            "other": "{{count}} membri"
           }
         },
         "project-task-keys": {
@@ -470,7 +508,8 @@
             "title": "Elimina task"
           },
           "deletion-message": "Task eliminato con successo",
-          "details": "Dettagli"
+          "details": "Dettagli",
+          "no-description": "Nessuna descrizione"
         },
         "task-filters": {
           "clear": "Azzera",
@@ -500,13 +539,13 @@
               "message": "Nessun task corrisponde alla ricerca o ai filtri.",
               "title": "Nessun task trovato"
             },
-            "title": "Nessun task"
+            "title": "Nessun task",
+            "read-only": "I task del progetto compariranno qui."
           },
           "filtered-count": {
             "one": "{{count}} di {{total}} task",
             "other": "{{count}} di {{total}} task"
           },
-          "loading": "Caricamento dei task…",
           "new-task": "Nuovo task",
           "title": "Task",
           "views": {
@@ -687,39 +726,57 @@
     }
   },
   "permissions": {
-    "ROLE_MANAGEMENT": "Gestione ruoli e permessi",
-    "PROJECT_READ": "Consultazione progetti",
-    "PROJECT_CREATE": "Creazione progetti",
-    "PROJECT_MANAGE_ALL": "Gestione di tutti i progetti",
-    "DEFAULT_WORKFLOW_MANAGE": "Gestione workflow di default",
-    "USER_READ": "Consultazione utenti",
-    "USER_CREATE": "Creazione utenti",
-    "USER_UPDATE": "Modifica utenti",
-    "USER_DELETE": "Eliminazione utenti",
-    "USER_ROLE_ASSIGNMENT": "Assegnazione ruoli",
-    "USER_PASSWORD_RESET": "Reimpostazione password",
+    "CORE:ROLE_MANAGEMENT": "Gestione ruoli e permessi",
+    "TASKDULE:PROJECT_READ": "Consultazione progetti",
+    "TASKDULE:PROJECT_CREATE": "Creazione progetti",
+    "TASKDULE:PROJECT_JOIN_ALL": "Ingresso in tutti i progetti",
+    "TASKDULE:PROJECT_ROLE_MANAGE": "Gestione ruoli di progetto",
+    "TASKDULE:DEFAULT_WORKFLOW_MANAGE": "Gestione workflow di default",
+    "USER_MANAGEMENT:USER_READ": "Consultazione utenti",
+    "USER_MANAGEMENT:USER_CREATE": "Creazione utenti",
+    "USER_MANAGEMENT:USER_UPDATE": "Modifica utenti",
+    "USER_MANAGEMENT:USER_DELETE": "Eliminazione utenti",
+    "USER_MANAGEMENT:USER_ROLE_ASSIGNMENT": "Assegnazione ruoli",
+    "USER_MANAGEMENT:USER_PASSWORD_RESET": "Reimpostazione password",
+    "TASK_READ": "Consultazione",
+    "TASK_CREATE": "Creazione task",
+    "TASK_UPDATE": "Modifica task",
+    "TASK_DELETE": "Eliminazione task",
+    "WORKFLOW_MANAGE": "Gestione workflow",
+    "MEMBER_MANAGE": "Gestione membri",
+    "PROJECT_UPDATE": "Modifica progetto",
     "providers": {
       "CORE": "Piattaforma",
       "TASKDULE": "Taskdule",
-      "USER_MANAGEMENT": "Gestione utenti"
+      "USER_MANAGEMENT": "Gestione utenti",
+      "PROJECT": "Progetto"
     },
     "descriptions": {
-      "ROLE_MANAGEMENT": "Crea ruoli e sceglie i loro permessi",
-      "PROJECT_READ": "Consulta i progetti di cui si è membri",
-      "PROJECT_CREATE": "Crea nuovi progetti, di cui si diventa admin (include la consultazione)",
-      "PROJECT_MANAGE_ALL": "Vede e gestisce tutti i progetti come admin, anche senza esserne membro (include la consultazione)",
-      "DEFAULT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow di default, copiato nei nuovi progetti (include la consultazione)",
-      "USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
-      "USER_CREATE": "Crea nuovi utenti (include la consultazione)",
-      "USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",
-      "USER_DELETE": "Elimina gli utenti (include la consultazione)",
-      "USER_ROLE_ASSIGNMENT": "Assegna e toglie i ruoli agli utenti (include la consultazione)",
-      "USER_PASSWORD_RESET": "Invia agli utenti l'email per reimpostare la password (include la consultazione)"
+      "CORE:ROLE_MANAGEMENT": "Crea, modifica ed elimina i ruoli e i loro permessi",
+      "TASKDULE:PROJECT_READ": "Consulta i progetti di cui si è membri",
+      "TASKDULE:PROJECT_CREATE": "Crea nuovi progetti, di cui si diventa admin (include la consultazione)",
+      "TASKDULE:PROJECT_JOIN_ALL": "Diventa admin di ogni nuovo progetto e può entrare come admin in quelli esistenti (include la consultazione)",
+      "TASKDULE:PROJECT_ROLE_MANAGE": "Crea, modifica ed elimina i ruoli di progetto e i loro permessi (include la consultazione)",
+      "TASKDULE:DEFAULT_WORKFLOW_MANAGE": "Configura stati e transizioni del workflow di default, copiato nei nuovi progetti (include la consultazione)",
+      "USER_MANAGEMENT:USER_READ": "Consulta l'elenco e il dettaglio degli utenti",
+      "USER_MANAGEMENT:USER_CREATE": "Crea nuovi utenti (include la consultazione)",
+      "USER_MANAGEMENT:USER_UPDATE": "Modifica i dati degli utenti esistenti (include la consultazione)",
+      "USER_MANAGEMENT:USER_DELETE": "Elimina gli utenti (include la consultazione)",
+      "USER_MANAGEMENT:USER_ROLE_ASSIGNMENT": "Assegna e toglie i ruoli agli utenti (include la consultazione)",
+      "USER_MANAGEMENT:USER_PASSWORD_RESET": "Invia agli utenti l'email per reimpostare la password (include la consultazione)",
+      "TASK_READ": "Consulta il progetto con i suoi task, membri e workflow",
+      "TASK_CREATE": "Crea task, anche già assegnati (include la consultazione)",
+      "TASK_UPDATE": "Modifica nome, descrizione, priorità, stato, assegnatario e ordine dei task (include la consultazione)",
+      "TASK_DELETE": "Elimina qualsiasi task (include la consultazione)",
+      "WORKFLOW_MANAGE": "Configura stati e transizioni del progetto (include la consultazione)",
+      "MEMBER_MANAGE": "Aggiunge e toglie membri e ne cambia il ruolo, anche in Amministratore (include la consultazione)",
+      "PROJECT_UPDATE": "Modifica nome e descrizione del progetto (include la consultazione)"
     },
     "provider-descriptions": {
       "CORE": "Ruoli e permessi della piattaforma",
       "TASKDULE": "Progetti e loro gestione",
-      "USER_MANAGEMENT": "Utenti della piattaforma e loro ruoli"
+      "USER_MANAGEMENT": "Utenti della piattaforma e loro ruoli",
+      "PROJECT": "Cosa può fare nel progetto chi ha il ruolo"
     }
   }
 }

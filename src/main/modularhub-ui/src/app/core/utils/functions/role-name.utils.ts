@@ -16,3 +16,13 @@ export function getRoleName(role: TranslatedRole, language: string): string {
 export function compareRoles(language: string): (a: SortableRole, b: SortableRole) => number {
   return (a, b) => Number(b.system) - Number(a.system) || a.label.localeCompare(b.label, language);
 }
+
+/** Roles with their name in the given language as label, in the order of `compareRoles`. */
+export function toRoleItems<T extends TranslatedRole & Pick<SortableRole, 'system'>>(
+  roles: T[],
+  language: string,
+): (T & { label: string })[] {
+  return roles
+    .map((role) => ({ ...role, label: getRoleName(role, language) }))
+    .sort(compareRoles(language));
+}

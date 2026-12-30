@@ -1,4 +1,4 @@
-import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { formSnapshot, scrollToFirstInvalid } from 'app/core/utils/functions/form.utils';
 
 describe('formSnapshot', () => {
   it('should be equal for values with the same fields', () => {
@@ -43,5 +43,37 @@ describe('formSnapshot', () => {
     formSnapshot(value, ['ids']);
 
     expect(value.ids).toEqual(['y', 'x']);
+  });
+});
+
+describe('scrollToFirstInvalid', () => {
+  const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+  beforeEach(() => scrollIntoView.mockClear());
+
+  function container(html: string): HTMLElement {
+    const element = document.createElement('div');
+    element.innerHTML = html;
+    return element;
+  }
+
+  it('should scroll to the first invalid field, not to the groups that contain it', () => {
+    const element = container(`
+      <form class="ng-invalid">
+        <input id="valid" class="ng-valid" />
+        <div class="ng-invalid"><input id="first" class="ng-invalid" /></div>
+        <input id="second" class="ng-invalid" />
+      </form>
+    `);
+
+    scrollToFirstInvalid(element);
+
+    expect(scrollIntoView.mock.contexts).toEqual([element.querySelector('#first')]);
+  });
+
+  it('should not scroll when every field is valid', () => {
+    scrollToFirstInvalid(container('<form class="ng-valid"><input class="ng-valid" /></form>'));
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

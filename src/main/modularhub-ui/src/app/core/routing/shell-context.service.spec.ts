@@ -15,7 +15,7 @@ describe('ShellContextService', () => {
     labelKey: 'settings',
     icon: 'pi pi-cog',
     path: 'settings',
-    permission: 'PROJECT_CREATE',
+    permission: 'TASKDULE:PROJECT_CREATE',
   };
   const reports: AppNavItem = { labelKey: 'reports', icon: 'pi pi-chart-bar', path: 'reports' };
   const context: ShellContext = {

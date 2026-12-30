@@ -1,20 +1,24 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.mapper;
 
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.JoinableProjectResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectPermissionDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
-import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ProjectMapperTest {
 
-    private final ProjectMapper mapper = new ProjectMapperImpl();
+    private final ProjectMapper mapper = new ProjectMapperImpl(new ProjectRoleMapperImpl());
 
     @Nested
     class ToDto {
@@ -23,22 +27,55 @@ class ProjectMapperTest {
         void toDto_shouldExposeUuidAsId() {
             Project project = new Project();
 
-            assertThat(mapper.toDto(project, ProjectRole.MEMBER).getId()).isEqualTo(project.getUuid());
+            assertThat(mapper.toDto(project, projectRole("member")).getId()).isEqualTo(project.getUuid());
         }
 
         @Test
-        void toDto_shouldCopyNameDescriptionCodeAndRole() {
-            ProjectResponseDTO dto = mapper.toDto(project("ALPHA"), ProjectRole.ADMIN);
-
-            assertThat(dto)
+        void toDto_shouldCopyNameDescriptionAndCodeOfTheProject() {
+            assertThat(mapper.toDto(project("ALPHA"), projectAdminRole()))
                     .extracting(ProjectResponseDTO::getName, ProjectResponseDTO::getDescription,
-                            ProjectResponseDTO::getCode, ProjectResponseDTO::getRole)
-                    .containsExactly("name-ALPHA", "description-ALPHA", "ALPHA", ProjectRoleDTO.ADMIN);
+                            ProjectResponseDTO::getCode)
+                    .containsExactly("name-ALPHA", "description-ALPHA", "ALPHA");
+        }
+
+        @Test
+        void toDto_shouldExposeTheRoleWithItsPermissions() {
+            ProjectRole role = projectRole("editor", ProjectPermission.TASK_UPDATE);
+
+            ProjectResponseDTO dto = mapper.toDto(project("ALPHA"), role);
+
+            assertThat(dto.getRole().getId()).isEqualTo(role.getUuid());
+            assertThat(dto.getPermissions()).containsExactly(ProjectPermissionDTO.TASK_UPDATE);
+        }
+
+        @Test
+        void toDto_shouldExposeEveryPermission_whenRoleIsAdmin() {
+            assertThat(mapper.toDto(project("ALPHA"), projectAdminRole()).getPermissions())
+                    .containsExactlyInAnyOrder(ProjectPermissionDTO.values());
         }
 
         @Test
         void toDto_shouldReturnNull_whenProjectAndRoleAreNull() {
             assertThat(mapper.toDto(null, null)).isNull();
+        }
+    }
+
+    @Nested
+    class ToJoinableDto {
+
+        @Test
+        void toJoinableDto_shouldExposeUuidNameAndCode() {
+            Project project = project("ALPHA");
+
+            assertThat(mapper.toJoinableDto(project))
+                    .extracting(JoinableProjectResponseDTO::getId, JoinableProjectResponseDTO::getName,
+                            JoinableProjectResponseDTO::getCode)
+                    .containsExactly(project.getUuid(), "name-ALPHA", "ALPHA");
+        }
+
+        @Test
+        void toJoinableDto_shouldReturnNull_whenProjectIsNull() {
+            assertThat(mapper.toJoinableDto(null)).isNull();
         }
     }
 

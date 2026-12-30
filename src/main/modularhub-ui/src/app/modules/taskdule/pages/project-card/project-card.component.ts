@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { MenuItem } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
-import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectPermission, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { projectTasksUrl } from 'app/modules/taskdule/routing/urls';
 
 @Component({
@@ -21,18 +21,22 @@ export class ProjectCardComponent {
   readonly remove = output<ProjectResponse>();
 
   protected readonly tasksUrl = computed(() => projectTasksUrl(this.project().id));
-  protected readonly canManage = computed(() => this.project().role === ProjectRole.Admin);
-  protected readonly menuItems: MenuItem[] = [
-    {
-      label: 'general.button.label.edit',
-      icon: 'pi pi-pencil',
-      command: () => this.edit.emit(this.project()),
-    },
-    {
-      label: 'general.button.label.delete',
-      icon: 'pi pi-trash',
-      danger: true,
-      command: () => this.remove.emit(this.project()),
-    },
-  ];
+  private readonly editItem: MenuItem = {
+    label: 'general.button.label.edit',
+    icon: 'pi pi-pencil',
+    command: () => this.edit.emit(this.project()),
+  };
+  private readonly removeItem: MenuItem = {
+    label: 'general.button.label.delete',
+    icon: 'pi pi-trash',
+    danger: true,
+    command: () => this.remove.emit(this.project()),
+  };
+  protected readonly menuItems = computed(() => {
+    const { permissions, role } = this.project();
+    return [
+      ...(permissions.includes(ProjectPermission.ProjectUpdate) ? [this.editItem] : []),
+      ...(role.admin ? [this.removeItem] : []),
+    ];
+  });
 }

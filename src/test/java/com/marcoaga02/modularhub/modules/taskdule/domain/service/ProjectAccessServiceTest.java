@@ -1,21 +1,26 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.service;
 
+import com.marcoaga02.modularhub.core.api.exception.ApplicationException;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.core.domain.service.AccountService;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectAlreadyJoinedException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAdminRequiredException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectPermissionRequiredException;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
-import com.marcoaga02.modularhub.modules.taskdule.security.ProjectPermissions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,26 +30,26 @@ import java.util.Optional;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProjectAccessServiceTest {
 
     private static final String IDENTITY_ID = "identity-id";
+    private static final ProjectRole ADMIN = projectAdminRole();
+    private static final ProjectRole MEMBER = projectRole("member");
 
     @Mock
     private ProjectRepository projectRepository;
 
     @Mock
     private ProjectMemberRepository projectMemberRepository;
-
-    @Mock
-    private ProjectPermissions projectPermissions;
 
     @Mock
     private AccountService accountService;
@@ -66,18 +71,22 @@ class ProjectAccessServiceTest {
     class VisibleProjects {
 
         @Test
-        void visibleProjects_shouldNotDependOnTheCurrentUser_whenUserManagesAllProjects() {
-            givenManagerOfAllProjects();
-
-            assertThat(projectAccessService.visibleProjects()).isNotNull();
-            verifyNoInteractions(accountService);
-        }
-
-        @Test
-        void visibleProjects_shouldFilterByTheCurrentUser_whenUserDoesNotManageAllProjects() {
+        void visibleProjects_shouldFilterByTheCurrentUser() {
             when(accountService.getCurrentIdentityId()).thenReturn(IDENTITY_ID);
 
             assertThat(projectAccessService.visibleProjects()).isNotNull();
+            verify(accountService).getCurrentIdentityId();
+        }
+    }
+
+    @Nested
+    class JoinableProjects {
+
+        @Test
+        void joinableProjects_shouldFilterByTheCurrentUser() {
+            when(accountService.getCurrentIdentityId()).thenReturn(IDENTITY_ID);
+
+            assertThat(projectAccessService.joinableProjects()).isNotNull();
             verify(accountService).getCurrentIdentityId();
         }
     }
@@ -88,18 +97,9 @@ class ProjectAccessServiceTest {
         @Test
         void getVisibleProject_shouldReturnTheProject_whenUserIsAMember() {
             givenProject();
-            givenRole(ProjectRole.MEMBER);
+            givenRole(MEMBER);
 
             assertThat(projectAccessService.getVisibleProject(projectUuid)).isSameAs(project);
-        }
-
-        @Test
-        void getVisibleProject_shouldReturnTheProject_whenUserManagesAllProjects() {
-            givenProject();
-            givenManagerOfAllProjects();
-
-            assertThat(projectAccessService.getVisibleProject(projectUuid)).isSameAs(project);
-            verifyNoInteractions(projectMemberRepository);
         }
 
         @Test
@@ -119,123 +119,175 @@ class ProjectAccessServiceTest {
     }
 
     @Nested
-    class GetVisibleProjectWithLock {
+    class GetAuthorizedProject {
 
         @Test
-        void getVisibleProjectWithLock_shouldReturnTheLockedProject_whenUserIsAMember() {
-            givenLockedProject();
-            givenRole(ProjectRole.MEMBER);
+        void getAuthorizedProject_shouldReturnTheProject_whenTheRoleHasThePermission() {
+            givenProject();
+            givenRole(projectRole("editor", ProjectPermission.TASK_UPDATE));
 
-            assertThat(projectAccessService.getVisibleProjectWithLock(projectUuid)).isSameAs(project);
+            assertThat(projectAccessService.getAuthorizedProject(projectUuid, ProjectPermission.TASK_UPDATE))
+                    .isSameAs(project);
+        }
+
+        @ParameterizedTest
+        @EnumSource
+        void getAuthorizedProject_shouldReturnTheProject_whenUserIsAdmin(ProjectPermission permission) {
+            givenProject();
+            givenRole(ADMIN);
+
+            assertThat(projectAccessService.getAuthorizedProject(projectUuid, permission)).isSameAs(project);
         }
 
         @Test
-        void getVisibleProjectWithLock_shouldThrowNotFound_whenUserIsNotAMember() {
+        void getAuthorizedProject_shouldThrowForbidden_whenTheRoleHasOnlyOtherPermissions() {
+            givenProject();
+            givenRole(projectRole("editor", ProjectPermission.TASK_UPDATE));
+
+            assertError(() -> projectAccessService.getAuthorizedProject(projectUuid, ProjectPermission.TASK_DELETE),
+                    ProjectPermissionRequiredException.class, TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED);
+        }
+
+        @Test
+        void getAuthorizedProject_shouldThrowNotFound_whenUserIsNotAMember() {
+            givenProject();
+            givenRole(null);
+
+            assertNotFound(() -> projectAccessService.getAuthorizedProject(projectUuid, ProjectPermission.TASK_UPDATE));
+        }
+    }
+
+    @Nested
+    class GetAuthorizedProjectWithLock {
+
+        @Test
+        void getAuthorizedProjectWithLock_shouldReturnTheProject_whenTheRoleHasThePermission() {
+            givenLockedProject();
+            givenRole(projectRole("editor", ProjectPermission.TASK_UPDATE));
+
+            assertThat(projectAccessService.getAuthorizedProjectWithLock(projectUuid, ProjectPermission.TASK_UPDATE))
+                    .isSameAs(project);
+        }
+
+        @ParameterizedTest
+        @EnumSource
+        void getAuthorizedProjectWithLock_shouldReturnTheProject_whenUserIsAdmin(ProjectPermission permission) {
+            givenLockedProject();
+            givenRole(ADMIN);
+
+            assertThat(projectAccessService.getAuthorizedProjectWithLock(projectUuid, permission)).isSameAs(project);
+        }
+
+        @Test
+        void getAuthorizedProjectWithLock_shouldThrowForbidden_whenTheRoleHasOnlyOtherPermissions() {
+            givenLockedProject();
+            givenRole(projectRole("editor", ProjectPermission.TASK_UPDATE));
+
+            assertError(() -> projectAccessService.getAuthorizedProjectWithLock(projectUuid,
+                            ProjectPermission.TASK_DELETE),
+                    ProjectPermissionRequiredException.class, TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED);
+        }
+
+        @Test
+        void getAuthorizedProjectWithLock_shouldThrowNotFound_whenUserIsNotAMember() {
             givenLockedProject();
             givenRole(null);
 
-            assertNotFound(() -> projectAccessService.getVisibleProjectWithLock(projectUuid));
+            assertNotFound(() -> projectAccessService.getAuthorizedProjectWithLock(projectUuid,
+                            ProjectPermission.TASK_UPDATE));
+        }
+    }
+
+    @Nested
+    class GetAdministeredProjectWithLock {
+
+        @Test
+        void getAdministeredProjectWithLock_shouldReturnTheLockedProject_whenUserIsAdmin() {
+            givenLockedProject();
+            givenRole(ADMIN);
+
+            assertThat(projectAccessService.getAdministeredProjectWithLock(projectUuid)).isSameAs(project);
         }
 
         @Test
-        void getVisibleProjectWithLock_shouldThrowNotFound_whenProjectDoesNotExist() {
+        void getAdministeredProjectWithLock_shouldThrowForbidden_whenUserHasEveryPermissionButIsNotAdmin() {
+            givenLockedProject();
+            givenRole(projectRole("almost-admin", ProjectPermission.values()));
+
+            assertError(() -> projectAccessService.getAdministeredProjectWithLock(projectUuid),
+                    ProjectAdminRequiredException.class, TaskduleExceptionCodes.Model.Project.ADMIN_REQUIRED);
+        }
+
+        @Test
+        void getAdministeredProjectWithLock_shouldThrowNotFound_whenUserIsNotAMember() {
+            givenLockedProject();
+            givenRole(null);
+
+            assertNotFound(() -> projectAccessService.getAdministeredProjectWithLock(projectUuid));
+        }
+    }
+
+    @Nested
+    class GetJoinableProjectWithLock {
+
+        @Test
+        void getJoinableProjectWithLock_shouldReturnTheLockedProject_whenUserIsNotAMember() {
+            givenLockedProject();
+            givenRole(null);
+
+            assertThat(projectAccessService.getJoinableProjectWithLock(projectUuid)).isSameAs(project);
+        }
+
+        @Test
+        void getJoinableProjectWithLock_shouldThrowConflict_whenUserIsAlreadyAMember() {
+            givenLockedProject();
+            givenRole(MEMBER);
+
+            assertError(() -> projectAccessService.getJoinableProjectWithLock(projectUuid),
+                    ProjectAlreadyJoinedException.class, TaskduleExceptionCodes.Model.ProjectMember.ALREADY_JOINED);
+        }
+
+        @Test
+        void getJoinableProjectWithLock_shouldThrowNotFound_whenProjectDoesNotExist() {
             when(projectRepository.findWithLockByUuidAndDeletedOnIsNull(projectUuid)).thenReturn(Optional.empty());
 
-            assertNotFound(() -> projectAccessService.getVisibleProjectWithLock(projectUuid));
+            assertNotFound(() -> projectAccessService.getJoinableProjectWithLock(projectUuid));
         }
     }
 
     @Nested
-    class GetManageableProject {
+    class GetCurrentUserRole {
 
         @Test
-        void getManageableProject_shouldReturnTheProject_whenUserIsAdminOfTheProject() {
-            givenProject();
-            givenRole(ProjectRole.ADMIN);
+        void getCurrentUserRole_shouldReturnTheRoleOfTheMember() {
+            givenRole(MEMBER);
 
-            assertThat(projectAccessService.getManageableProject(projectUuid)).isSameAs(project);
+            assertThat(projectAccessService.getCurrentUserRole(project)).isEqualTo(MEMBER);
         }
 
         @Test
-        void getManageableProject_shouldThrowForbidden_whenUserIsOnlyAMember() {
-            givenProject();
-            givenRole(ProjectRole.MEMBER);
-
-            assertAdminRequired(() -> projectAccessService.getManageableProject(projectUuid));
-        }
-
-        @Test
-        void getManageableProject_shouldThrowNotFound_whenUserIsNotAMember() {
-            givenProject();
+        void getCurrentUserRole_shouldThrowNotFound_whenUserIsNotAMember() {
             givenRole(null);
 
-            assertNotFound(() -> projectAccessService.getManageableProject(projectUuid));
+            assertNotFound(() -> projectAccessService.getCurrentUserRole(project));
         }
     }
 
     @Nested
-    class GetManageableProjectWithLock {
+    class GetCurrentUserRoles {
 
         @Test
-        void getManageableProjectWithLock_shouldReturnTheLockedProject_whenUserIsAdminOfTheProject() {
-            givenLockedProject();
-            givenRole(ProjectRole.ADMIN);
-
-            assertThat(projectAccessService.getManageableProjectWithLock(projectUuid)).isSameAs(project);
-        }
-
-        @Test
-        void getManageableProjectWithLock_shouldThrowForbidden_whenUserIsOnlyAMember() {
-            givenLockedProject();
-            givenRole(ProjectRole.MEMBER);
-
-            assertAdminRequired(() -> projectAccessService.getManageableProjectWithLock(projectUuid));
-        }
-    }
-
-    @Nested
-    class GetRole {
-
-        @Test
-        void getRole_shouldReturnTheRoleOfTheMember() {
-            givenRole(ProjectRole.MEMBER);
-
-            assertThat(projectAccessService.getRole(project)).isEqualTo(ProjectRole.MEMBER);
-        }
-
-        @Test
-        void getRole_shouldReturnAdmin_whenUserManagesAllProjects() {
-            givenManagerOfAllProjects();
-
-            assertThat(projectAccessService.getRole(project)).isEqualTo(ProjectRole.ADMIN);
-        }
-    }
-
-    @Nested
-    class GetRoles {
-
-        @Test
-        void getRoles_shouldReturnTheRoleInEachProject() {
+        void getCurrentUserRoles_shouldReturnTheRoleInEachProject() {
             User user = user("user", Language.EN);
             Project other = project("BETA");
             when(accountService.getCurrentIdentityId()).thenReturn(IDENTITY_ID);
             when(projectMemberRepository.findByProjectInAndUserIdentityId(List.of(project, other), IDENTITY_ID))
-                    .thenReturn(List.of(member(project, user, ProjectRole.ADMIN), member(other, user, ProjectRole.MEMBER)));
+                    .thenReturn(List.of(member(project, user, ADMIN), member(other, user, MEMBER)));
 
-            assertThat(projectAccessService.getRoles(List.of(project, other)))
+            assertThat(projectAccessService.getCurrentUserRoles(List.of(project, other)))
                     .containsOnlyKeys(project, other)
-                    .containsEntry(project, ProjectRole.ADMIN)
-                    .containsEntry(other, ProjectRole.MEMBER);
-        }
-
-        @Test
-        void getRoles_shouldReturnAdminForEveryProject_whenUserManagesAllProjects() {
-            givenManagerOfAllProjects();
-
-            assertThat(projectAccessService.getRoles(List.of(project)))
-                    .containsOnlyKeys(project)
-                    .containsEntry(project, ProjectRole.ADMIN);
-            verifyNoInteractions(projectMemberRepository);
+                    .containsEntry(project, ADMIN)
+                    .containsEntry(other, MEMBER);
         }
     }
 
@@ -247,22 +299,18 @@ class ProjectAccessServiceTest {
         when(projectRepository.findWithLockByUuidAndDeletedOnIsNull(projectUuid)).thenReturn(Optional.of(project));
     }
 
-    private void givenManagerOfAllProjects() {
-        when(projectPermissions.canManageAllProjects()).thenReturn(true);
-    }
-
     private void givenRole(ProjectRole role) {
         when(accountService.getCurrentIdentityId()).thenReturn(IDENTITY_ID);
         when(projectMemberRepository.findRole(project, IDENTITY_ID)).thenReturn(Optional.ofNullable(role));
     }
 
     private static void assertNotFound(ThrowingCallable call) {
-        assertThatThrownBy(call).isInstanceOfSatisfying(ProjectNotFoundException.class,
-                ex -> assertThat(ex.getErrorCode()).isEqualTo(TaskduleExceptionCodes.Model.Project.NOT_FOUND));
+        assertError(call, ProjectNotFoundException.class, TaskduleExceptionCodes.Model.Project.NOT_FOUND);
     }
 
-    private static void assertAdminRequired(ThrowingCallable call) {
-        assertThatThrownBy(call).isInstanceOfSatisfying(ProjectAdminRequiredException.class,
-                ex -> assertThat(ex.getErrorCode()).isEqualTo(TaskduleExceptionCodes.Model.Project.ADMIN_REQUIRED));
+    private static void assertError(ThrowingCallable call, Class<? extends ApplicationException> type,
+                                    String errorCode) {
+        assertThatThrownBy(call)
+                .isInstanceOfSatisfying(type, ex -> assertThat(ex.getErrorCode()).isEqualTo(errorCode));
     }
 }

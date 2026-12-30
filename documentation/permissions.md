@@ -10,9 +10,12 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ## Rules
 
+- **Prefix**: a permission is named `<NAMESPACE>:<PERMISSION>`. The application does not start if two namespaces have the
+  same name or if a permission does not start with its own namespace, so two modules can never share a permission.
 - **One scope per role**: every role belongs to exactly one namespace (its scope), chosen when the role is created
   and not changeable afterwards. A custom role can only contain permissions of its own namespace; a user who needs
   permissions of several namespaces gets one role per namespace.
+- **At least one permission**: a custom role, of the application or of the projects, cannot be saved without permissions.
 - **Implicit read**: any permission of a module allows viewing its data.
 - **Hidden actions**: the frontend does not show actions the user is not allowed to perform. A disabled action means a
   data constraint (e.g. deleting your own account), not a missing permission.
@@ -21,49 +24,57 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### Core (`CORE`)
 
-| Permission        | Allows                                                    | Endpoints                                 |
-|-------------------|-----------------------------------------------------------|-------------------------------------------|
-| `ROLE_MANAGEMENT` | Viewing, creating and editing roles; reading the catalog  | `/roles`, `/roles/{uuid}`, `/permissions` |
+| Permission             | Allows                                                   | Endpoints                                 |
+|------------------------|----------------------------------------------------------|-------------------------------------------|
+| `CORE:ROLE_MANAGEMENT` | Viewing, creating and editing roles; reading the catalog | `/roles`, `/roles/{uuid}`, `/permissions` |
 
 ### Taskdule (`TASKDULE`)
 
-| Permission                | Allows                                                                 | Endpoints                                                        |
-|---------------------------|------------------------------------------------------------------------|------------------------------------------------------------------|
-| `PROJECT_READ`            | Entering Taskdule and viewing the projects the user is a member of     | `GET /taskdule/projects`, `GET /taskdule/projects/{projectUuid}` |
-| `PROJECT_CREATE`          | Creating projects, becoming their admin                                | `POST /taskdule/projects`                                        |
-| `PROJECT_MANAGE_ALL`      | Viewing and managing every project as an admin, without being a member | everything under `/taskdule/projects/{projectUuid}`              |
-| `DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow         | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow`       |
+| Permission                         | Allows                                                                                       | Endpoints                                                                          |
+|------------------------------------|----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| `TASKDULE:PROJECT_READ`            | Entering Taskdule and viewing the projects the user is a member of                           | `GET /taskdule/projects`, `GET /taskdule/projects/{projectUuid}`                   |
+| `TASKDULE:PROJECT_CREATE`          | Creating projects, becoming their admin                                                      | `POST /taskdule/projects`                                                          |
+| `TASKDULE:PROJECT_JOIN_ALL`        | Becoming an admin of every new project; viewing the other projects and joining them as admin | `GET /taskdule/joinable-projects`, `POST /taskdule/projects/{projectUuid}/join`    |
+| `TASKDULE:PROJECT_ROLE_MANAGE`     | Creating, editing and deleting the project roles                                             | `POST /taskdule/project-roles`, `PUT`, `DELETE /taskdule/project-roles/{roleUuid}` |
+| `TASKDULE:DEFAULT_WORKFLOW_MANAGE` | Configuring the states and transitions of the default workflow                               | `POST`, `PUT`, `DELETE` under `/taskdule/default-workflow`                         |
 
 Any Taskdule permission also allows entering the module and viewing the default workflow
-(`GET /taskdule/default-workflow`).
+(`GET /taskdule/default-workflow`) and the project roles (`GET /taskdule/project-roles`).
 
 #### Project roles
 
-What a user can do inside a project depends only on their role in that project, not on the permissions above
-(`PROJECT_MANAGE_ALL` counts as `ADMIN` in every project):
+The permissions above decide what a user can do outside the projects. What they can do inside a project depends only on
+their role in that project, and no permission above replaces it. The roles are shared by all the projects, every member
+has exactly one, and they are made of these permissions:
 
-| Action                                                       | `ADMIN` | `MEMBER` |
-|--------------------------------------------------------------|---------|----------|
-| Viewing the project, its members, its workflow and its tasks | yes     | yes      |
-| Creating tasks, assigned to any member or to nobody          | yes     | yes      |
-| Editing any task of the project                              | yes     | yes      |
-| Reordering the tasks of the project                          | yes     | yes      |
-| Deleting a task                                              | yes     | own only |
-| Editing and deleting the project                             | yes     | no       |
-| Configuring the states and transitions of its workflow       | yes     | no       |
-| Adding and removing members, changing their role             | yes     | no       |
+| Project permission | Allows                                                                     | Member |
+|--------------------|----------------------------------------------------------------------------|--------|
+| `TASK_READ`        | Viewing the project with its tasks, members and workflow                   | no     |
+| `TASK_CREATE`      | Creating tasks, assigned to any member or to nobody                        | yes    |
+| `TASK_UPDATE`      | Editing name, description, priority, state, assignee and order of any task | yes    |
+| `TASK_DELETE`      | Deleting any task                                                          | no     |
+| `WORKFLOW_MANAGE`  | Configuring the states and transitions of the workflow of the project      | no     |
+| `MEMBER_MANAGE`    | Adding and removing members and changing their role, also to Administrator | no     |
+| `PROJECT_UPDATE`   | Editing name and description of the project                                | no     |
 
+- Two roles are created at the first startup. **Administrator** cannot be changed or deleted, has every permission and is
+  the only one who can delete the project. **Member** can be edited and deleted like any other role; once deleted it is
+  not created again.
+- Every role has at least one permission and each of them includes viewing the project, its members, its workflow and its
+  tasks: every member can. `TASK_READ` is for the roles that can only view.
 - A user who is not a member does not see the project: it is not in the list and its endpoints answer 404. A member
-  without the required role gets 403.
-- Whoever creates a project becomes its `ADMIN`. Adding, removing or demoting members always leaves at least one active
-  admin (not disabled). If the only admin is disabled or deleted from User Management, a user with
-  `PROJECT_MANAGE_ALL` can appoint another one.
+  whose role lacks the required permission gets 403.
+- Whoever creates a project becomes its Administrator, together with every active user with `TASKDULE:PROJECT_JOIN_ALL`
+  (system roles `ADMIN` and `TASKDULE` included). From then on they are members like the others: they can be removed or get
+  another role.
+- Adding, removing or demoting members always leaves at least one active admin (not disabled). If the only admin is
+  disabled or deleted from User Management, a user with `TASKDULE:PROJECT_JOIN_ALL` can join the project and appoint
+  another one.
+- A role assigned to at least one member cannot be deleted. Deleting a project also deletes its memberships.
 - Only active users with at least one Taskdule permission can be added.
-- A member can delete only the tasks they created. A deleted task is no longer visible and does not count among the
-  tasks of its state.
-- Only members can be assigned a task, so a user with `PROJECT_MANAGE_ALL` must be added to the project first. Removing a
-  member leaves their tasks unassigned; deleting a user from User Management does the same in every project and removes
-  their memberships.
+- A deleted task is no longer visible and does not count among the tasks of its state.
+- Only members can be assigned a task. Removing a member leaves their tasks unassigned; deleting a user from User
+  Management does the same in every project and removes their memberships.
 - The name and the code are unique among all the projects, so the error on a duplicate can refer to a project the user
   does not see.
 
@@ -79,16 +90,17 @@ another state of the project, chosen by the user. Taskdule has no sample roles y
 
 ### User Management (`USER_MANAGEMENT`)
 
-| Permission             | Allows                                 | Endpoints                                                                                |
-|------------------------|----------------------------------------|------------------------------------------------------------------------------------------|
-| `USER_READ`            | Viewing the user list and details      | `GET /user-management/users`, `GET /user-management/users/{uuid}`                        |
-| `USER_CREATE`          | Creating users                         | `POST /user-management/users`                                                            |
-| `USER_UPDATE`          | Editing existing users                 | `PUT /user-management/users/{uuid}`                                                      |
-| `USER_DELETE`          | Deleting users                         | `DELETE /user-management/users/{uuid}`                                                   |
-| `USER_ROLE_ASSIGNMENT` | Assigning and removing user roles      | `GET /user-management/users/assignable-roles`, `PUT /user-management/users/{uuid}/roles` |
-| `USER_PASSWORD_RESET`  | Sending users the password reset email | `POST /user-management/users/{uuid}/reset-password`                                      |
+| Permission                             | Allows                                 | Endpoints                                                                                |
+|----------------------------------------|----------------------------------------|------------------------------------------------------------------------------------------|
+| `USER_MANAGEMENT:USER_READ`            | Viewing the user list and details      | `GET /user-management/users`, `GET /user-management/users/{uuid}`                        |
+| `USER_MANAGEMENT:USER_CREATE`          | Creating users                         | `POST /user-management/users`                                                            |
+| `USER_MANAGEMENT:USER_UPDATE`          | Editing existing users                 | `PUT /user-management/users/{uuid}`                                                      |
+| `USER_MANAGEMENT:USER_DELETE`          | Deleting users                         | `DELETE /user-management/users/{uuid}`                                                   |
+| `USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` | Assigning and removing user roles      | `GET /user-management/users/assignable-roles`, `PUT /user-management/users/{uuid}/roles` |
+| `USER_MANAGEMENT:USER_PASSWORD_RESET`  | Sending users the password reset email | `POST /user-management/users/{uuid}/reset-password`                                      |
 
-Roles are changed only through `PUT /user-management/users/{uuid}/roles`, so `USER_ROLE_ASSIGNMENT` is enough on its own:
+Roles are changed only through `PUT /user-management/users/{uuid}/roles`, so `USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` is
+enough on its own:
 the user create and update requests carry no roles, and a new user starts without any.
 
 ## Sample roles
@@ -96,11 +108,11 @@ the user create and update requests carry no roles, and a new user starts withou
 If no custom role exists, these roles are created at startup and can be edited like any other (disable them with
 `MODULARHUB_SAMPLE_ROLES_ENABLED=false`):
 
-| Role                | Scope             | Permissions                                         |
-|---------------------|-------------------|-----------------------------------------------------|
-| User viewer         | `USER_MANAGEMENT` | `USER_READ`                                         |
-| User editor         | `USER_MANAGEMENT` | `USER_UPDATE`, `USER_PASSWORD_RESET`                |
-| User access manager | `USER_MANAGEMENT` | `USER_CREATE`, `USER_UPDATE`, `USER_ROLE_ASSIGNMENT` |
+| Role                | Scope             | Permissions                                                                                          |
+|---------------------|-------------------|------------------------------------------------------------------------------------------------------|
+| User viewer         | `USER_MANAGEMENT` | `USER_MANAGEMENT:USER_READ`                                                                          |
+| User editor         | `USER_MANAGEMENT` | `USER_MANAGEMENT:USER_UPDATE`, `USER_MANAGEMENT:USER_PASSWORD_RESET`                                 |
+| User access manager | `USER_MANAGEMENT` | `USER_MANAGEMENT:USER_CREATE`, `USER_MANAGEMENT:USER_UPDATE`, `USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` |
 
 To also let the user access manager define roles, assign them the core system role (`CORE`) as well.
 

@@ -31,14 +31,14 @@ class PermissionControllerTest extends BaseControllerTest {
     void getPermissionCatalog_shouldReturnOkWithTheGroupsInTheServiceOrder() throws Exception {
         when(permissionService.getPermissionCatalog()).thenReturn(List.of(
                 new PermissionGroupDTO().namespace(CorePermissions.NAMESPACE).permissions(List.of(CorePermissions.ROLE_MANAGEMENT)),
-                new PermissionGroupDTO().namespace("USER_MANAGEMENT").permissions(List.of("USER_MANAGEMENT", "USER_EXPORT"))));
+                new PermissionGroupDTO().namespace("USER_MANAGEMENT").permissions(List.of("USER_MANAGEMENT:USER_READ", "USER_MANAGEMENT:USER_CREATE"))));
 
         perform(get(PERMISSIONS))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$[*].namespace", contains(CorePermissions.NAMESPACE, "USER_MANAGEMENT")))
                 .andExpect(jsonPath("$[0].permissions", contains(CorePermissions.ROLE_MANAGEMENT)))
-                .andExpect(jsonPath("$[1].permissions", contains("USER_MANAGEMENT", "USER_EXPORT")));
+                .andExpect(jsonPath("$[1].permissions", contains("USER_MANAGEMENT:USER_READ", "USER_MANAGEMENT:USER_CREATE")));
 
         verify(permissionService).getPermissionCatalog();
     }

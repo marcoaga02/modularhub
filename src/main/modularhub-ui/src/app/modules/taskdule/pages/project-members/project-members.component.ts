@@ -19,6 +19,7 @@ import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/ret
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { ProjectMemberResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import {
@@ -35,7 +36,6 @@ import {
 } from 'app/modules/taskdule/pages/project-member-role/project-member-role.component';
 import { isOnlyAdmin } from 'app/modules/taskdule/pages/project-members/project-members.utils';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 @Component({
   selector: 'app-project-members',
@@ -48,6 +48,7 @@ import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permis
     TableModule,
     Tag,
     Tooltip,
+    RoleNamePipe,
     TemplateItemDirective,
     ItemCountComponent,
   ],
@@ -123,14 +124,12 @@ export class ProjectMembersComponent {
 
   private onRemove(member: ProjectMemberResponse) {
     const isCurrentUser = this.isCurrentUser(member);
-    const keepsAccess =
-      isCurrentUser && this.accountService.hasPermission(TaskdulePermissions.PROJECT_MANAGE_ALL);
 
     this.dialogService
       .open<ProjectMemberRemoveComponent, ProjectMemberRemoveConfig>(ProjectMemberRemoveComponent, {
         ...FORM_DIALOG_CONFIG,
         width: '24rem',
-        data: { projectId: this.project.id, member, isCurrentUser, keepsAccess },
+        data: { projectId: this.project.id, member, isCurrentUser },
       })
       ?.onClose.subscribe((removed: ProjectMemberResponse | undefined) => {
         if (!removed) {
@@ -138,7 +137,7 @@ export class ProjectMembersComponent {
         }
 
         this.showSuccess(isCurrentUser ? 'left' : 'removed');
-        if (isCurrentUser && !keepsAccess) {
+        if (isCurrentUser) {
           void this.router.navigateByUrl(PROJECT_LIST_URL);
         } else {
           this.loadMembers();

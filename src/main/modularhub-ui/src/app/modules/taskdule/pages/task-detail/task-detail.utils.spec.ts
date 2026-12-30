@@ -1,15 +1,11 @@
-import { Account } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import {
-  ProjectResponse,
-  ProjectRole,
   TaskDetailResponse,
   TaskPriority,
   TaskUserResponse,
   WorkflowStateResponse,
 } from 'app/modules/taskdule/api/generated';
 import {
-  canDeleteTask,
   selectableStates,
   taskAudit,
   withAssignee,
@@ -78,34 +74,6 @@ describe('withAssignee', () => {
 
   it('should keep the people when nobody is assigned', () => {
     expect(withAssignee([anna], undefined)).toEqual([anna]);
-  });
-});
-
-describe('canDeleteTask', () => {
-  const member = projectWith(ProjectRole.Member);
-
-  function projectWith(role: ProjectRole): ProjectResponse {
-    return { id: 'project-id' as UUID, name: 'Website', code: 'WEB', role };
-  }
-
-  function accountOf(username: string) {
-    return { username } as Account;
-  }
-
-  it('should allow an admin of the project to delete the task of another user', () => {
-    expect(canDeleteTask(task, projectWith(ProjectRole.Admin), accountOf('anna'))).toBe(true);
-  });
-
-  it('should allow the author to delete the task', () => {
-    expect(canDeleteTask(task, member, accountOf('mario'))).toBe(true);
-  });
-
-  it('should not allow another member to delete the task', () => {
-    expect(canDeleteTask(task, member, accountOf('anna'))).toBe(false);
-  });
-
-  it('should not allow a member to delete a task without author', () => {
-    expect(canDeleteTask({ ...task, createdBy: undefined }, member, accountOf('anna'))).toBe(false);
   });
 });
 

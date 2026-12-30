@@ -28,11 +28,11 @@ class ProjectMemberControllerSecurityTest extends BaseControllerSecurityTest {
     private static final String MEMBER_URL = MEMBERS_URL + "/user-uuid";
 
     private static final String CREATE_BODY = """
-            {"userIds": ["user-uuid"], "role": "MEMBER"}
+            {"userIds": ["user-uuid"], "roleId": "role-uuid"}
             """;
 
     private static final String UPDATE_BODY = """
-            {"role": "MEMBER"}
+            {"roleId": "role-uuid"}
             """;
 
     @MockitoBean
@@ -113,6 +113,36 @@ class ProjectMemberControllerSecurityTest extends BaseControllerSecurityTest {
 
         @Test
         void addProjectMembers_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(projectMemberService);
+        }
+    }
+
+    @Nested
+    class JoinProject {
+
+        private MockHttpServletRequestBuilder request() {
+            return post(PROJECT_URL + "/join");
+        }
+
+        @Test
+        void joinProject_shouldReturnNoContent_whenUserHasJoinAllPermission() throws Exception {
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_JOIN_ALL).andExpect(status().isNoContent());
+        }
+
+        @Test
+        void joinProject_shouldReturnForbidden_whenUserHasOnlyOtherTaskdulePermissions() throws Exception {
+            assertForbidden(request(),
+                    TaskdulePermissions.PROJECT_READ,
+                    TaskdulePermissions.PROJECT_CREATE,
+                    TaskdulePermissions.PROJECT_ROLE_MANAGE);
+
+            verifyNoInteractions(projectMemberService);
+        }
+
+        @Test
+        void joinProject_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
             assertUnauthorized(request());
 
             verifyNoInteractions(projectMemberService);

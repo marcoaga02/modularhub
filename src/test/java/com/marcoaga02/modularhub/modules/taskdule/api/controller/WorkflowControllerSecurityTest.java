@@ -50,7 +50,8 @@ class WorkflowControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.PROJECT_JOIN_ALL,
+                TaskdulePermissions.PROJECT_ROLE_MANAGE,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getWorkflow_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {

@@ -1,6 +1,6 @@
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { groupRolesByScope, upsertRole } from 'app/core/pages/role-list/role-list.utils';
+import { groupRolesByScope } from 'app/core/pages/role-list/role-list.utils';
 
 describe('role list utils', () => {
   function role(
@@ -13,6 +13,7 @@ describe('role list utils', () => {
     return {
       id: id as UUID,
       namespace,
+      admin: false,
       system,
       translations: [
         { language: Language.En, name: en, description: `${en} description` },
@@ -42,8 +43,12 @@ describe('role list utils', () => {
   const auditor = role('auditor', 'USER_MANAGEMENT', false, 'Auditor', 'Revisore');
 
   const catalog: PermissionGroup[] = [
-    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
-    { namespace: 'USER_MANAGEMENT', icon: 'pi pi-user', permissions: ['USER_READ'] },
+    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['CORE:ROLE_MANAGEMENT'] },
+    {
+      namespace: 'USER_MANAGEMENT',
+      icon: 'pi pi-user',
+      permissions: ['USER_MANAGEMENT:USER_READ'],
+    },
   ];
 
   describe('groupRolesByScope', () => {
@@ -112,30 +117,6 @@ describe('role list utils', () => {
 
     it('should return no groups when there are no roles', () => {
       expect(groupRolesByScope(catalog, [], Language.En)).toEqual([]);
-    });
-  });
-
-  describe('upsertRole', () => {
-    it('should replace the role with the same id keeping its position', () => {
-      const renamed = { ...projectManager, permissions: ['USER_READ'] };
-
-      expect(upsertRole([admin, projectManager, auditor], renamed)).toEqual([
-        admin,
-        renamed,
-        auditor,
-      ]);
-    });
-
-    it('should append the role when no role has its id', () => {
-      expect(upsertRole([admin], auditor)).toEqual([admin, auditor]);
-    });
-
-    it('should not modify the given roles', () => {
-      const roles = [admin];
-
-      upsertRole(roles, auditor);
-
-      expect(roles).toEqual([admin]);
     });
   });
 });

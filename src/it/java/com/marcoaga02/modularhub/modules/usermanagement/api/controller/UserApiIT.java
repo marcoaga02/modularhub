@@ -167,9 +167,10 @@ class UserApiIT extends BaseApiIT {
             mockMvc.perform(get("/user-management/users/assignable-roles").with(asAdmin()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(5))
-                    .andExpect(jsonPath("$[*].code", contains(SecurityConstants.ADMIN_ROLE_CODE,
-                            CorePermissions.NAMESPACE, TaskdulePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
-                            null)))
+                    .andExpect(jsonPath("$[*].admin", contains(true, false, false, false, false)))
+                    .andExpect(jsonPath("$[*].namespace", contains(CorePermissions.NAMESPACE, CorePermissions.NAMESPACE,
+                            TaskdulePermissions.NAMESPACE, UserManagementPermissions.NAMESPACE,
+                            UserManagementPermissions.NAMESPACE)))
                     .andExpect(jsonPath("$[4].translations[*].name", contains("custom", "custom")))
                     .andExpect(jsonPath("$[*].system", contains(true, true, true, true, false)));
         }

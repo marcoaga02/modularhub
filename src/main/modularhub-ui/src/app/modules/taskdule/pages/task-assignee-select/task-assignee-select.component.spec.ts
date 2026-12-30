@@ -49,6 +49,13 @@ describe('TaskAssigneeSelectComponent', () => {
     select().injector.get(NgModel).viewToModelUpdate(assigneeId);
   }
 
+  it('should not allow to change the assignee when read only', async () => {
+    fixture.componentRef.setInput('readOnly', true);
+    await fixture.whenStable();
+
+    expect(select()).toBeNull();
+  });
+
   it('should offer nobody first, then the current user and the other members', () => {
     const { options } = select().componentInstance as Select;
 

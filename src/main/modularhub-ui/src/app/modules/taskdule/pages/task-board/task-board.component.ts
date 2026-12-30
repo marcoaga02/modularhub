@@ -54,6 +54,7 @@ export class TaskBoardComponent {
   readonly tasks = input.required<TaskResponse[]>();
   readonly workflow = input.required<WorkflowResponse>();
   readonly loading = input(false);
+  readonly readOnly = input(false);
   readonly stateChange = output<TaskStateChange>();
 
   private readonly cards = viewChildren<CdkDrag<TaskResponse>>(CdkDrag);

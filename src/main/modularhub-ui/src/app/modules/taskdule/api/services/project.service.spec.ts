@@ -8,13 +8,16 @@ import { UUID } from 'app/core/api/models/uuid';
 import {
   ProjectCreateRequest,
   ProjectResponse,
-  ProjectRole,
   ProjectSortField,
   ProjectUpdateRequest,
   provideApi,
 } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectService', () => {
   const apiUrl = 'http://test/api';
@@ -24,7 +27,8 @@ describe('ProjectService', () => {
     name: 'ModularHub',
     description: 'Modular platform',
     code: 'MH',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
+    permissions: ADMIN_PERMISSIONS,
   };
 
   let service: ProjectService;
@@ -57,6 +61,25 @@ describe('ProjectService', () => {
 
     const response = await result;
     expect(response.body).toEqual([project]);
+    expect(response.headers.get(HttpHeader.TotalCount)).toBe('1');
+  });
+
+  it('should get the page of the joinable projects matching the criteria', async () => {
+    const joinable = { id: projectId, name: 'ModularHub', code: 'MH' };
+    const criteria = new ProjectCriteria(40, 20, { text: 'modular' }, ProjectSortField.Code);
+
+    const result = firstValueFrom(service.getJoinableProjects(criteria));
+
+    const request = httpTesting.expectOne((r) => r.url === `${apiUrl}/taskdule/joinable-projects`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('text')).toBe('modular');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('size')).toBe('20');
+    expect(request.request.params.get('sort')).toBe('code');
+    request.flush([joinable], { headers: { [HttpHeader.TotalCount]: '1' } });
+
+    const response = await result;
+    expect(response.body).toEqual([joinable]);
     expect(response.headers.get(HttpHeader.TotalCount)).toBe('1');
   });
 

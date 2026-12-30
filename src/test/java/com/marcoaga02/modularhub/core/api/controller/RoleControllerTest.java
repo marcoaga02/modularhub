@@ -57,7 +57,7 @@ class RoleControllerTest extends BaseControllerTest {
     private static final String ROLE_NAME = "Operators";
     private static final String ROLES = "/roles";
     private static final String ROLE = "/roles/{uuid}";
-    private static final String USERS_PERMISSION = "USER_MANAGEMENT";
+    private static final String USERS_PERMISSION = "USER_MANAGEMENT:USER_READ";
     private static final String NAMESPACE = "USER_MANAGEMENT";
     private static final String FIELDS = "$.params." + GlobalExceptionHandler.FIELDS_PARAM;
 
@@ -188,6 +188,15 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenPermissionsAreEmpty() throws Exception {
+            perform(json(post(ROLES), createRequest().permissions(Set.of())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("permissions"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
         void createRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreMissing() throws Exception {
             perform(json(post(ROLES), createRequest().translations(null)))
                     .andExpect(status().isBadRequest())
@@ -238,13 +247,13 @@ class RoleControllerTest extends BaseControllerTest {
         void createRole_shouldReturnBadRequestWithNamespaceAndPermissions_whenAPermissionIsOutsideTheNamespace() throws Exception {
             RoleCreateRequestDTO request = createRequest();
             when(roleService.createRole(request))
-                    .thenThrow(new RolePermissionOutsideNamespaceException(NAMESPACE, Set.of("ROLE_MANAGEMENT")));
+                    .thenThrow(new RolePermissionOutsideNamespaceException(NAMESPACE, Set.of(CorePermissions.ROLE_MANAGEMENT)));
 
             perform(json(post(ROLES), request))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.PERMISSION_OUTSIDE_NAMESPACE))
                     .andExpect(jsonPath("$.params.namespace").value(NAMESPACE))
-                    .andExpect(jsonPath("$.params.permissions").value("ROLE_MANAGEMENT"));
+                    .andExpect(jsonPath("$.params.permissions").value(CorePermissions.ROLE_MANAGEMENT));
         }
 
         @Test
@@ -310,7 +319,7 @@ class RoleControllerTest extends BaseControllerTest {
 
         @Test
         void updateRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreMissing() throws Exception {
-            perform(put(ROLE, ROLE_ID).contentType(MediaType.APPLICATION_JSON).content("{\"permissions\": []}"))
+            perform(put(ROLE, ROLE_ID).contentType(MediaType.APPLICATION_JSON).content("{\"permissions\": [\"USERS\"]}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("translations"));
 
@@ -329,6 +338,15 @@ class RoleControllerTest extends BaseControllerTest {
         @Test
         void updateRole_shouldReturnBadRequestWithInvalidFields_whenPermissionsAreMissing() throws Exception {
             perform(json(put(ROLE, ROLE_ID), updateRequest().permissions(null)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("permissions"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void updateRole_shouldReturnBadRequestWithInvalidFields_whenPermissionsAreEmpty() throws Exception {
+            perform(json(put(ROLE, ROLE_ID), updateRequest().permissions(Set.of())))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("permissions"));
 

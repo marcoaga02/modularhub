@@ -15,13 +15,12 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskPriorityUpdateRequ
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskAssigneeNotMemberException;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskDeletionForbiddenException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskTransitionNotAllowedException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
-import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
@@ -93,7 +92,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponseDTO createTask(String projectUuid, TaskCreateRequestDTO dto) {
-        Project project = projectAccessService.getVisibleProjectWithLock(projectUuid);
+        Project project = projectAccessService.getAuthorizedProjectWithLock(projectUuid, ProjectPermission.TASK_CREATE);
         dto.setName(dto.getName().strip());
         dto.setDescription(blankToNull(dto.getDescription()));
 
@@ -109,7 +108,7 @@ public class TaskService {
 
     @Transactional
     public TaskDetailResponseDTO updateName(String projectUuid, String taskUuid, TaskNameUpdateRequestDTO dto) {
-        Task task = findTaskForChange(projectUuid, taskUuid);
+        Task task = findTaskForChange(projectUuid, taskUuid, ProjectPermission.TASK_UPDATE);
 
         task.setName(dto.getName().strip());
 
@@ -119,7 +118,7 @@ public class TaskService {
     @Transactional
     public TaskDetailResponseDTO updateDescription(String projectUuid, String taskUuid,
                                                    TaskDescriptionUpdateRequestDTO dto) {
-        Task task = findTaskForChange(projectUuid, taskUuid);
+        Task task = findTaskForChange(projectUuid, taskUuid, ProjectPermission.TASK_UPDATE);
 
         task.setDescription(blankToNull(dto.getDescription()));
 
@@ -128,7 +127,7 @@ public class TaskService {
 
     @Transactional
     public TaskDetailResponseDTO updatePriority(String projectUuid, String taskUuid, TaskPriorityUpdateRequestDTO dto) {
-        Task task = findTaskForChange(projectUuid, taskUuid);
+        Task task = findTaskForChange(projectUuid, taskUuid, ProjectPermission.TASK_UPDATE);
 
         task.setPriority(taskMapper.toPriority(dto.getPriority()));
 
@@ -137,7 +136,7 @@ public class TaskService {
 
     @Transactional
     public TaskDetailResponseDTO updateState(String projectUuid, String taskUuid, TaskStateUpdateRequestDTO dto) {
-        Task task = findTaskForChange(projectUuid, taskUuid);
+        Task task = findTaskForChange(projectUuid, taskUuid, ProjectPermission.TASK_UPDATE);
         WorkflowState current = task.getState();
         WorkflowState target = WorkflowRules.findStateOrElseThrow(
                 workflowStateRepository.findByProjectOrderByPosition(task.getProject()), dto.getStateId());
@@ -153,7 +152,7 @@ public class TaskService {
 
     @Transactional
     public TaskDetailResponseDTO updateAssignee(String projectUuid, String taskUuid, TaskAssigneeUpdateRequestDTO dto) {
-        Task task = findTaskForChange(projectUuid, taskUuid);
+        Task task = findTaskForChange(projectUuid, taskUuid, ProjectPermission.TASK_UPDATE);
 
         task.setAssignee(findAssignee(task.getProject(), dto.getAssigneeId()));
 
@@ -162,7 +161,7 @@ public class TaskService {
 
     @Transactional
     public void updatePosition(String projectUuid, String taskUuid, TaskPositionUpdateRequestDTO dto) {
-        Task task = findTaskForChange(projectUuid, taskUuid);
+        Task task = findTaskForChange(projectUuid, taskUuid, ProjectPermission.TASK_UPDATE);
         String previousUuid = dto.getAfterTaskId();
 
         if (taskUuid.equals(previousUuid)) {
@@ -185,20 +184,14 @@ public class TaskService {
 
     @Transactional
     public void deleteTask(String projectUuid, String taskUuid) {
-        Task task = findTaskForChange(projectUuid, taskUuid);
-        String identityId = accountService.getCurrentIdentityId();
+        Task task = findTaskForChange(projectUuid, taskUuid, ProjectPermission.TASK_DELETE);
 
-        if (!identityId.equals(task.getCreatedBy())
-                && projectAccessService.getRole(task.getProject()) != ProjectRole.ADMIN) {
-            throw new TaskDeletionForbiddenException(taskUuid);
-        }
-
-        task.setDeletedBy(identityId);
+        task.setDeletedBy(accountService.getCurrentIdentityId());
         task.setDeletedOn(OffsetDateTime.now());
     }
 
-    private Task findTaskForChange(String projectUuid, String taskUuid) {
-        return findTaskOrElseThrow(projectAccessService.getVisibleProjectWithLock(projectUuid), taskUuid);
+    private Task findTaskForChange(String projectUuid, String taskUuid, ProjectPermission permission) {
+        return findTaskOrElseThrow(projectAccessService.getAuthorizedProjectWithLock(projectUuid, permission), taskUuid);
     }
 
     private Task findTaskOrElseThrow(Project project, String taskUuid) {

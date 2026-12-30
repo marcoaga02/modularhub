@@ -21,6 +21,7 @@ export class TaskAssigneeSelectComponent {
 
   readonly assignee = input.required<TaskUserResponse | undefined>();
   readonly members = input.required<TaskUserResponse[]>();
+  readonly readOnly = input(false);
   readonly assigneeChange = output<TaskUserResponse | undefined>();
 
   protected readonly assigneeOptions = computed(() =>

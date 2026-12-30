@@ -19,9 +19,10 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateUpdateRequest
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskUserResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskDeletionForbiddenException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectPermissionRequiredException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskTransitionNotAllowedException;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.TaskService;
 import com.marcoaga02.modularhub.modules.taskdule.security.ProjectPermissions;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
@@ -414,11 +415,12 @@ class TaskControllerTest extends BaseControllerTest {
 
         @Test
         void deleteTask_shouldReturnForbidden_whenTheUserCannotDeleteTheTask() throws Exception {
-            doThrow(new TaskDeletionForbiddenException(TASK_ID)).when(taskService).deleteTask(PROJECT_ID, TASK_ID);
+            doThrow(new ProjectPermissionRequiredException(PROJECT_ID, ProjectPermission.TASK_DELETE))
+                    .when(taskService).deleteTask(PROJECT_ID, TASK_ID);
 
             performWithPermissions(delete(TASK, PROJECT_ID, TASK_ID), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Task.DELETION_FORBIDDEN));
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED));
         }
     }
 

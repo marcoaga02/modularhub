@@ -14,13 +14,9 @@
         </ng-template>
       </p-selectbutton>
     }
-    <span class="text-sm text-muted">
-      @if (showSkeleton()) {
-        {{ 'modules.taskdule.pages.task-list.loading' | translate }}
-      } @else {
-        {{ countKey() | translate: { count: tasks().length, total: total() ?? 0 } }}
-      }
-    </span>
+    @if (!showSkeleton()) {
+      <app-item-count [labelKey]="countKey()" [count]="tasks().length" [total]="total() ?? 0" />
+    }
   </div>
   <div class="flex flex-wrap items-center gap-2">
     @if (!isProjectEmpty()) {
@@ -31,10 +27,12 @@
         (criteriaChange)="onCriteriaChange($event)"
       />
     }
-    <p-button
-      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-      (onClick)="onAddClick()"
-    />
+    @if (canCreate) {
+      <p-button
+        [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+        (onClick)="onAddClick()"
+      />
+    }
   </div>
 </div>
 
@@ -42,13 +40,15 @@
   <app-empty-state
     icon="pi pi-file"
     heading="modules.taskdule.pages.task-list.empty.title"
-    message="modules.taskdule.pages.task-list.empty.create"
+    [message]="'modules.taskdule.pages.task-list.empty.' + (canCreate ? 'create' : 'read-only')"
   >
-    <p-button
-      icon="pi pi-plus"
-      [label]="'modules.taskdule.pages.task-list.new-task' | translate"
-      (onClick)="onAddClick()"
-    />
+    @if (canCreate) {
+      <p-button
+        icon="pi pi-plus"
+        [label]="'modules.taskdule.pages.task-list.new-task' | translate"
+        (onClick)="onAddClick()"
+      />
+    }
   </app-empty-state>
 } @else if (view() === 'board') {
   @if (isFilteredEmpty()) {
@@ -66,6 +66,7 @@
       [tasks]="tasks()"
       [workflow]="workflow()"
       [loading]="showSkeleton()"
+      [readOnly]="!canUpdate"
       (stateChange)="onStateChange($event.taskId, $event.state)"
     />
   }
@@ -80,6 +81,7 @@
       cdkDropListElementContainer=".p-datatable-tbody"
       cdkDropListLockAxis="y"
       cdkDropListAutoScrollStep="6"
+      [cdkDropListDisabled]="!canUpdate"
       (cdkDropListDropped)="onDrop($event)"
       class="[&_.p-datatable-table-container]:overflow-visible! [&_.p-select:not(:hover,.p-focus,.p-select-open)_.p-select-dropdown]:invisible"
       [value]="tasks()"
@@ -99,11 +101,13 @@
       <ng-template #body let-task>
         <tr cdkDrag class="[&.cdk-drag-placeholder]:opacity-40">
           <td>
-            <i
-              cdkDragHandle
-              class="pi pi-bars cursor-grab text-muted"
-              [attr.aria-label]="'modules.taskdule.pages.task-list.drag' | translate"
-            ></i>
+            @if (canUpdate) {
+              <i
+                cdkDragHandle
+                class="pi pi-bars cursor-grab text-muted"
+                [attr.aria-label]="'modules.taskdule.pages.task-list.drag' | translate"
+              ></i>
+            }
             <ng-template cdkDragPreview matchSize>
               <div>
                 <div
@@ -137,6 +141,7 @@
             <app-task-priority-select
               class="-my-2 -ml-3"
               [priority]="task.priority"
+              [readOnly]="!canUpdate"
               (priorityChange)="onPriorityChange(task.id, $event)"
             />
           </td>
@@ -145,6 +150,7 @@
               class="-my-2 -ml-3"
               [assignee]="task.assignee"
               [members]="members()"
+              [readOnly]="!canUpdate"
               (assigneeChange)="onAssigneeChange(task.id, $event)"
             />
           </td>
@@ -153,6 +159,7 @@
               class="-my-2 -ml-3"
               [state]="task.state"
               [workflow]="workflow()"
+              [readOnly]="!canUpdate"
               (stateChange)="onStateChange(task.id, $event)"
             />
           </td>
