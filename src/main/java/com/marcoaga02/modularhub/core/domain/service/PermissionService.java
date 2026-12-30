@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -29,6 +30,9 @@ public class PermissionService {
     private final UserRepository userRepository;
 
     public PermissionService(List<PermissionProvider> providers, UserRepository userRepository) {
+        checkNamespaces(providers);
+        checkPermissionPrefixes(providers);
+
         this.providers = providers;
         this.userRepository = userRepository;
     }
@@ -73,6 +77,29 @@ public class PermissionService {
         return grants.stream()
                 .flatMap(grant -> grantedPermissions(grant, available))
                 .collect(Collectors.collectingAndThen(Collectors.toCollection(TreeSet::new), Collections::unmodifiableSet));
+    }
+
+    private static void checkNamespaces(List<PermissionProvider> providers) {
+        Set<String> namespaces = new HashSet<>();
+
+        for (PermissionProvider provider : providers) {
+            if (!namespaces.add(provider.getNamespace())) {
+                throw new IllegalStateException("Permission namespace '%s' is declared by more than one provider"
+                        .formatted(provider.getNamespace()));
+            }
+        }
+    }
+
+    private static void checkPermissionPrefixes(List<PermissionProvider> providers) {
+        for (PermissionProvider provider : providers) {
+            String prefix = provider.getNamespace() + ":";
+
+            for (String permission : provider.getPermissions()) {
+                if (!permission.startsWith(prefix)) {
+                    throw new IllegalStateException("Permission '%s' must start with '%s'".formatted(permission, prefix));
+                }
+            }
+        }
     }
 
     private Stream<String> grantedPermissions(UserRolePermission grant, Set<String> available) {

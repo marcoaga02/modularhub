@@ -235,7 +235,7 @@ class RoleApiIT extends BaseApiIT {
         @Test
         void createRole_shouldReturnBadRequest_whenATranslationIsMissing() throws Exception {
             mockMvc.perform(json(post(ROLES), """
-                            {"namespace": "USER_MANAGEMENT", "translations": [{"language": "en", "name": "%s", "description": "Role description"}], "permissions": ["USER_READ"]}
+                            {"namespace": "USER_MANAGEMENT", "translations": [{"language": "en", "name": "%s", "description": "Role description"}], "permissions": ["USER_MANAGEMENT:USER_READ"]}
                             """.formatted(OPERATORS)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.TRANSLATIONS_MISSING))

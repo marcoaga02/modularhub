@@ -25,17 +25,17 @@ describe('RoleService', () => {
     admin: false,
     system: false,
     translations,
-    permissions: ['USER_MANAGEMENT'],
+    permissions: ['USER_MANAGEMENT:USER_READ'],
     userCount: 2,
   };
   const createRequest: RoleCreateRequest = {
     namespace: 'USER_MANAGEMENT',
     translations,
-    permissions: ['USER_MANAGEMENT'],
+    permissions: ['USER_MANAGEMENT:USER_READ'],
   };
   const updateRequest: RoleUpdateRequest = {
     translations,
-    permissions: ['USER_MANAGEMENT'],
+    permissions: ['USER_MANAGEMENT:USER_READ'],
   };
 
   let service: RoleService;

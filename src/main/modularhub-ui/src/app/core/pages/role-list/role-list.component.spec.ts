@@ -23,7 +23,7 @@ describe('RoleListComponent', () => {
       { language: Language.En, name: 'Administrator', description: 'Administrator description' },
       { language: Language.It, name: 'Amministratore', description: 'Amministratore description' },
     ],
-    permissions: ['ROLE_MANAGEMENT', 'USER_MANAGEMENT'],
+    permissions: ['CORE:ROLE_MANAGEMENT', 'USER_MANAGEMENT:USER_READ'],
     userCount: 1,
   };
   const projectManager: RoleResponse = {
@@ -39,7 +39,7 @@ describe('RoleListComponent', () => {
       },
       { language: Language.It, name: 'Capo progetto', description: 'Capo progetto description' },
     ],
-    permissions: ['USER_MANAGEMENT'],
+    permissions: ['USER_MANAGEMENT:USER_READ'],
     userCount: 3,
   };
   const auditor: RoleResponse = {
@@ -56,8 +56,12 @@ describe('RoleListComponent', () => {
   };
 
   const catalog: PermissionGroup[] = [
-    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
-    { namespace: 'USER_MANAGEMENT', icon: 'pi pi-user', permissions: ['USER_MANAGEMENT'] },
+    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['CORE:ROLE_MANAGEMENT'] },
+    {
+      namespace: 'USER_MANAGEMENT',
+      icon: 'pi pi-user',
+      permissions: ['USER_MANAGEMENT:USER_READ'],
+    },
   ];
 
   let fixture: ComponentFixture<RoleListComponent>;

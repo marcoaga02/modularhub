@@ -8,18 +8,28 @@ describe('role permissions utils', () => {
   const core: PermissionGroup = {
     namespace: 'CORE',
     icon: 'pi pi-server',
-    permissions: ['ROLE_MANAGEMENT'],
+    permissions: ['CORE:ROLE_MANAGEMENT'],
   };
   const userManagement: PermissionGroup = {
     namespace: 'USER_MANAGEMENT',
     icon: 'pi pi-user',
-    permissions: ['USER_READ', 'USER_CREATE', 'USER_DELETE'],
+    permissions: [
+      'USER_MANAGEMENT:USER_READ',
+      'USER_MANAGEMENT:USER_CREATE',
+      'USER_MANAGEMENT:USER_DELETE',
+    ],
   };
   const catalog = [core, userManagement];
 
   describe('summarizeSelection', () => {
     it('should count the selected permissions of every group and in total', () => {
-      expect(summarizeSelection(catalog, ['ROLE_MANAGEMENT', 'USER_READ', 'USER_DELETE'])).toEqual({
+      expect(
+        summarizeSelection(catalog, [
+          'CORE:ROLE_MANAGEMENT',
+          'USER_MANAGEMENT:USER_READ',
+          'USER_MANAGEMENT:USER_DELETE',
+        ]),
+      ).toEqual({
         perGroup: { CORE: 1, USER_MANAGEMENT: 2 },
         selected: 3,
         total: 4,
@@ -27,7 +37,9 @@ describe('role permissions utils', () => {
     });
 
     it('should ignore the permissions outside the given groups', () => {
-      expect(summarizeSelection([userManagement], ['ROLE_MANAGEMENT', 'USER_READ'])).toEqual({
+      expect(
+        summarizeSelection([userManagement], ['CORE:ROLE_MANAGEMENT', 'USER_MANAGEMENT:USER_READ']),
+      ).toEqual({
         perGroup: { USER_MANAGEMENT: 1 },
         selected: 1,
         total: 3,
@@ -43,7 +55,7 @@ describe('role permissions utils', () => {
     });
 
     it('should count nothing without groups', () => {
-      expect(summarizeSelection([], ['USER_READ'])).toEqual({
+      expect(summarizeSelection([], ['USER_MANAGEMENT:USER_READ'])).toEqual({
         perGroup: {},
         selected: 0,
         total: 0,
@@ -53,39 +65,62 @@ describe('role permissions utils', () => {
 
   describe('toggleGroup', () => {
     it('should select every permission of a partially selected group', () => {
-      expect(toggleGroup(['USER_READ'], userManagement)).toEqual([
-        'USER_READ',
-        'USER_CREATE',
-        'USER_DELETE',
+      expect(toggleGroup(['USER_MANAGEMENT:USER_READ'], userManagement)).toEqual([
+        'USER_MANAGEMENT:USER_READ',
+        'USER_MANAGEMENT:USER_CREATE',
+        'USER_MANAGEMENT:USER_DELETE',
       ]);
     });
 
     it('should select every permission of a group with nothing selected', () => {
-      expect(toggleGroup([], userManagement)).toEqual(['USER_READ', 'USER_CREATE', 'USER_DELETE']);
+      expect(toggleGroup([], userManagement)).toEqual([
+        'USER_MANAGEMENT:USER_READ',
+        'USER_MANAGEMENT:USER_CREATE',
+        'USER_MANAGEMENT:USER_DELETE',
+      ]);
     });
 
     it('should deselect every permission of a fully selected group', () => {
-      expect(toggleGroup(['USER_DELETE', 'USER_READ', 'USER_CREATE'], userManagement)).toEqual([]);
+      expect(
+        toggleGroup(
+          [
+            'USER_MANAGEMENT:USER_DELETE',
+            'USER_MANAGEMENT:USER_READ',
+            'USER_MANAGEMENT:USER_CREATE',
+          ],
+          userManagement,
+        ),
+      ).toEqual([]);
     });
 
     it('should keep the permissions of the other groups', () => {
-      expect(toggleGroup(['ROLE_MANAGEMENT', 'USER_READ'], userManagement)).toEqual([
-        'ROLE_MANAGEMENT',
-        'USER_READ',
-        'USER_CREATE',
-        'USER_DELETE',
+      expect(
+        toggleGroup(['CORE:ROLE_MANAGEMENT', 'USER_MANAGEMENT:USER_READ'], userManagement),
+      ).toEqual([
+        'CORE:ROLE_MANAGEMENT',
+        'USER_MANAGEMENT:USER_READ',
+        'USER_MANAGEMENT:USER_CREATE',
+        'USER_MANAGEMENT:USER_DELETE',
       ]);
       expect(
-        toggleGroup(['ROLE_MANAGEMENT', 'USER_READ', 'USER_CREATE', 'USER_DELETE'], userManagement),
-      ).toEqual(['ROLE_MANAGEMENT']);
+        toggleGroup(
+          [
+            'CORE:ROLE_MANAGEMENT',
+            'USER_MANAGEMENT:USER_READ',
+            'USER_MANAGEMENT:USER_CREATE',
+            'USER_MANAGEMENT:USER_DELETE',
+          ],
+          userManagement,
+        ),
+      ).toEqual(['CORE:ROLE_MANAGEMENT']);
     });
 
     it('should not modify the given permissions', () => {
-      const permissions = ['USER_READ'];
+      const permissions = ['USER_MANAGEMENT:USER_READ'];
 
       toggleGroup(permissions, userManagement);
 
-      expect(permissions).toEqual(['USER_READ']);
+      expect(permissions).toEqual(['USER_MANAGEMENT:USER_READ']);
     });
   });
 });

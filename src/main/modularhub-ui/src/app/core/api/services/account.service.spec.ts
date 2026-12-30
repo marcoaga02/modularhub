@@ -17,7 +17,7 @@ describe('AccountService', () => {
     username: 'mario',
     firstName: 'Mario',
     lastName: 'Rossi',
-    permissions: ['USER_MANAGEMENT'],
+    permissions: ['USER_MANAGEMENT:USER_READ'],
     preferences: { language: Language.It },
   };
 
@@ -88,18 +88,18 @@ describe('AccountService', () => {
       service.load();
       await service.whenLoaded();
 
-      expect(service.hasPermission('USER_MANAGEMENT')).toBe(true);
+      expect(service.hasPermission('USER_MANAGEMENT:USER_READ')).toBe(true);
     });
 
     it('should return false when the account does not have the permission', async () => {
       service.load();
       await service.whenLoaded();
 
-      expect(service.hasPermission('ROLE_MANAGEMENT')).toBe(false);
+      expect(service.hasPermission('CORE:ROLE_MANAGEMENT')).toBe(false);
     });
 
     it('should return false when there is no account', () => {
-      expect(service.hasPermission('USER_MANAGEMENT')).toBe(false);
+      expect(service.hasPermission('USER_MANAGEMENT:USER_READ')).toBe(false);
     });
   });
 

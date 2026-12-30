@@ -33,9 +33,9 @@ import static org.mockito.Mockito.when;
 class SampleRoleInitializerTest {
 
     private static final DefaultApplicationArguments ARGS = new DefaultApplicationArguments();
-    private static final SampleRole VIEWER = sampleRole("Viewer", "USER_READ");
-    private static final SampleRole EDITOR = sampleRole("Editor", "USER_UPDATE", "USER_PASSWORD_RESET");
-    private static final SampleRole REPORTER = sampleRole("Reporter", "REPORT_READ");
+    private static final SampleRole VIEWER = sampleRole("Viewer", "USER_MANAGEMENT:USER_READ");
+    private static final SampleRole EDITOR = sampleRole("Editor", "USER_MANAGEMENT:USER_UPDATE", "USER_MANAGEMENT:USER_PASSWORD_RESET");
+    private static final SampleRole REPORTER = sampleRole("Reporter", "REPORTS:REPORT_READ");
     private static final String USERS_NAMESPACE = "USER_MANAGEMENT";
     private static final String REPORTS_NAMESPACE = "REPORTS";
 

@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.tuple;
 
 class RoleMapperTest {
 
-    private static final String USERS = "USER_MANAGEMENT";
-    private static final String ROLES = "ROLE_MANAGEMENT";
+    private static final String USERS = "USER_MANAGEMENT:USER_READ";
+    private static final String ROLES = CorePermissions.ROLE_MANAGEMENT;
     private static final String USERS_NAMESPACE = "USER_MANAGEMENT";
     private static final String OTHER_NAMESPACE = "OTHER";
 

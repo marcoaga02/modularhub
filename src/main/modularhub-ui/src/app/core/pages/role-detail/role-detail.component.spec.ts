@@ -29,7 +29,7 @@ describe('RoleDetailComponent', () => {
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
       { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
     ],
-    permissions: ['USER_READ'],
+    permissions: ['USER_MANAGEMENT:USER_READ'],
     userCount: 0,
     label: 'Operators',
   };
@@ -43,7 +43,7 @@ describe('RoleDetailComponent', () => {
       { language: Language.En, name: 'Auditors', description: 'Periodic checks' },
       { language: Language.It, name: 'Revisori', description: 'Controlli periodici' },
     ],
-    permissions: ['ROLE_MANAGEMENT'],
+    permissions: ['CORE:ROLE_MANAGEMENT'],
     userCount: 2,
     label: 'Auditors',
   };
@@ -57,14 +57,22 @@ describe('RoleDetailComponent', () => {
       { language: Language.En, name: 'Administrator', description: 'Full access' },
       { language: Language.It, name: 'Amministratore', description: 'Accesso completo' },
     ],
-    permissions: ['ROLE_MANAGEMENT', 'USER_READ', 'USER_DELETE'],
+    permissions: [
+      'CORE:ROLE_MANAGEMENT',
+      'USER_MANAGEMENT:USER_READ',
+      'USER_MANAGEMENT:USER_DELETE',
+    ],
     userCount: 1,
     label: 'Administrator',
   };
 
   const catalog: PermissionGroup[] = [
-    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
-    { namespace: 'USER_MANAGEMENT', icon: 'pi pi-user', permissions: ['USER_READ', 'USER_DELETE'] },
+    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['CORE:ROLE_MANAGEMENT'] },
+    {
+      namespace: 'USER_MANAGEMENT',
+      icon: 'pi pi-user',
+      permissions: ['USER_MANAGEMENT:USER_READ', 'USER_MANAGEMENT:USER_DELETE'],
+    },
   ];
 
   const savedRole: RoleResponse = { ...operators, permissions: [] };
@@ -156,7 +164,7 @@ describe('RoleDetailComponent', () => {
           en: { name: 'Operators', description: 'Daily operations' },
           it: { name: 'Operatori', description: 'Operazioni quotidiane' },
         },
-        permissions: ['USER_READ'],
+        permissions: ['USER_MANAGEMENT:USER_READ'],
       });
     });
 
@@ -171,7 +179,7 @@ describe('RoleDetailComponent', () => {
           en: { name: 'Auditors', description: 'Periodic checks' },
           it: { name: 'Revisori', description: 'Controlli periodici' },
         },
-        permissions: ['ROLE_MANAGEMENT'],
+        permissions: ['CORE:ROLE_MANAGEMENT'],
       });
       expect(form().untouched).toBe(true);
     });
@@ -219,7 +227,7 @@ describe('RoleDetailComponent', () => {
     it('should clear the selected permissions when the scope changes', async () => {
       await setRole(null);
       await chooseScope('USER_MANAGEMENT');
-      await setField('permissions', ['USER_DELETE']);
+      await setField('permissions', ['USER_MANAGEMENT:USER_DELETE']);
 
       await chooseScope('CORE');
 
@@ -229,7 +237,10 @@ describe('RoleDetailComponent', () => {
     it('should select every permission of a group as a change of the form', async () => {
       await click(SELECT_ALL);
 
-      expect(form().get('permissions')!.value).toEqual(['USER_READ', 'USER_DELETE']);
+      expect(form().get('permissions')!.value).toEqual([
+        'USER_MANAGEMENT:USER_READ',
+        'USER_MANAGEMENT:USER_DELETE',
+      ]);
       expect(fixture.componentInstance.hasChanges()).toBe(true);
     });
   });
@@ -237,7 +248,7 @@ describe('RoleDetailComponent', () => {
   describe('save', () => {
     it('should update the role with every translation and emit the saved role', async () => {
       await setField('translations.it.name', 'Operatori di turno');
-      await setField('permissions', ['USER_DELETE']);
+      await setField('permissions', ['USER_MANAGEMENT:USER_DELETE']);
 
       await click(SAVE);
 
@@ -250,7 +261,7 @@ describe('RoleDetailComponent', () => {
             description: 'Operazioni quotidiane',
           },
         ],
-        permissions: ['USER_DELETE'],
+        permissions: ['USER_MANAGEMENT:USER_DELETE'],
       });
       expect(saved).toHaveBeenCalledWith(savedRole);
       expect(button(SAVE)!.loading).toBe(false);
@@ -264,7 +275,7 @@ describe('RoleDetailComponent', () => {
         description: 'Operazioni quotidiane',
       });
       await chooseScope('USER_MANAGEMENT');
-      await setField('permissions', ['USER_DELETE']);
+      await setField('permissions', ['USER_MANAGEMENT:USER_DELETE']);
 
       await click(CREATE);
 
@@ -274,7 +285,7 @@ describe('RoleDetailComponent', () => {
           { language: Language.En, name: 'Operators', description: 'Daily operations' },
           { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
         ],
-        permissions: ['USER_DELETE'],
+        permissions: ['USER_MANAGEMENT:USER_DELETE'],
       });
       expect(roleService.updateRole).not.toHaveBeenCalled();
       expect(saved).toHaveBeenCalledWith(savedRole);
@@ -344,7 +355,7 @@ describe('RoleDetailComponent', () => {
         description: 'Operazioni quotidiane',
       });
       await chooseScope('CORE');
-      await setField('permissions', ['ROLE_MANAGEMENT']);
+      await setField('permissions', ['CORE:ROLE_MANAGEMENT']);
 
       await click(CREATE);
 
@@ -385,14 +396,14 @@ describe('RoleDetailComponent', () => {
 
     it('should restore the role values when the discard is confirmed', async () => {
       await setField('translations.en.name', 'Edited');
-      await setField('permissions', ['USER_READ', 'USER_DELETE']);
+      await setField('permissions', ['USER_MANAGEMENT:USER_READ', 'USER_MANAGEMENT:USER_DELETE']);
 
       await click(CANCEL);
       expect(form().get('translations.en.name')!.value).toBe('Edited');
       await resolveDiscard();
 
       expect(form().get('translations.en.name')!.value).toBe('Operators');
-      expect(form().get('permissions')!.value).toEqual(['USER_READ']);
+      expect(form().get('permissions')!.value).toEqual(['USER_MANAGEMENT:USER_READ']);
       expect(fixture.componentInstance.hasChanges()).toBe(false);
     });
 
@@ -473,16 +484,19 @@ describe('RoleDetailComponent', () => {
     });
 
     it('should have changes after a permission changes', async () => {
-      await setField('permissions', ['USER_READ', 'USER_DELETE']);
+      await setField('permissions', ['USER_MANAGEMENT:USER_READ', 'USER_MANAGEMENT:USER_DELETE']);
 
       expect(fixture.componentInstance.hasChanges()).toBe(true);
     });
 
     it('should have no changes when the original values are restored in another order', async () => {
-      await setRole({ ...operators, permissions: ['USER_READ', 'USER_DELETE'] });
+      await setRole({
+        ...operators,
+        permissions: ['USER_MANAGEMENT:USER_READ', 'USER_MANAGEMENT:USER_DELETE'],
+      });
       await setField('translations.en.name', 'Edited');
       await setField('translations.en.name', 'Operators');
-      await setField('permissions', ['USER_DELETE', 'USER_READ']);
+      await setField('permissions', ['USER_MANAGEMENT:USER_DELETE', 'USER_MANAGEMENT:USER_READ']);
 
       expect(fixture.componentInstance.hasChanges()).toBe(false);
     });

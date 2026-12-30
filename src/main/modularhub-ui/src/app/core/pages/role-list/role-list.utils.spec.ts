@@ -43,8 +43,12 @@ describe('role list utils', () => {
   const auditor = role('auditor', 'USER_MANAGEMENT', false, 'Auditor', 'Revisore');
 
   const catalog: PermissionGroup[] = [
-    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['ROLE_MANAGEMENT'] },
-    { namespace: 'USER_MANAGEMENT', icon: 'pi pi-user', permissions: ['USER_READ'] },
+    { namespace: 'CORE', icon: 'pi pi-server', permissions: ['CORE:ROLE_MANAGEMENT'] },
+    {
+      namespace: 'USER_MANAGEMENT',
+      icon: 'pi pi-user',
+      permissions: ['USER_MANAGEMENT:USER_READ'],
+    },
   ];
 
   describe('groupRolesByScope', () => {

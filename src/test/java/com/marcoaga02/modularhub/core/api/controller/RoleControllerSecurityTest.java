@@ -33,7 +33,7 @@ class RoleControllerSecurityTest extends BaseControllerSecurityTest {
                     {"language": "en", "name": "Operators", "description": "Day to day operators"},
                     {"language": "it", "name": "Operatori", "description": "Operatori quotidiani"}
                 ],
-                "permissions": ["USER_READ"]
+                "permissions": ["USER_MANAGEMENT:USER_READ"]
             }
             """;
 

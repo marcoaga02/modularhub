@@ -155,7 +155,7 @@ paths:
       tags:
         - Project
       operationId: getJoinableProjects
-      description: Projects the current user is not a member of; requires the PROJECT_JOIN_ALL permission
+      description: Projects the current user is not a member of; requires the TASKDULE:PROJECT_JOIN_ALL permission
       x-spring-paginated: true
       parameters:
         - name: text
@@ -200,7 +200,7 @@ paths:
       tags:
         - ProjectMember
       operationId: joinProject
-      description: Makes the current user an admin of the project; requires the PROJECT_JOIN_ALL permission
+      description: Makes the current user an admin of the project; requires the TASKDULE:PROJECT_JOIN_ALL permission
       responses:
         '204':
           description: Project joined

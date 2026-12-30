@@ -22,6 +22,7 @@ import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
 import com.marcoaga02.modularhub.core.domain.repository.RoleUserCount;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
+import com.marcoaga02.modularhub.core.util.constant.CorePermissions;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Nested;
@@ -62,8 +63,8 @@ class RoleServiceTest {
     private static final String UNKNOWN_UUID = "unknown-uuid";
     private static final String ROLE_NAME = "Operators";
     private static final String ROLE_NAME_IT = "Operatori";
-    private static final String USERS = "USER_MANAGEMENT";
-    private static final String ROLES = "ROLE_MANAGEMENT";
+    private static final String USERS = "USER_MANAGEMENT:USER_READ";
+    private static final String ROLES = CorePermissions.ROLE_MANAGEMENT;
     private static final String USERS_NAMESPACE = "USERS_NAMESPACE";
     private static final String UNKNOWN_NAMESPACE = "UNKNOWN_NAMESPACE";
     private static final Sort CREATION_ORDER = Sort.by("id");

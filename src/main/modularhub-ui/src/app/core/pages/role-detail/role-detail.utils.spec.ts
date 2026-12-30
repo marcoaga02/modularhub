@@ -12,12 +12,16 @@ describe('role detail utils', () => {
   const core: PermissionGroup = {
     namespace: 'CORE',
     icon: 'pi pi-server',
-    permissions: ['ROLE_MANAGEMENT'],
+    permissions: ['CORE:ROLE_MANAGEMENT'],
   };
   const userManagement: PermissionGroup = {
     namespace: 'USER_MANAGEMENT',
     icon: 'pi pi-user',
-    permissions: ['USER_READ', 'USER_CREATE', 'USER_DELETE'],
+    permissions: [
+      'USER_MANAGEMENT:USER_READ',
+      'USER_MANAGEMENT:USER_CREATE',
+      'USER_MANAGEMENT:USER_DELETE',
+    ],
   };
   const catalog = [core, userManagement];
 
@@ -30,7 +34,7 @@ describe('role detail utils', () => {
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
       { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
     ],
-    permissions: ['USER_READ'],
+    permissions: ['USER_MANAGEMENT:USER_READ'],
     userCount: 0,
   };
 
@@ -78,7 +82,7 @@ describe('role detail utils', () => {
           en: { name: 'Operators', description: 'Daily operations' },
           it: { name: 'Operatori', description: 'Operazioni quotidiane' },
         },
-        permissions: ['USER_READ'],
+        permissions: ['USER_MANAGEMENT:USER_READ'],
       });
     });
   });
@@ -91,7 +95,7 @@ describe('role detail utils', () => {
           it: { name: 'Operatori', description: 'Operazioni quotidiane' },
           en: { name: 'Operators', description: 'Daily operations' },
         },
-        permissions: ['USER_READ', 'USER_DELETE'],
+        permissions: ['USER_MANAGEMENT:USER_READ', 'USER_MANAGEMENT:USER_DELETE'],
       };
 
       expect(toRoleRequest(value)).toEqual({
@@ -99,7 +103,7 @@ describe('role detail utils', () => {
           { language: Language.En, name: 'Operators', description: 'Daily operations' },
           { language: Language.It, name: 'Operatori', description: 'Operazioni quotidiane' },
         ],
-        permissions: ['USER_READ', 'USER_DELETE'],
+        permissions: ['USER_MANAGEMENT:USER_READ', 'USER_MANAGEMENT:USER_DELETE'],
       });
     });
   });
