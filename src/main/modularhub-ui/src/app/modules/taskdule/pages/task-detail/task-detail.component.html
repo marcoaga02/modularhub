@@ -12,18 +12,22 @@
     />
   } @else {
     <h1 class="min-w-0 text-2xl font-semibold wrap-anywhere">
-      <span
-        class="block"
-        [pTooltip]="'modules.taskdule.pages.task-detail.click-to-edit' | translate"
-        tooltipPosition="bottom"
-        [showDelay]="500"
-        (appClickToEdit)="onEdit('name')"
-      >
+      @if (canUpdate) {
+        <span
+          class="block"
+          [pTooltip]="'modules.taskdule.pages.task-detail.click-to-edit' | translate"
+          tooltipPosition="bottom"
+          [showDelay]="500"
+          (appClickToEdit)="onEdit('name')"
+        >
+          {{ task().name }}
+        </span>
+      } @else {
         {{ task().name }}
-      </span>
+      }
     </h1>
   }
-  @if (canDelete()) {
+  @if (canDelete) {
     <p-button
       class="shrink-0"
       icon="pi pi-trash"
@@ -55,7 +59,7 @@
         (save)="onDescriptionSave($event)"
         (cancelled)="editing.set(null)"
       />
-    } @else {
+    } @else if (canUpdate) {
       <div
         class="min-h-0 overflow-y-auto text-sm whitespace-pre-line wrap-anywhere"
         [class.text-muted]="!task().description"
@@ -66,6 +70,15 @@
       >
         {{
           task().description || ('modules.taskdule.pages.task-detail.add-description' | translate)
+        }}
+      </div>
+    } @else {
+      <div
+        class="min-h-0 overflow-y-auto text-sm whitespace-pre-line wrap-anywhere"
+        [class.text-muted]="!task().description"
+      >
+        {{
+          task().description || ('modules.taskdule.pages.task-detail.no-description' | translate)
         }}
       </div>
     }
@@ -81,6 +94,7 @@
       [task]="task()"
       [workflow]="workflow()"
       [members]="members()"
+      [readOnly]="!canUpdate"
       (stateChange)="onStateChange($event)"
       (priorityChange)="onPriorityChange($event)"
       (assigneeChange)="onAssigneeChange($event)"

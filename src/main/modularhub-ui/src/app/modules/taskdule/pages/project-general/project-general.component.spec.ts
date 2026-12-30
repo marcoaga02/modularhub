@@ -5,9 +5,14 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectGeneralComponent } from 'app/modules/taskdule/pages/project-general/project-general.component';
 import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/project-dialogs.service';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectGeneralComponent', () => {
   const EDIT = 'general.button.label.edit';
@@ -16,7 +21,8 @@ describe('ProjectGeneralComponent', () => {
     id: 'project-id' as UUID,
     name: 'ModularHub',
     code: 'MH',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
+    permissions: ADMIN_PERMISSIONS,
   };
   const renamed = { ...project, name: 'Hub' };
 
@@ -74,6 +80,16 @@ describe('ProjectGeneralComponent', () => {
     click(EDIT);
 
     expect(projectDialogs.edit).toHaveBeenCalledWith(renamed);
+  });
+
+  it('should offer the deletion only to the admin role', async () => {
+    route.data.next({ project: { ...project, role: MEMBER_ROLE } });
+    await fixture.whenStable();
+
+    const labels = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .map((debug) => (debug.componentInstance as Button).label);
+    expect(labels).toEqual([EDIT]);
   });
 
   it('should go to the project list only once the project is deleted', () => {

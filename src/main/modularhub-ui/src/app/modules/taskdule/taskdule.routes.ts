@@ -1,5 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { AccountService } from 'app/core/api/services/account.service';
 import {
+  AppNavChild,
   AppNavItem,
   Breadcrumb,
   BREADCRUMB_KEY,
@@ -7,11 +10,15 @@ import {
   ShellContext,
 } from 'app/core/routing/app-nav';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
-import { ProjectRole } from 'app/modules/taskdule/api/generated';
-import { adminProjectResolver } from 'app/modules/taskdule/routing/admin-project.resolver';
+import { ProjectPermission, ProjectResponse } from 'app/modules/taskdule/api/generated';
+import { permittedProjectResolver } from 'app/modules/taskdule/routing/permitted-project.resolver';
 import { projectResolver } from 'app/modules/taskdule/routing/project.resolver';
 import { taskResolver } from 'app/modules/taskdule/routing/task.resolver';
-import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
+import {
+  PROJECT_LIST_URL,
+  projectMembersUrl,
+  projectTasksUrl,
+} from 'app/modules/taskdule/routing/urls';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 const PROJECT_NAV_ITEMS: AppNavItem[] = [
@@ -23,21 +30,37 @@ const PROJECT_NAV_ITEMS: AppNavItem[] = [
   },
 ];
 
-const PROJECT_SETTINGS_NAV_ITEM: AppNavItem = {
-  labelKey: 'modules.taskdule.routes.settings',
-  icon: 'pi pi-cog',
-  path: 'settings',
-  children: [
-    { labelKey: 'modules.taskdule.pages.project-general.title', path: 'general' },
-    { labelKey: 'modules.taskdule.pages.project-members.title', path: 'members' },
-  ],
-};
+const PROJECT_SETTINGS_PAGES: (AppNavChild & { permission: ProjectPermission })[] = [
+  {
+    labelKey: 'modules.taskdule.pages.project-general.title',
+    path: 'general',
+    permission: ProjectPermission.ProjectUpdate,
+  },
+  {
+    labelKey: 'modules.taskdule.pages.project-members.title',
+    path: 'members',
+    permission: ProjectPermission.MemberManage,
+  },
+];
+
+function projectNavItems({ permissions }: ProjectResponse): AppNavItem[] {
+  const children = PROJECT_SETTINGS_PAGES.filter((page) => permissions.includes(page.permission));
+
+  return children.length
+    ? [
+        ...PROJECT_NAV_ITEMS,
+        {
+          labelKey: 'modules.taskdule.routes.settings',
+          icon: 'pi pi-cog',
+          path: 'settings',
+          children,
+        },
+      ]
+    : PROJECT_NAV_ITEMS;
+}
 
 export const PROJECT_SHELL: ShellContext = {
-  navItems: ({ project }) =>
-    project.role === ProjectRole.Admin
-      ? [...PROJECT_NAV_ITEMS, PROJECT_SETTINGS_NAV_ITEM]
-      : PROJECT_NAV_ITEMS,
+  navItems: ({ project }) => projectNavItems(project),
   back: {
     labelKey: 'modules.taskdule.pages.project-list.all-projects',
     icon: 'pi pi-angle-left',
@@ -117,12 +140,14 @@ export const TASKDULE_ROUTES: Routes = [
         data: {
           [BREADCRUMB_KEY]: { label: 'modules.taskdule.routes.settings' } satisfies Breadcrumb,
         },
-        resolve: { project: adminProjectResolver },
-        runGuardsAndResolvers: 'always',
         children: [
           { path: '', redirectTo: 'general', pathMatch: 'full' },
           {
             path: 'general',
+            resolve: {
+              project: permittedProjectResolver(ProjectPermission.ProjectUpdate, projectMembersUrl),
+            },
+            runGuardsAndResolvers: 'always',
             data: {
               [BREADCRUMB_KEY]: {
                 label: 'modules.taskdule.pages.project-general.title',
@@ -136,6 +161,10 @@ export const TASKDULE_ROUTES: Routes = [
           },
           {
             path: 'members',
+            resolve: {
+              project: permittedProjectResolver(ProjectPermission.MemberManage, projectTasksUrl),
+            },
+            runGuardsAndResolvers: 'always',
             data: {
               [BREADCRUMB_KEY]: {
                 label: 'modules.taskdule.pages.project-members.title',
@@ -164,6 +193,20 @@ export const TASKDULE_ROUTES: Routes = [
       ),
     canDeactivate: [unsavedChangesGuard],
   },
+  {
+    path: 'project-roles',
+    canMatch: [() => inject(AccountService).hasPermission(TaskdulePermissions.PROJECT_ROLE_MANAGE)],
+    data: {
+      [BREADCRUMB_KEY]: {
+        label: 'modules.taskdule.pages.project-role-list.title',
+      } satisfies Breadcrumb,
+    },
+    loadComponent: () =>
+      import('app/modules/taskdule/pages/project-role-list/project-role-list.component').then(
+        (m) => m.ProjectRoleListComponent,
+      ),
+    canDeactivate: [unsavedChangesGuard],
+  },
 ];
 
 export const TASKDULE_NAV_ITEMS: AppNavItem[] = [
@@ -173,5 +216,11 @@ export const TASKDULE_NAV_ITEMS: AppNavItem[] = [
     icon: 'pi pi-sitemap',
     path: 'default-workflow',
     permission: TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE,
+  },
+  {
+    labelKey: 'modules.taskdule.pages.project-role-list.title',
+    icon: 'pi pi-shield',
+    path: 'project-roles',
+    permission: TaskdulePermissions.PROJECT_ROLE_MANAGE,
   },
 ];

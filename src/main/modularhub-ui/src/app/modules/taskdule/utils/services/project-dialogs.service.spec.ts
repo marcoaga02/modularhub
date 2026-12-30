@@ -5,17 +5,22 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { Observable, Subject } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectDeleteComponent } from 'app/modules/taskdule/pages/project-delete/project-delete.component';
 import { ProjectFormComponent } from 'app/modules/taskdule/pages/project-form/project-form.component';
 import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/project-dialogs.service';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectDialogsService', () => {
   const project: ProjectResponse = {
     id: 'project-id' as UUID,
     name: 'ModularHub',
     code: 'MH',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
+    permissions: ADMIN_PERMISSIONS,
   };
 
   let service: ProjectDialogsService;

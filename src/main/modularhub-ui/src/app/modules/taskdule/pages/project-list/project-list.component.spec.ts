@@ -2,13 +2,15 @@ import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { provideRouter, RouterLink } from '@angular/router';
+import { provideRouter, Router, RouterLink } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MenuItem } from 'primeng/api';
 import { Button } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { Paginator } from 'primeng/paginator';
 import { ProgressSpinner } from 'primeng/progressspinner';
+import { SelectButton } from 'primeng/selectbutton';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { HttpHeader } from 'app/core/api/http-header';
@@ -16,13 +18,25 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import {
+  JoinableProjectResponse,
+  ProjectPermission,
+  ProjectResponse,
+} from 'app/modules/taskdule/api/generated';
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
+import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
+import { JoinableProjectCardComponent } from 'app/modules/taskdule/pages/joinable-project-card/joinable-project-card.component';
 import { ProjectCardComponent } from 'app/modules/taskdule/pages/project-card/project-card.component';
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/project-dialogs.service';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+  MEMBER_PERMISSIONS,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectListComponent', () => {
   const NEW_PROJECT = 'modules.taskdule.pages.project-list.new-project';
@@ -33,17 +47,19 @@ describe('ProjectListComponent', () => {
 
   const modularHub = projectWith('mh-id', 'ModularHub', 'MH');
   const homelab = projectWith('hl-id', 'Homelab', 'HL');
+  const website: JoinableProjectResponse = { id: 'web-id' as UUID, name: 'Website', code: 'WEB' };
 
   function projectWith(
     id: string,
     name: string,
     code: string,
-    role: ProjectRole = ProjectRole.Admin,
+    role = ADMIN_ROLE,
+    permissions = ADMIN_PERMISSIONS,
   ): ProjectResponse {
-    return { id: id as UUID, name, code, role };
+    return { id: id as UUID, name, code, role, permissions };
   }
 
-  function page(projects: ProjectResponse[] | null, total = projects?.length ?? 0) {
+  function page<T>(projects: T[] | null, total = projects?.length ?? 0) {
     return of(
       new HttpResponse({
         body: projects,
@@ -57,13 +73,21 @@ describe('ProjectListComponent', () => {
     getProjects: Mock<
       (criteria: ProjectCriteria) => Observable<HttpResponse<ProjectResponse[] | null>>
     >;
+    getJoinableProjects: Mock<
+      (criteria: ProjectCriteria) => Observable<HttpResponse<JoinableProjectResponse[] | null>>
+    >;
   };
+  let projectMemberService: { joinProject: Mock };
   let granted: string[];
   let confirmed: Subject<ProjectResponse>;
   let projectDialogs: { create: Mock; edit: Mock; delete: Mock };
 
   beforeEach(() => {
-    projectService = { getProjects: vi.fn().mockReturnValue(page([modularHub, homelab])) };
+    projectService = {
+      getProjects: vi.fn().mockReturnValue(page([modularHub, homelab])),
+      getJoinableProjects: vi.fn().mockReturnValue(page([website])),
+    };
+    projectMemberService = { joinProject: vi.fn().mockReturnValue(of(null)) };
     granted = Object.values(TaskdulePermissions);
     confirmed = new Subject();
     projectDialogs = {
@@ -84,6 +108,7 @@ describe('ProjectListComponent', () => {
         provideTranslateService({ lang: 'en' }),
         provideRouter([]),
         { provide: ProjectService, useValue: projectService },
+        { provide: ProjectMemberService, useValue: projectMemberService },
         {
           provide: AccountService,
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
@@ -125,7 +150,10 @@ describe('ProjectListComponent', () => {
   }
 
   function type(text: string) {
-    fixture.debugElement.query(By.directive(NgModel)).injector.get(NgModel).viewToModelUpdate(text);
+    fixture.debugElement
+      .query(By.directive(InputText))
+      .injector.get(NgModel)
+      .viewToModelUpdate(text);
   }
 
   function lastCriteria(): ProjectCriteria {
@@ -208,6 +236,102 @@ describe('ProjectListComponent', () => {
     });
   });
 
+  describe('other projects', () => {
+    function viewSelector() {
+      return fixture.debugElement.query(By.directive(SelectButton));
+    }
+
+    async function openOthers() {
+      viewSelector().injector.get(NgModel).viewToModelUpdate('others');
+      await fixture.whenStable();
+    }
+
+    function joinableCards(): JoinableProjectCardComponent[] {
+      return fixture.debugElement
+        .queryAll(By.directive(JoinableProjectCardComponent))
+        .map((debug) => debug.componentInstance);
+    }
+
+    async function join() {
+      joinableCards()[0].join.emit(website);
+      await fixture.whenStable();
+    }
+
+    it('should offer the other projects only with the join permission', async () => {
+      granted = [TaskdulePermissions.PROJECT_CREATE];
+
+      await setUp();
+
+      expect(viewSelector()).toBeNull();
+    });
+
+    it('should show the first page of the projects that can be joined', async () => {
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
+      await setUp();
+      paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
+      await fixture.whenStable();
+
+      await openOthers();
+
+      expect(projectService.getJoinableProjects.mock.lastCall![0].offset).toBe(0);
+      expect(joinableCards().map((card) => card.project())).toEqual([website]);
+      expect(shownProjects()).toEqual([]);
+    });
+
+    it('should ignore the projects of the previous view when they arrive late', async () => {
+      const late = new Subject<HttpResponse<ProjectResponse[] | null>>();
+      projectService.getProjects.mockReturnValue(late);
+      await setUp();
+      await openOthers();
+
+      late.next(new HttpResponse({ body: [modularHub], headers: new HttpHeaders() }));
+      await fixture.whenStable();
+
+      expect(shownProjects()).toEqual([]);
+      expect(joinableCards()).toHaveLength(1);
+    });
+
+    it('should open the tasks of the project once joined', async () => {
+      await setUp();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await openOthers();
+
+      await join();
+
+      expect(projectMemberService.joinProject).toHaveBeenCalledExactlyOnceWith(website.id);
+      expect(navigate).toHaveBeenCalledWith(['/taskdule', 'projects', website.id, 'tasks']);
+    });
+
+    it('should allow to join again when the project cannot be joined', async () => {
+      const response = new Subject<void>();
+      projectMemberService.joinProject.mockReturnValue(response);
+      await setUp();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await openOthers();
+      await join();
+      expect(joinableCards()[0].joining()).toBe(true);
+
+      response.error(new Error('conflict'));
+      await fixture.whenStable();
+
+      expect(joinableCards()[0].joining()).toBe(false);
+      expect(joinableCards()[0].disabled()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('should go back to the own projects when a project is created', async () => {
+      await setUp();
+      await openOthers();
+      button(NEW_PROJECT)!.onClick.emit(new MouseEvent('click'));
+
+      confirmed.next(modularHub);
+      await fixture.whenStable();
+
+      expect(shownProjects()).toEqual([modularHub, homelab]);
+      expect(joinableCards()).toEqual([]);
+    });
+  });
+
   describe('add', () => {
     it('should not show the new project button without the create permission', async () => {
       granted = [TaskdulePermissions.PROJECT_READ];
@@ -246,10 +370,23 @@ describe('ProjectListComponent', () => {
     });
   });
 
-  describe('member', () => {
-    it('should not allow a member to edit or delete the project', async () => {
+  describe('permissions', () => {
+    it('should allow to edit but not to delete a project with only the update permission', async () => {
       projectService.getProjects.mockReturnValue(
-        page([projectWith('web-id', 'Website', 'WEB', ProjectRole.Member)]),
+        page([
+          projectWith('web-id', 'Website', 'WEB', MEMBER_ROLE, [ProjectPermission.ProjectUpdate]),
+        ]),
+      );
+
+      await setUp();
+
+      expect(menuItem(EDIT)).toBeDefined();
+      expect(menuItem(DELETE)).toBeUndefined();
+    });
+
+    it('should not allow to edit or delete a project without permissions on it', async () => {
+      projectService.getProjects.mockReturnValue(
+        page([projectWith('web-id', 'Website', 'WEB', MEMBER_ROLE, MEMBER_PERMISSIONS)]),
       );
 
       await setUp();

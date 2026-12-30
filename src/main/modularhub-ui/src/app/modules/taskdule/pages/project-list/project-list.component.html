@@ -1,5 +1,19 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <app-item-count labelKey="modules.taskdule.pages.project-list.count" [count]="totalRecords()" />
+  <div class="flex items-center gap-4">
+    @if (canJoin()) {
+      <p-selectbutton
+        [allowEmpty]="false"
+        [options]="views"
+        [ngModel]="view()"
+        (ngModelChange)="onViewChange($event)"
+      >
+        <ng-template #item let-option>
+          {{ 'modules.taskdule.pages.project-list.views.' + option | translate }}
+        </ng-template>
+      </p-selectbutton>
+    }
+    <app-item-count labelKey="modules.taskdule.pages.project-list.count" [count]="totalRecords()" />
+  </div>
   <div class="flex flex-wrap items-center gap-3">
     @if (!isEmpty() || criteria.filter.text) {
       <p-iconfield>
@@ -26,21 +40,27 @@
   <app-empty-state
     icon="pi pi-objects-column"
     [heading]="
-      criteria.filter.text
-        ? 'modules.taskdule.pages.project-list.empty.filtered.title'
-        : 'modules.taskdule.pages.project-list.empty.no-projects.title'
+      'modules.taskdule.pages.project-list.empty.' +
+      (criteria.filter.text
+        ? 'filtered.title'
+        : view() === 'others'
+          ? 'no-joinable.title'
+          : 'no-projects.title')
     "
     [message]="
-      criteria.filter.text
-        ? 'modules.taskdule.pages.project-list.empty.filtered.message'
-        : canCreate()
-          ? 'modules.taskdule.pages.project-list.empty.no-projects.create'
-          : 'modules.taskdule.pages.project-list.empty.no-projects.read-only'
+      'modules.taskdule.pages.project-list.empty.' +
+      (criteria.filter.text
+        ? 'filtered.message'
+        : view() === 'others'
+          ? 'no-joinable.message'
+          : canCreate()
+            ? 'no-projects.create'
+            : 'no-projects.read-only')
     "
     [filtered]="!!criteria.filter.text"
     (clearFilters)="onClearFiltersClick()"
   >
-    @if (canCreate()) {
+    @if (canCreate() && view() === 'mine') {
       <p-button
         icon="pi pi-plus"
         [label]="'modules.taskdule.pages.project-list.new-project' | translate"
@@ -48,7 +68,7 @@
       />
     }
   </app-empty-state>
-} @else if (loading() && !projects().length) {
+} @else if (loading() && !projects().length && !joinableProjects().length) {
   <div class="flex justify-center py-12">
     <p-progress-spinner />
   </div>
@@ -59,6 +79,14 @@
   >
     @for (project of projects(); track project.id) {
       <app-project-card [project]="project" (edit)="onEdit($event)" (remove)="onRemove($event)" />
+    }
+    @for (project of joinableProjects(); track project.id) {
+      <app-joinable-project-card
+        [project]="project"
+        [joining]="joiningId() === project.id"
+        [disabled]="joiningId() !== null"
+        (join)="onJoin($event)"
+      />
     }
   </div>
   @if (totalRecords() > criteria.limit) {

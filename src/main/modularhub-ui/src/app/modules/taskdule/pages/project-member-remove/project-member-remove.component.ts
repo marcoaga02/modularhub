@@ -12,7 +12,6 @@ export interface ProjectMemberRemoveConfig {
   projectId: UUID;
   member: ProjectMemberResponse;
   isCurrentUser: boolean;
-  keepsAccess: boolean;
 }
 
 @Component({
@@ -28,7 +27,6 @@ export class ProjectMemberRemoveComponent {
   private readonly projectMemberService = inject(ProjectMemberService);
 
   private readonly member = this.config.data!.member;
-  protected readonly keepsAccess = this.config.data!.keepsAccess;
   protected readonly fullName = getFullName(this.member.firstname, this.member.lastname);
   protected readonly initials = getInitials(this.member.firstname, this.member.lastname);
   protected readonly textKey = `modules.taskdule.pages.project-member-remove.${

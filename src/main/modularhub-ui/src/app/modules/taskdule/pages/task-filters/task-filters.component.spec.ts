@@ -10,12 +10,12 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import {
   ProjectMemberResponse,
-  ProjectRole,
   TaskPriority,
   WorkflowStateResponse,
 } from 'app/modules/taskdule/api/generated';
 import { TaskCriteria } from 'app/modules/taskdule/api/task-criteria';
 import { TaskFiltersComponent } from 'app/modules/taskdule/pages/task-filters/task-filters.component';
+import { ADMIN_ROLE, MEMBER_ROLE } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('TaskFiltersComponent', () => {
   const todo: WorkflowStateResponse = {
@@ -30,14 +30,14 @@ describe('TaskFiltersComponent', () => {
     firstname: 'Anna',
     lastname: 'Neri',
     username: 'anna',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
   };
   const mario: ProjectMemberResponse = {
     userId: 'mario-id' as UUID,
     firstname: 'Mario',
     lastname: 'Rossi',
     username: 'mario',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
   };
   const filtered: TaskCriteria = {
     stateIds: [todo.id],

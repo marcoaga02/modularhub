@@ -12,9 +12,10 @@ import { RoleService } from 'app/core/api/services/role.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
-import { groupRolesByScope, RoleGroup, upsertRole } from 'app/core/pages/role-list/role-list.utils';
+import { groupRolesByScope, RoleGroup } from 'app/core/pages/role-list/role-list.utils';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
+import { upsertById } from 'app/core/utils/functions/collection.utils';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { withValue } from 'app/core/utils/functions/set.utils';
@@ -138,7 +139,7 @@ export class RoleListComponent implements HasUnsavedChanges {
   }
 
   protected onRoleSaved(saved: RoleResponse) {
-    this.roles.update((roles) => upsertRole(roles, saved));
+    this.roles.update((roles) => upsertById(roles, saved));
     this.setScopeCollapsed(saved.namespace, false);
     this.creating.set(false);
     this.selectedRoleId.set(saved.id);

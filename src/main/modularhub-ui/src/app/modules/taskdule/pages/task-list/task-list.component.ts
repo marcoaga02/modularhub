@@ -33,10 +33,12 @@ import {
 import { UUID } from 'app/core/api/models/uuid';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { AccountService } from 'app/core/api/services/account.service';
+import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   ProjectMemberResponse,
+  ProjectPermission,
   ProjectResponse,
   TaskPriority,
   TaskResponse,
@@ -85,6 +87,7 @@ const FILTER_DEBOUNCE_MS = 200;
     Skeleton,
     TableModule,
     EmptyStateComponent,
+    ItemCountComponent,
     TaskAssigneeSelectComponent,
     TaskBoardComponent,
     TaskFiltersComponent,
@@ -112,6 +115,8 @@ export class TaskListComponent {
       return EMPTY;
     }),
   );
+  protected readonly canCreate = this.project.permissions.includes(ProjectPermission.TaskCreate);
+  protected readonly canUpdate = this.project.permissions.includes(ProjectPermission.TaskUpdate);
   protected readonly views = TASK_VIEWS;
   protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
   protected readonly noCriteria = NO_TASK_CRITERIA;
@@ -140,7 +145,7 @@ export class TaskListComponent {
   );
   protected readonly countKey = computed(() => {
     const count = this.tasks().length < (this.total() ?? 0) ? 'filtered-count' : 'count';
-    return `modules.taskdule.pages.task-list.${count}.${this.total() === 1 ? 'one' : 'other'}`;
+    return `modules.taskdule.pages.task-list.${count}`;
   });
 
   constructor() {

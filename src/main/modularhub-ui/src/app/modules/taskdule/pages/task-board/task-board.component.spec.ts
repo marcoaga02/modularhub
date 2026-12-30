@@ -84,6 +84,15 @@ describe('TaskBoardComponent', () => {
     ]);
   });
 
+  it('should not allow to drag the tasks when read only', async () => {
+    expect(card().disabled).toBe(false);
+
+    fixture.componentRef.setInput('readOnly', true);
+    await fixture.whenStable();
+
+    expect(card().disabled).toBe(true);
+  });
+
   it('should emit the new state when the task is dropped in another column', () => {
     dropOn(1);
 

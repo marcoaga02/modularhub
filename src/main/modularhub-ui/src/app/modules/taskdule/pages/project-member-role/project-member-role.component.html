@@ -16,9 +16,13 @@
   />
 </header>
 
-<div class="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-  <app-project-role-options [control]="roleControl">
-    <span class="truncate bg-content-hover px-4 py-2 font-semibold" [title]="project.name">
+<div class="flex min-h-0 flex-1 flex-col px-6 py-4">
+  <app-project-role-options class="max-h-96" [control]="roleControl">
+    <span
+      class="shrink-0 truncate bg-content-hover px-4 py-2 font-semibold"
+      [pTooltip]="project.name"
+      [showDelay]="500"
+    >
       {{ project.name }}
     </span>
   </app-project-role-options>
@@ -28,7 +32,7 @@
   class="flex shrink-0 items-center justify-between gap-4 border-t bg-content-hover px-6 py-3"
 >
   <span class="text-sm text-muted">
-    @if (role() === member.role) {
+    @if (!hasChanges()) {
       {{ 'modules.taskdule.pages.project-member-role.no-changes' | translate }}
     }
   </span>
@@ -41,7 +45,7 @@
     />
     <p-button
       [label]="'modules.taskdule.pages.project-member-role.save' | translate"
-      [disabled]="role() === member.role"
+      [disabled]="!hasChanges()"
       [loading]="saving()"
       (onClick)="onSaveClick()"
     />

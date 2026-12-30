@@ -1,8 +1,4 @@
-import { Account } from 'app/core/api/generated';
-import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import {
-  ProjectResponse,
-  ProjectRole,
   TaskDetailResponse,
   TaskStateResponse,
   TaskUserResponse,
@@ -32,16 +28,6 @@ export function withAssignee(
   return !assignee || people.some(({ userId }) => userId === assignee.userId)
     ? people
     : [assignee, ...people];
-}
-
-export function canDeleteTask(
-  { createdBy }: TaskDetailResponse,
-  { role }: ProjectResponse,
-  account: Account | null,
-): boolean {
-  return (
-    role === ProjectRole.Admin || (!!createdBy && isCurrentAccount(createdBy.username, account))
-  );
 }
 
 /** Creation and last update of the task; a new task has the same date for both. */

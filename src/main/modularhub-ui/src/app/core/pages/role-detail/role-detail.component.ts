@@ -5,36 +5,29 @@ import { map } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
-import { Checkbox } from 'primeng/checkbox';
-import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
 import { PermissionGroup, RoleCreateRequest, RoleResponse } from 'app/core/api/generated';
 import { RoleService } from 'app/core/api/services/role.service';
+import { RolePermissionsComponent } from 'app/core/components/role-permissions/role-permissions.component';
+import { RoleTextsComponent } from 'app/core/components/role-texts/role-texts.component';
+import { createRoleTextsGroup } from 'app/core/components/role-texts/role-texts.utils';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import {
   deleteBlockedReason,
-  summarizeSelection,
-  toggleGroup,
   toRoleFormValue,
   toRoleRequest,
   visibleGroups,
 } from 'app/core/pages/role-detail/role-detail.utils';
-import { LANGUAGES } from 'app/core/utils/constants/languages';
 import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { formSnapshot } from 'app/core/utils/functions/form.utils';
-import { injectCurrentLang, languagesCurrentFirst } from 'app/core/utils/functions/language.utils';
+import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { getNameInitials } from 'app/core/utils/functions/text.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
-
-const MAX_LENGTHS = {
-  name: 60,
-  description: 500,
-};
 
 @Component({
   selector: 'app-role-detail',
@@ -43,12 +36,12 @@ const MAX_LENGTHS = {
     TranslatePipe,
     Avatar,
     Button,
-    Checkbox,
-    InputText,
     Message,
     Select,
     Tag,
     Tooltip,
+    RolePermissionsComponent,
+    RoleTextsComponent,
     SectionTitleComponent,
     TemplateItemDirective,
   ],
@@ -68,7 +61,6 @@ export class RoleDetailComponent {
   readonly cancelled = output<void>();
   readonly deleted = output<RoleItem>();
 
-  protected readonly maxLengths = MAX_LENGTHS;
   protected readonly adminRoleCode = ADMIN_ROLE_CODE;
   protected readonly getNameInitials = getNameInitials;
 
@@ -76,7 +68,7 @@ export class RoleDetailComponent {
   protected readonly deleting = signal(false);
   protected readonly roleForm = this.formBuilder.nonNullable.group({
     namespace: ['', Validators.required],
-    translations: this.createTranslationsGroup(),
+    translations: createRoleTextsGroup(this.formBuilder.nonNullable),
     permissions: [[] as string[]],
   });
   private readonly initialValue = signal(this.currentValue());
@@ -86,9 +78,6 @@ export class RoleDetailComponent {
   );
   private readonly selectedNamespace = toSignal(this.roleForm.controls.namespace.valueChanges, {
     initialValue: this.roleForm.controls.namespace.value,
-  });
-  private readonly selectedPermissions = toSignal(this.roleForm.controls.permissions.valueChanges, {
-    initialValue: this.roleForm.controls.permissions.value,
   });
 
   protected readonly readOnly = computed(() => this.role()?.system ?? false);
@@ -106,14 +95,8 @@ export class RoleDetailComponent {
   protected readonly scope = computed(
     () => this.catalog().find((group) => group.namespace === this.selectedNamespace()) ?? null,
   );
-  protected readonly languages = computed(() =>
-    languagesCurrentFirst(LANGUAGES, this.currentLang()),
-  );
   protected readonly visibleGroups = computed(() =>
     visibleGroups(this.catalog(), this.role(), this.selectedNamespace()),
-  );
-  protected readonly selection = computed(() =>
-    summarizeSelection(this.visibleGroups(), this.selectedPermissions()),
   );
 
   /**
@@ -134,16 +117,6 @@ export class RoleDetailComponent {
   protected onScopeChange() {
     const control = this.roleForm.controls.permissions;
     control.setValue([]);
-  }
-
-  protected isTextMissing(language: string, field: 'name' | 'description'): boolean {
-    const control = this.roleForm.controls.translations.controls[language].controls[field];
-    return control.touched && control.hasError('required');
-  }
-
-  protected onToggleGroupClick(group: PermissionGroup) {
-    const control = this.roleForm.controls.permissions;
-    control.setValue(toggleGroup(control.value, group));
   }
 
   protected onCancelClick() {
@@ -224,18 +197,5 @@ export class RoleDetailComponent {
 
   private currentValue(): string {
     return formSnapshot(this.roleForm.getRawValue(), ['permissions']);
-  }
-
-  private createTranslationsGroup() {
-    return this.formBuilder.group(
-      Object.fromEntries(LANGUAGES.map((language) => [language, this.createTranslationGroup()])),
-    );
-  }
-
-  private createTranslationGroup() {
-    return this.formBuilder.nonNullable.group({
-      name: ['', [Validators.required, Validators.maxLength(MAX_LENGTHS.name)]],
-      description: ['', [Validators.required, Validators.maxLength(MAX_LENGTHS.description)]],
-    });
   }
 }

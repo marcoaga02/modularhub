@@ -1,22 +1,27 @@
 <ng-content />
-@for (role of roles; track role) {
-  <label
-    [for]="'role-' + role"
-    class="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-content-hover"
-  >
-    <p-radiobutton
-      name="project-role"
-      class="mt-0.5"
-      [formControl]="control()"
-      [value]="role"
-      [invalid]="control().touched && control().invalid"
-      [inputId]="'role-' + role"
-    />
-    <span class="flex min-w-0 flex-col">
-      <span class="font-medium">{{ 'model.project-member.roles.' + role | translate }}</span>
-      <span class="text-sm text-muted">
-        {{ 'modules.taskdule.pages.project-role-options.descriptions.' + role | translate }}
+<div class="flex min-h-0 flex-col divide-y overflow-y-auto">
+  @if (loading()) {
+    <div class="flex justify-center p-10">
+      <p-progress-spinner />
+    </div>
+  }
+  @for (option of options(); track option.value) {
+    <label
+      [for]="'role-' + option.value"
+      class="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-content-hover"
+    >
+      <p-radiobutton
+        name="project-role"
+        class="mt-0.5"
+        [formControl]="control()"
+        [value]="option.value"
+        [invalid]="control().touched && control().invalid"
+        [inputId]="'role-' + option.value"
+      />
+      <span class="flex min-w-0 flex-col">
+        <span class="font-medium wrap-anywhere">{{ option.label }}</span>
+        <span class="text-sm wrap-anywhere text-muted">{{ option.description }}</span>
       </span>
-    </span>
-  </label>
-}
+    </label>
+  }
+</div>

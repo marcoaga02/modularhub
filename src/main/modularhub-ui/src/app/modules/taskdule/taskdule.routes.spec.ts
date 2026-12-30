@@ -8,11 +8,12 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { ShellContextService } from 'app/core/routing/shell-context.service';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
 import { findBreadcrumbs } from 'app/core/utils/functions/route.utils';
-import { ProjectResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectPermission, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { DefaultWorkflowComponent } from 'app/modules/taskdule/pages/default-workflow/default-workflow.component';
 import { ProjectGeneralComponent } from 'app/modules/taskdule/pages/project-general/project-general.component';
 import { ProjectListComponent } from 'app/modules/taskdule/pages/project-list/project-list.component';
+import { ProjectRoleListComponent } from 'app/modules/taskdule/pages/project-role-list/project-role-list.component';
 import { ProjectMembersComponent } from 'app/modules/taskdule/pages/project-members/project-members.component';
 import { ProjectWorkflowComponent } from 'app/modules/taskdule/pages/project-workflow/project-workflow.component';
 import { TaskDetailComponent } from 'app/modules/taskdule/pages/task-detail/task-detail.component';
@@ -25,6 +26,12 @@ import {
   TASKDULE_ROUTES,
 } from 'app/modules/taskdule/taskdule.routes';
 import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+  MEMBER_PERMISSIONS,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 @Component({ template: '' })
 class PageStub {}
@@ -38,8 +45,10 @@ describe('taskdule routes', () => {
     return routes.flatMap((r) => (r.children ? pages(r.children) : r.loadComponent ? [r] : []));
   }
 
-  function navPaths(role: ProjectRole): string[] {
-    return PROJECT_SHELL.navItems({ project: { role } }).map((item) => item.path);
+  function navPaths(permissions: ProjectPermission[]): string[] {
+    return PROJECT_SHELL.navItems({ project: { permissions } }).flatMap(({ path, children }) =>
+      children ? children.map((child) => `${path}/${child.path}`) : [path],
+    );
   }
 
   const project = route('projects/:projectUuid');
@@ -78,17 +87,27 @@ describe('taskdule routes', () => {
   });
 
   it('should link the project sidebar to its pages and back to the project list', () => {
-    expect(navPaths(ProjectRole.Member)).toEqual(['tasks', 'workflow']);
+    expect(navPaths(MEMBER_PERMISSIONS)).toEqual(['tasks', 'workflow']);
     expect(PROJECT_SHELL.back.path).toBe('/taskdule');
   });
 
-  it('should show the project settings in the sidebar only to the project admins', () => {
-    expect(navPaths(ProjectRole.Admin)).toEqual(['tasks', 'workflow', 'settings']);
-    expect(
-      PROJECT_SHELL.navItems({ project: { role: ProjectRole.Admin } })
-        .at(-1)!
-        .children!.map((child) => child.path),
-    ).toEqual(['general', 'members']);
+  it('should show in the sidebar only the project settings allowed by the permissions', () => {
+    expect(navPaths(ADMIN_PERMISSIONS)).toEqual([
+      'tasks',
+      'workflow',
+      'settings/general',
+      'settings/members',
+    ]);
+    expect(navPaths([ProjectPermission.ProjectUpdate])).toEqual([
+      'tasks',
+      'workflow',
+      'settings/general',
+    ]);
+    expect(navPaths([ProjectPermission.MemberManage])).toEqual([
+      'tasks',
+      'workflow',
+      'settings/members',
+    ]);
   });
 
   it('should lazy load the settings pages of a project', async () => {
@@ -106,6 +125,10 @@ describe('taskdule routes', () => {
     expect(await route('default-workflow').loadComponent!()).toBe(DefaultWorkflowComponent);
   });
 
+  it('should lazy load the project roles', async () => {
+    expect(await route('project-roles').loadComponent!()).toBe(ProjectRoleListComponent);
+  });
+
   it('should protect every page from unsaved changes', () => {
     expect(pages(TASKDULE_ROUTES).map((r) => r.canDeactivate)).toEqual([
       [unsavedChangesGuard],
@@ -115,14 +138,42 @@ describe('taskdule routes', () => {
       [unsavedChangesGuard],
       [unsavedChangesGuard],
       [unsavedChangesGuard],
+      [unsavedChangesGuard],
     ]);
   });
 
-  it('should show the default workflow in the sidebar only with its permission', () => {
+  it('should show the default workflow and the project roles in the sidebar only with their permission', () => {
     expect(TASKDULE_NAV_ITEMS.map((item) => [item.path, item.permission])).toEqual([
       ['', undefined],
       ['default-workflow', TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE],
+      ['project-roles', TaskdulePermissions.PROJECT_ROLE_MANAGE],
     ]);
+  });
+
+  it.each([
+    [[TaskdulePermissions.PROJECT_ROLE_MANAGE], true],
+    [[TaskdulePermissions.PROJECT_READ], false],
+  ])('should open the project roles only with their permission: %s', async (granted, opened) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { ...route('project-roles'), loadComponent: () => PageStub },
+          { path: '**', redirectTo: '' },
+        ]),
+        {
+          provide: AccountService,
+          useValue: {
+            hasPermission: (permission: string) => granted.some((p) => p === permission),
+          },
+        },
+      ],
+    });
+
+    await TestBed.inject(Router)
+      .navigateByUrl('/project-roles')
+      .catch(() => false);
+
+    expect(TestBed.inject(Router).url === '/project-roles').toBe(opened);
   });
 
   describe('project settings navigation', () => {
@@ -131,9 +182,14 @@ describe('taskdule routes', () => {
       id: 'project-id' as UUID,
       name: 'ModularHub',
       code: 'MH',
-      role: ProjectRole.Admin,
+      role: ADMIN_ROLE,
+      permissions: ADMIN_PERMISSIONS,
     };
-    const member: ProjectResponse = { ...admin, role: ProjectRole.Member };
+    const member: ProjectResponse = {
+      ...admin,
+      role: MEMBER_ROLE,
+      permissions: MEMBER_PERMISSIONS,
+    };
 
     function withStubPages(routes: Route[]): Route[] {
       return routes.map((r) => ({
@@ -182,7 +238,25 @@ describe('taskdule routes', () => {
       expect(breadcrumbs.map((breadcrumb) => !!breadcrumb.linkTo)).toEqual(links);
     });
 
-    it('should send a member to the tasks', async () => {
+    it('should open the members when the project cannot be edited', async () => {
+      projectService.getProject.mockReturnValue(
+        of({ ...member, permissions: [ProjectPermission.MemberManage] }),
+      );
+
+      await harness.navigateByUrl(`${projectUrl}/settings`);
+
+      expect(router.url).toBe(`${projectUrl}/settings/members`);
+    });
+
+    it('should send a member without permissions on the settings to the tasks', async () => {
+      projectService.getProject.mockReturnValue(of(member));
+
+      await harness.navigateByUrl(`${projectUrl}/settings`);
+
+      expect(router.url).toBe(`${projectUrl}/tasks`);
+    });
+
+    it('should send who cannot manage the members to the tasks', async () => {
       projectService.getProject.mockReturnValue(of(member));
 
       await harness.navigateByUrl(`${projectUrl}/settings/members`);
@@ -204,7 +278,7 @@ describe('taskdule routes', () => {
       });
     });
 
-    it('should leave the settings after a reload when the user is no longer an admin', async () => {
+    it('should leave the settings after a reload when the user can no longer manage the members', async () => {
       const shell = TestBed.inject(ShellContextService);
       await harness.navigateByUrl(`${projectUrl}/settings/members`);
       projectService.getProject.mockReturnValue(of(member));

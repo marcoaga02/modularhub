@@ -15,7 +15,7 @@ import { retry } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
-import { ProjectMemberCandidateResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberCandidateResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
 import { filterPeople } from 'app/modules/taskdule/utils/functions/people.utils';
@@ -54,7 +54,7 @@ export class ProjectMemberAddComponent {
   protected readonly getInitials = getInitials;
   protected readonly membersForm = inject(FormBuilder).nonNullable.group({
     userIds: [[] as UUID[], Validators.required],
-    role: [null as ProjectRole | null, Validators.required],
+    roleId: [null as UUID | null, Validators.required],
   });
 
   protected readonly loading = signal(true);
@@ -89,9 +89,9 @@ export class ProjectMemberAddComponent {
       return;
     }
 
-    const { userIds, role } = this.membersForm.getRawValue();
+    const { userIds, roleId } = this.membersForm.getRawValue();
     this.saving.set(true);
-    this.projectMemberService.addMembers(this.projectId, { userIds, role: role! }).subscribe({
+    this.projectMemberService.addMembers(this.projectId, { userIds, roleId: roleId! }).subscribe({
       next: (added) => this.ref.close(added),
       error: () => this.saving.set(false),
     });

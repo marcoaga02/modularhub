@@ -18,8 +18,8 @@ import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   ProjectMemberResponse,
+  ProjectPermission,
   ProjectResponse,
-  ProjectRole,
   TaskListResponse,
   TaskPriority,
   TaskResponse,
@@ -40,6 +40,11 @@ import {
 import { TaskListComponent } from 'app/modules/taskdule/pages/task-list/task-list.component';
 import { TaskPrioritySelectComponent } from 'app/modules/taskdule/pages/task-priority-select/task-priority-select.component';
 import { TaskStateSelectComponent } from 'app/modules/taskdule/pages/task-state-select/task-state-select.component';
+import {
+  ADMIN_ROLE,
+  MEMBER_PERMISSIONS,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('TaskListComponent', () => {
   const DEBOUNCE_MS = 200;
@@ -49,7 +54,8 @@ describe('TaskListComponent', () => {
     id: 'project-id' as UUID,
     name: 'Website',
     code: 'WEB',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
+    permissions: MEMBER_PERMISSIONS,
   };
   const banner = taskWith('banner-id', 'WEB-1', 'Cookie banner');
   const footer = taskWith('footer-id', 'WEB-2', 'Footer links');
@@ -59,14 +65,14 @@ describe('TaskListComponent', () => {
     firstname: 'Anna',
     lastname: 'Neri',
     username: 'anna',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
   };
   const mario: ProjectMemberResponse = {
     userId: 'mario-id' as UUID,
     firstname: 'Mario',
     lastname: 'Rossi',
     username: 'mario',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
   };
   const states: WorkflowStateResponse[] = [
     {
@@ -111,10 +117,12 @@ describe('TaskListComponent', () => {
     >;
   };
   let formDialogClose: Subject<TaskResponse | undefined>;
+  let permissions: ProjectPermission[];
   let queryParams: BehaviorSubject<Params>;
   let messages: ToastMessageOptions[];
 
   beforeEach(() => {
+    permissions = MEMBER_PERMISSIONS;
     queryParams = new BehaviorSubject<Params>({});
     taskService = {
       getTasks: vi.fn().mockReturnValue(of(listOf([banner, footer]))),
@@ -145,7 +153,7 @@ describe('TaskListComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { data: { project } },
+            snapshot: { data: { project: { ...project, permissions } } },
             queryParamMap: queryParams.pipe(map(convertToParamMap)),
           },
         },
@@ -476,6 +484,45 @@ describe('TaskListComponent', () => {
 
       expect(filters()).toBeUndefined();
       expect(shownTasks()).toBeUndefined();
+    });
+  });
+
+  describe('permissions', () => {
+    it('should not allow to create tasks without the create permission', async () => {
+      permissions = [ProjectPermission.TaskUpdate];
+
+      await setUp();
+
+      expect(button(NEW_TASK)).toBeUndefined();
+    });
+
+    it('should not allow to change or reorder the tasks without the update permission', async () => {
+      permissions = [ProjectPermission.TaskCreate];
+
+      await setUp();
+
+      const { debugElement } = fixture;
+      const inlineChanges = [
+        TaskPrioritySelectComponent,
+        TaskAssigneeSelectComponent,
+        TaskStateSelectComponent,
+      ].map((select) => debugElement.query(By.directive(select)).componentInstance.readOnly());
+      expect(inlineChanges).toEqual([true, true, true]);
+      expect(debugElement.query(By.directive(CdkDropList)).injector.get(CdkDropList).disabled).toBe(
+        true,
+      );
+    });
+
+    it('should not allow to move the tasks of the board without the update permission', async () => {
+      permissions = [ProjectPermission.TaskCreate];
+      queryParams.next({ view: 'board' });
+
+      await setUp();
+
+      const board: TaskBoardComponent = fixture.debugElement.query(
+        By.directive(TaskBoardComponent),
+      ).componentInstance;
+      expect(board.readOnly()).toBe(true);
     });
   });
 

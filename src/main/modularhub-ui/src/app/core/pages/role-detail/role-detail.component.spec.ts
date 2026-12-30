@@ -17,7 +17,7 @@ describe('RoleDetailComponent', () => {
   const CANCEL = 'general.button.label.cancel';
   const SAVE = 'core.pages.role-detail.save';
   const CREATE = 'core.pages.role-detail.create';
-  const SELECT_ALL = 'core.pages.role-detail.select-all';
+  const SELECT_ALL = 'core.components.role-permissions.select-all';
   const DELETE = 'general.button.label.delete';
 
   const operators: RoleItem = {

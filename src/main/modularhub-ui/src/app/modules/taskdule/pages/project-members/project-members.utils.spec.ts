@@ -1,13 +1,14 @@
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectMemberResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberResponse, ProjectRoleSummary } from 'app/modules/taskdule/api/generated';
 import { isOnlyAdmin } from 'app/modules/taskdule/pages/project-members/project-members.utils';
+import { ADMIN_ROLE, MEMBER_ROLE } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('isOnlyAdmin', () => {
-  const anna = memberWith('anna', ProjectRole.Admin);
-  const bruno = memberWith('bruno', ProjectRole.Member);
-  const carla = memberWith('carla', ProjectRole.Admin);
+  const anna = memberWith('anna', ADMIN_ROLE);
+  const bruno = memberWith('bruno', MEMBER_ROLE);
+  const carla = memberWith('carla', ADMIN_ROLE);
 
-  function memberWith(username: string, role: ProjectRole): ProjectMemberResponse {
+  function memberWith(username: string, role: ProjectRoleSummary): ProjectMemberResponse {
     return { userId: username as UUID, firstname: username, lastname: 'Rossi', username, role };
   }
 

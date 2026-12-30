@@ -1,6 +1,6 @@
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { groupRolesByScope, upsertRole } from 'app/core/pages/role-list/role-list.utils';
+import { groupRolesByScope } from 'app/core/pages/role-list/role-list.utils';
 
 describe('role list utils', () => {
   function role(
@@ -112,30 +112,6 @@ describe('role list utils', () => {
 
     it('should return no groups when there are no roles', () => {
       expect(groupRolesByScope(catalog, [], Language.En)).toEqual([]);
-    });
-  });
-
-  describe('upsertRole', () => {
-    it('should replace the role with the same id keeping its position', () => {
-      const renamed = { ...projectManager, permissions: ['USER_READ'] };
-
-      expect(upsertRole([admin, projectManager, auditor], renamed)).toEqual([
-        admin,
-        renamed,
-        auditor,
-      ]);
-    });
-
-    it('should append the role when no role has its id', () => {
-      expect(upsertRole([admin], auditor)).toEqual([admin, auditor]);
-    });
-
-    it('should not modify the given roles', () => {
-      const roles = [admin];
-
-      upsertRole(roles, auditor);
-
-      expect(roles).toEqual([admin]);
     });
   });
 });

@@ -5,9 +5,10 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { ProjectMemberResponse, ProjectRole } from 'app/modules/taskdule/api/generated';
+import { ProjectMemberResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { ProjectMemberRemoveComponent } from 'app/modules/taskdule/pages/project-member-remove/project-member-remove.component';
+import { MEMBER_ROLE } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectMemberRemoveComponent', () => {
   const REMOVE = 'modules.taskdule.pages.project-member-remove.other.confirm';
@@ -18,7 +19,7 @@ describe('ProjectMemberRemoveComponent', () => {
     firstname: 'Mario',
     lastname: 'Rossi',
     username: 'm.rossi',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
   };
 
   let fixture: ComponentFixture<ProjectMemberRemoveComponent>;
@@ -36,7 +37,7 @@ describe('ProjectMemberRemoveComponent', () => {
         provideTranslateService(),
         {
           provide: DynamicDialogConfig,
-          useValue: { data: { projectId, member, isCurrentUser: false, keepsAccess: false } },
+          useValue: { data: { projectId, member, isCurrentUser: false } },
         },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: ProjectMemberService, useValue: projectMemberService },

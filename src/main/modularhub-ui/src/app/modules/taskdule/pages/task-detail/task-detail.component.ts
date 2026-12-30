@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -6,7 +6,6 @@ import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
 import { finalize, Observable, retry, tap } from 'rxjs';
-import { AccountService } from 'app/core/api/services/account.service';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
@@ -14,6 +13,7 @@ import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.di
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
   ProjectMemberResponse,
+  ProjectPermission,
   ProjectResponse,
   TaskDetailResponse,
   TaskPriority,
@@ -24,7 +24,6 @@ import {
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
-import { canDeleteTask } from 'app/modules/taskdule/pages/task-detail/task-detail.utils';
 import { TaskPropertiesComponent } from 'app/modules/taskdule/pages/task-properties/task-properties.component';
 import { TaskTextEditorComponent } from 'app/modules/taskdule/pages/task-text-editor/task-text-editor.component';
 import { projectTasksUrl } from 'app/modules/taskdule/routing/urls';
@@ -59,7 +58,6 @@ export class TaskDetailComponent implements HasUnsavedChanges {
   private readonly translateService = inject(TranslateService);
   private readonly messageService = inject(MessageService);
   private readonly confirmDialog = inject(ConfirmDialogService);
-  private readonly accountService = inject(AccountService);
   private readonly taskService = inject(TaskService);
   private readonly workflowService = inject(WorkflowService);
   private readonly projectMemberService = inject(ProjectMemberService);
@@ -67,6 +65,8 @@ export class TaskDetailComponent implements HasUnsavedChanges {
   private readonly project: ProjectResponse = this.route.snapshot.data['project'];
   private readonly enqueue = injectWriteQueue(() => this.fetchTask());
   private readonly tasksUrl = projectTasksUrl(this.project.id);
+  protected readonly canUpdate = this.project.permissions.includes(ProjectPermission.TaskUpdate);
+  protected readonly canDelete = this.project.permissions.includes(ProjectPermission.TaskDelete);
   protected readonly nameMaxLength = TASK_NAME_MAX_LENGTH;
   protected readonly descriptionMaxLength = TASK_DESCRIPTION_MAX_LENGTH;
 
@@ -79,9 +79,6 @@ export class TaskDetailComponent implements HasUnsavedChanges {
   protected readonly saving = signal(false);
 
   protected readonly task = linkedSignal(() => this.savedTask());
-  protected readonly canDelete = computed(() =>
-    canDeleteTask(this.task(), this.project, this.accountService.account()),
-  );
 
   constructor() {
     this.workflowService

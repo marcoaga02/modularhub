@@ -12,7 +12,6 @@ import { AccountService } from 'app/core/api/services/account.service';
 import {
   ProjectMemberResponse,
   ProjectResponse,
-  ProjectRole,
   TaskPriority,
   TaskResponse,
 } from 'app/modules/taskdule/api/generated';
@@ -22,6 +21,11 @@ import {
   TaskFormComponent,
   TaskFormConfig,
 } from 'app/modules/taskdule/pages/task-form/task-form.component';
+import {
+  ADMIN_ROLE,
+  MEMBER_PERMISSIONS,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('TaskFormComponent', () => {
   const CREATE = 'modules.taskdule.pages.task-form.create';
@@ -31,21 +35,22 @@ describe('TaskFormComponent', () => {
     id: 'project-id' as UUID,
     name: 'Website',
     code: 'WEB',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
+    permissions: MEMBER_PERMISSIONS,
   };
   const anna: ProjectMemberResponse = {
     userId: 'anna-id' as UUID,
     firstname: 'Anna',
     lastname: 'Neri',
     username: 'anna',
-    role: ProjectRole.Admin,
+    role: ADMIN_ROLE,
   };
   const mario: ProjectMemberResponse = {
     userId: 'mario-id' as UUID,
     firstname: 'Mario',
     lastname: 'Rossi',
     username: 'mario',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
   };
   const task: TaskResponse = {
     id: 'task-id' as UUID,

@@ -16,6 +16,7 @@ import { selectableStates } from 'app/modules/taskdule/pages/task-detail/task-de
 export class TaskStateSelectComponent {
   readonly state = input.required<TaskStateResponse>();
   readonly workflow = input.required<WorkflowResponse>();
+  readonly readOnly = input(false);
   readonly stateChange = output<TaskStateResponse>();
 
   protected readonly states = computed(() => selectableStates(this.workflow(), this.state()));

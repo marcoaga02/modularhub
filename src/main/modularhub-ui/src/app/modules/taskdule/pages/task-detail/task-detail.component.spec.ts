@@ -12,8 +12,8 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
+  ProjectPermission,
   ProjectResponse,
-  ProjectRole,
   TaskDetailResponse,
   TaskPriority,
   TaskUserResponse,
@@ -25,6 +25,11 @@ import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.serv
 import { TaskDetailComponent } from 'app/modules/taskdule/pages/task-detail/task-detail.component';
 import { TaskPropertiesComponent } from 'app/modules/taskdule/pages/task-properties/task-properties.component';
 import { TaskTextEditorComponent } from 'app/modules/taskdule/pages/task-text-editor/task-text-editor.component';
+import {
+  ADMIN_PERMISSIONS,
+  MEMBER_PERMISSIONS,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('TaskDetailComponent', () => {
   const NAME = 0;
@@ -35,7 +40,8 @@ describe('TaskDetailComponent', () => {
     id: 'project-id' as UUID,
     name: 'Website',
     code: 'WEB',
-    role: ProjectRole.Member,
+    role: MEMBER_ROLE,
+    permissions: MEMBER_PERMISSIONS,
   };
   const mario: TaskUserResponse = {
     userId: 'mario-id' as UUID,
@@ -58,7 +64,7 @@ describe('TaskDetailComponent', () => {
   const failure = throwError(() => new Error('conflict'));
 
   let fixture: ComponentFixture<TaskDetailComponent>;
-  let username: string;
+  let permissions: ProjectPermission[];
   let navigate: Mock;
   let addMessage: Mock;
   let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
@@ -74,7 +80,7 @@ describe('TaskDetailComponent', () => {
   >;
 
   beforeEach(() => {
-    username = 'mario';
+    permissions = ADMIN_PERMISSIONS;
     confirmDialog = { confirm: vi.fn(), confirmDiscardChanges: vi.fn() };
     taskService = {
       getTask: vi.fn().mockReturnValue(of(task)),
@@ -93,8 +99,11 @@ describe('TaskDetailComponent', () => {
         provideTranslateService({ lang: 'en' }),
         provideRouter([]),
         MessageService,
-        { provide: ActivatedRoute, useValue: { snapshot: { data: { project, task } } } },
-        { provide: AccountService, useValue: { account: signal({ username }) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { data: { project: { ...project, permissions }, task } } },
+        },
+        { provide: AccountService, useValue: { account: signal({ username: 'mario' }) } },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: TaskService, useValue: taskService },
         { provide: WorkflowService, useValue: { getWorkflow: () => of(workflow) } },
@@ -243,6 +252,17 @@ describe('TaskDetailComponent', () => {
     });
   });
 
+  describe('read only', () => {
+    it('should not allow to change the task without the update permission', async () => {
+      permissions = [ProjectPermission.TaskCreate];
+
+      await setUp();
+
+      expect(fixture.debugElement.query(By.directive(ClickToEditDirective))).toBeNull();
+      expect(properties().readOnly()).toBe(true);
+    });
+  });
+
   describe('properties', () => {
     it('should save the state, the priority and the assignee as soon as they are chosen', async () => {
       taskService.updateState.mockReturnValue(of(task));
@@ -346,8 +366,8 @@ describe('TaskDetailComponent', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('should not offer the deletion to a member who is not the author', async () => {
-      username = 'anna';
+    it('should not offer the deletion without its permission, even to the author', async () => {
+      permissions = MEMBER_PERMISSIONS;
 
       await setUp();
 

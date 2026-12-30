@@ -3,9 +3,7 @@
   <h2 class="font-semibold wrap-anywhere">
     {{ textKey + '.title' | translate: { name: fullName } }}
   </h2>
-  @if (!keepsAccess) {
-    <p class="text-sm text-muted">{{ textKey + '.message' | translate }}</p>
-  }
+  <p class="text-sm text-muted">{{ textKey + '.message' | translate }}</p>
   <p class="text-sm text-muted">{{ textKey + '.tasks' | translate }}</p>
 </div>
 

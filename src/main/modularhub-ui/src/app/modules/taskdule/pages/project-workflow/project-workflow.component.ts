@@ -13,8 +13,8 @@ import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
+  ProjectPermission,
   ProjectResponse,
-  ProjectRole,
   WorkflowResponse,
   WorkflowStateRequest,
   WorkflowStateResponse,
@@ -60,7 +60,9 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   private readonly dialogService = inject(DialogService);
   private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
   private readonly enqueue = injectWriteQueue(() => this.fetchWorkflow());
-  protected readonly canManage = this.project.role === ProjectRole.Admin;
+  protected readonly canManage = this.project.permissions.includes(
+    ProjectPermission.WorkflowManage,
+  );
 
   private readonly statesComponent = viewChild(WorkflowStatesComponent);
   private readonly createComponent = viewChild(WorkflowStateCreateComponent);

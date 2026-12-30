@@ -7,10 +7,10 @@ import {
   ProjectMemberCandidateResponse,
   ProjectMemberCreateRequest,
   ProjectMemberResponse,
-  ProjectRole,
   provideApi,
 } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
+import { MEMBER_ROLE } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectMemberService', () => {
   const apiUrl = 'http://test/api';
@@ -23,7 +23,7 @@ describe('ProjectMemberService', () => {
     lastname: 'Rossi',
     username: 'm.rossi',
   };
-  const member: ProjectMemberResponse = { ...candidate, role: ProjectRole.Member };
+  const member: ProjectMemberResponse = { ...candidate, role: MEMBER_ROLE };
 
   let service: ProjectMemberService;
   let httpTesting: HttpTestingController;
@@ -62,7 +62,7 @@ describe('ProjectMemberService', () => {
   });
 
   it('should add the members with their role', async () => {
-    const request: ProjectMemberCreateRequest = { userIds: [userId], role: ProjectRole.Member };
+    const request: ProjectMemberCreateRequest = { userIds: [userId], roleId: MEMBER_ROLE.id };
     const result = firstValueFrom(service.addMembers(projectId, request));
 
     const call = httpTesting.expectOne({ method: 'POST', url: membersUrl });
@@ -72,11 +72,21 @@ describe('ProjectMemberService', () => {
     expect(await result).toEqual([member]);
   });
 
+  it('should join the project', async () => {
+    const result = firstValueFrom(service.joinProject(projectId));
+
+    httpTesting
+      .expectOne({ method: 'POST', url: `${apiUrl}/taskdule/projects/${projectId}/join` })
+      .flush(null);
+
+    expect(await result).toBeNull();
+  });
+
   it('should update the role of the member', async () => {
-    const result = firstValueFrom(service.updateRole(projectId, userId, ProjectRole.Member));
+    const result = firstValueFrom(service.updateRole(projectId, userId, MEMBER_ROLE.id));
 
     const call = httpTesting.expectOne({ method: 'PUT', url: `${membersUrl}/${userId}` });
-    expect(call.request.body).toEqual({ role: ProjectRole.Member });
+    expect(call.request.body).toEqual({ roleId: MEMBER_ROLE.id });
     call.flush(member);
 
     expect(await result).toEqual(member);
