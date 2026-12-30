@@ -94,7 +94,7 @@ public class ProjectRoleService {
     private ProjectRole findEditableRole(String uuid) {
         ProjectRole role = getRole(uuid);
 
-        if (role.isAdmin()) {
+        if (role.isSystem()) {
             throw new SystemRoleNotEditableException(role.getCode());
         }
 

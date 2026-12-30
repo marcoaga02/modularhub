@@ -36,6 +36,7 @@ import {
   ADMIN_ROLE,
   MEMBER_PERMISSIONS,
   MEMBER_ROLE,
+  SYSTEM_ROLE,
 } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectListComponent', () => {
@@ -376,6 +377,17 @@ describe('ProjectListComponent', () => {
         page([
           projectWith('web-id', 'Website', 'WEB', MEMBER_ROLE, [ProjectPermission.ProjectUpdate]),
         ]),
+      );
+
+      await setUp();
+
+      expect(menuItem(EDIT)).toBeDefined();
+      expect(menuItem(DELETE)).toBeUndefined();
+    });
+
+    it('should not allow to delete a project with a system role other than admin', async () => {
+      projectService.getProjects.mockReturnValue(
+        page([projectWith('web-id', 'Website', 'WEB', SYSTEM_ROLE, ADMIN_PERMISSIONS)]),
       );
 
       await setUp();

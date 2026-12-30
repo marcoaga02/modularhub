@@ -99,6 +99,7 @@ class ProjectRoleApiIT extends BaseApiIT {
         mockMvc.perform(get(ROLES).with(jwtOf(mario.getIdentityId(), TaskdulePermissions.PROJECT_READ)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", contains(admin.getUuid(), memberRole.getUuid(), custom.getUuid())))
+                .andExpect(jsonPath("$[*].admin", contains(true, false, false)))
                 .andExpect(jsonPath("$[*].system", contains(true, false, false)))
                 .andExpect(jsonPath("$[*].memberCount", contains(0, 0, 1)))
                 .andExpect(jsonPath("$[0].permissions", hasSize(ProjectPermission.values().length)));

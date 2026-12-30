@@ -94,6 +94,16 @@ class ProjectRoleControllerTest extends BaseControllerTest {
         }
 
         @Test
+        void createProjectRole_shouldReturnBadRequest_whenPermissionsAreEmpty() throws Exception {
+            performWithPermissions(json(post(ROLES), request().permissions(Set.of())),
+                    TaskdulePermissions.PROJECT_ROLE_MANAGE)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("permissions"));
+
+            verifyNoInteractions(projectRoleService);
+        }
+
+        @Test
         void createProjectRole_shouldReturnBadRequest_whenAPermissionDoesNotExist() throws Exception {
             performWithPermissions(post(ROLES).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"translations\": [], \"permissions\": [\"UNKNOWN\"]}"),
@@ -115,6 +125,16 @@ class ProjectRoleControllerTest extends BaseControllerTest {
             performWithPermissions(json(put(ROLE, ROLE_ID), request()), TaskdulePermissions.PROJECT_ROLE_MANAGE)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(ROLE_ID));
+        }
+
+        @Test
+        void updateProjectRole_shouldReturnBadRequest_whenPermissionsAreEmpty() throws Exception {
+            performWithPermissions(json(put(ROLE, ROLE_ID), request().permissions(Set.of())),
+                    TaskdulePermissions.PROJECT_ROLE_MANAGE)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("permissions"));
+
+            verifyNoInteractions(projectRoleService);
         }
 
         @Test
@@ -162,7 +182,7 @@ class ProjectRoleControllerTest extends BaseControllerTest {
     }
 
     private static ProjectRoleResponseDTO response() {
-        return new ProjectRoleResponseDTO().id(ROLE_ID).system(false)
+        return new ProjectRoleResponseDTO().id(ROLE_ID).admin(false).system(false)
                 .permissions(Set.of(ProjectPermissionDTO.TASK_UPDATE)).memberCount(2L);
     }
 }

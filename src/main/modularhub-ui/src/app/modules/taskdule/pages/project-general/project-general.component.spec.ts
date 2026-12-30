@@ -12,6 +12,7 @@ import {
   ADMIN_PERMISSIONS,
   ADMIN_ROLE,
   MEMBER_ROLE,
+  SYSTEM_ROLE,
 } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectGeneralComponent', () => {
@@ -82,15 +83,18 @@ describe('ProjectGeneralComponent', () => {
     expect(projectDialogs.edit).toHaveBeenCalledWith(renamed);
   });
 
-  it('should offer the deletion only to the admin role', async () => {
-    route.data.next({ project: { ...project, role: MEMBER_ROLE } });
-    await fixture.whenStable();
+  it.each([MEMBER_ROLE, SYSTEM_ROLE])(
+    'should offer the deletion only to the admin role',
+    async (role) => {
+      route.data.next({ project: { ...project, role } });
+      await fixture.whenStable();
 
-    const labels = fixture.debugElement
-      .queryAll(By.directive(Button))
-      .map((debug) => (debug.componentInstance as Button).label);
-    expect(labels).toEqual([EDIT]);
-  });
+      const labels = fixture.debugElement
+        .queryAll(By.directive(Button))
+        .map((debug) => (debug.componentInstance as Button).label);
+      expect(labels).toEqual([EDIT]);
+    },
+  );
 
   it('should go to the project list only once the project is deleted', () => {
     click(DELETE);

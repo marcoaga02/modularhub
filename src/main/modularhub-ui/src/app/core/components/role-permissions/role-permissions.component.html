@@ -74,3 +74,8 @@
     </div>
   </div>
 }
+@if (isMissing()) {
+  <p-message severity="error" size="small" variant="simple">{{
+    'core.components.role-permissions.required' | translate
+  }}</p-message>
+}

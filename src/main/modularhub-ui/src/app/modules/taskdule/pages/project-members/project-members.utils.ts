@@ -5,5 +5,5 @@ export function isOnlyAdmin(
   member: ProjectMemberResponse,
   members: ProjectMemberResponse[],
 ): boolean {
-  return member.role.system && members.filter(({ role }) => role.system).length === 1;
+  return member.role.admin && members.filter(({ role }) => role.admin).length === 1;
 }

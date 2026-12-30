@@ -142,7 +142,7 @@ class ProjectControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.id").value(PROJECT_ID))
                     .andExpect(jsonPath("$.name").value("Alpha"))
                     .andExpect(jsonPath("$.code").value("ALPHA"))
-                    .andExpect(jsonPath("$.role.system").value(true))
+                    .andExpect(jsonPath("$.role.admin").value(true))
                     .andExpect(jsonPath("$.permissions", contains("TASK_CREATE")));
 
             verify(projectService).getProject(PROJECT_ID);
@@ -334,7 +334,7 @@ class ProjectControllerTest extends BaseControllerTest {
 
     private static ProjectResponseDTO project() {
         return new ProjectResponseDTO().id(PROJECT_ID).name("Alpha").code("ALPHA")
-                .role(new ProjectRoleSummaryDTO().system(true)).permissions(Set.of(ProjectPermissionDTO.TASK_CREATE));
+                .role(new ProjectRoleSummaryDTO().admin(true)).permissions(Set.of(ProjectPermissionDTO.TASK_CREATE));
     }
 
     private static ProjectCreateRequestDTO createRequest() {

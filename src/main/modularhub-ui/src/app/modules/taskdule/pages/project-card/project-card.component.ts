@@ -36,7 +36,7 @@ export class ProjectCardComponent {
     const { permissions, role } = this.project();
     return [
       ...(permissions.includes(ProjectPermission.ProjectUpdate) ? [this.editItem] : []),
-      ...(role.system ? [this.removeItem] : []),
+      ...(role.admin ? [this.removeItem] : []),
     ];
   });
 }

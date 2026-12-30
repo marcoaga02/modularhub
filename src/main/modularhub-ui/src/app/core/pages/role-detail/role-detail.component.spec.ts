@@ -23,6 +23,7 @@ describe('RoleDetailComponent', () => {
   const operators: RoleItem = {
     id: 'operators-id' as UUID,
     namespace: 'USER_MANAGEMENT',
+    admin: false,
     system: false,
     translations: [
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
@@ -36,6 +37,7 @@ describe('RoleDetailComponent', () => {
   const auditors: RoleItem = {
     id: 'auditors-id' as UUID,
     namespace: 'CORE',
+    admin: false,
     system: false,
     translations: [
       { language: Language.En, name: 'Auditors', description: 'Periodic checks' },
@@ -48,8 +50,8 @@ describe('RoleDetailComponent', () => {
 
   const admin: RoleItem = {
     id: 'admin-id' as UUID,
-    code: 'ADMIN',
     namespace: 'CORE',
+    admin: true,
     system: true,
     translations: [
       { language: Language.En, name: 'Administrator', description: 'Full access' },
@@ -235,7 +237,7 @@ describe('RoleDetailComponent', () => {
   describe('save', () => {
     it('should update the role with every translation and emit the saved role', async () => {
       await setField('translations.it.name', 'Operatori di turno');
-      await setField('permissions', []);
+      await setField('permissions', ['USER_DELETE']);
 
       await click(SAVE);
 
@@ -248,7 +250,7 @@ describe('RoleDetailComponent', () => {
             description: 'Operazioni quotidiane',
           },
         ],
-        permissions: [],
+        permissions: ['USER_DELETE'],
       });
       expect(saved).toHaveBeenCalledWith(savedRole);
       expect(button(SAVE)!.loading).toBe(false);
@@ -296,6 +298,15 @@ describe('RoleDetailComponent', () => {
       expect(form().get('translations.en.description')!.touched).toBe(true);
     });
 
+    it('should not save a role without permissions', async () => {
+      await setField('permissions', []);
+
+      await click(SAVE);
+
+      expect(roleService.updateRole).not.toHaveBeenCalled();
+      expect(form().get('permissions')!.touched).toBe(true);
+    });
+
     it('should not create a role without a scope', async () => {
       await setRole(null);
       await setField('translations.en', { name: 'Operators', description: 'Daily operations' });
@@ -327,12 +338,17 @@ describe('RoleDetailComponent', () => {
     it('should not emit when the creation fails', async () => {
       roleService.createRole.mockReturnValue(throwError(() => new Error('conflict')));
       await setRole(null);
-      await setField('translations.en.name', 'Operators');
-      await setField('translations.it.name', 'Operatori');
+      await setField('translations.en', { name: 'Operators', description: 'Daily operations' });
+      await setField('translations.it', {
+        name: 'Operatori',
+        description: 'Operazioni quotidiane',
+      });
       await chooseScope('CORE');
+      await setField('permissions', ['ROLE_MANAGEMENT']);
 
       await click(CREATE);
 
+      expect(roleService.createRole).toHaveBeenCalledOnce();
       expect(saved).not.toHaveBeenCalled();
       expect(button(CREATE)!.loading).toBe(false);
     });

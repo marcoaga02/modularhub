@@ -257,7 +257,7 @@ class ProjectApiIT extends BaseApiIT {
 
             mockMvc.perform(json(post(PROJECTS), createRequest("Beta", "BETA")))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.role.system").value(true));
+                    .andExpect(jsonPath("$.role.admin").value(true));
 
             Project saved = projectRepository.findAll().stream()
                     .filter(project -> project.getCode().equals("BETA"))

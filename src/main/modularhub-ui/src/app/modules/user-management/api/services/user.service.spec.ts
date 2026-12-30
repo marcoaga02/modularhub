@@ -133,7 +133,9 @@ describe('UserService', () => {
   it('should reset the password of a user', async () => {
     const result = firstValueFrom(service.resetPassword(userId));
 
-    const request = httpTesting.expectOne(`${apiUrl}/user-management/users/${userId}/reset-password`);
+    const request = httpTesting.expectOne(
+      `${apiUrl}/user-management/users/${userId}/reset-password`,
+    );
     expect(request.request.method).toBe('POST');
     request.flush(null);
 
@@ -145,6 +147,7 @@ describe('UserService', () => {
       {
         id: 'role-id' as UUID,
         namespace: 'USER_MANAGEMENT',
+        admin: false,
         system: false,
         translations: [
           { language: Language.En, name: 'Operators', description: 'Operators description' },

@@ -18,6 +18,7 @@ import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectSystemRole;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -29,12 +30,20 @@ class ProjectRoleMapperTest {
     class ToSummary {
 
         @Test
-        void toSummary_shouldExposeUuidAsIdAndMarkTheAdminAsSystem() {
+        void toSummary_shouldExposeUuidAsIdAndMarkTheAdminAsAdminAndSystem() {
             ProjectRole admin = projectAdminRole();
 
             assertThat(mapper.toSummary(admin))
-                    .extracting(ProjectRoleSummaryDTO::getId, ProjectRoleSummaryDTO::getSystem)
-                    .containsExactly(admin.getUuid(), true);
+                    .extracting(ProjectRoleSummaryDTO::getId, ProjectRoleSummaryDTO::getAdmin,
+                            ProjectRoleSummaryDTO::getSystem)
+                    .containsExactly(admin.getUuid(), true, true);
+        }
+
+        @Test
+        void toSummary_shouldNotMarkTheOtherSystemRolesAsAdmin() {
+            assertThat(mapper.toSummary(projectSystemRole()))
+                    .extracting(ProjectRoleSummaryDTO::getAdmin, ProjectRoleSummaryDTO::getSystem)
+                    .containsExactly(false, true);
         }
 
         @Test
@@ -62,15 +71,23 @@ class ProjectRoleMapperTest {
             ProjectRole role = projectRole("editor", ProjectPermission.TASK_UPDATE);
 
             assertThat(mapper.toResponse(role, 3L))
-                    .extracting(ProjectRoleResponseDTO::getId, ProjectRoleResponseDTO::getSystem,
-                            ProjectRoleResponseDTO::getPermissions, ProjectRoleResponseDTO::getMemberCount)
-                    .containsExactly(role.getUuid(), false, Set.of(ProjectPermissionDTO.TASK_UPDATE), 3L);
+                    .extracting(ProjectRoleResponseDTO::getId, ProjectRoleResponseDTO::getAdmin,
+                            ProjectRoleResponseDTO::getSystem, ProjectRoleResponseDTO::getPermissions,
+                            ProjectRoleResponseDTO::getMemberCount)
+                    .containsExactly(role.getUuid(), false, false, Set.of(ProjectPermissionDTO.TASK_UPDATE), 3L);
         }
 
         @Test
         void toResponse_shouldExposeEveryPermission_whenRoleIsAdmin() {
             assertThat(mapper.toResponse(projectAdminRole(), 0L).getPermissions())
                     .containsExactlyInAnyOrder(ProjectPermissionDTO.values());
+        }
+
+        @Test
+        void toResponse_shouldNotMarkTheOtherSystemRolesAsAdmin() {
+            assertThat(mapper.toResponse(projectSystemRole(), 0L))
+                    .extracting(ProjectRoleResponseDTO::getAdmin, ProjectRoleResponseDTO::getSystem)
+                    .containsExactly(false, true);
         }
     }
 

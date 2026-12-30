@@ -48,9 +48,9 @@
 
 <div class="min-h-0 flex-1 overflow-y-auto">
   <form class="flex flex-col gap-4 px-6 py-4" [formGroup]="roleForm">
-    @if (readOnly()) {
+    @if (role()?.admin) {
       <p-message severity="secondary" icon="pi pi-info-circle">
-        {{ 'modules.taskdule.pages.project-role-detail.system-hint' | translate }}
+        {{ 'modules.taskdule.pages.project-role-detail.admin-hint' | translate }}
       </p-message>
     }
     <app-role-texts [texts]="roleForm.controls.translations" />

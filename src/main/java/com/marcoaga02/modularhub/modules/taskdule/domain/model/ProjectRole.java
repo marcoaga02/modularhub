@@ -67,4 +67,8 @@ public class ProjectRole extends BaseEntity {
     public boolean isAdmin() {
         return ProjectRoleConstants.ADMIN_CODE.equals(code);
     }
+
+    public boolean isSystem() {
+        return code != null;
+    }
 }

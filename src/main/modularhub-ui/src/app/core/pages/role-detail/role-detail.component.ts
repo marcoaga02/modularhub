@@ -21,7 +21,6 @@ import {
   toRoleRequest,
   visibleGroups,
 } from 'app/core/pages/role-detail/role-detail.utils';
-import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { formSnapshot } from 'app/core/utils/functions/form.utils';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
@@ -61,7 +60,6 @@ export class RoleDetailComponent {
   readonly cancelled = output<void>();
   readonly deleted = output<RoleItem>();
 
-  protected readonly adminRoleCode = ADMIN_ROLE_CODE;
   protected readonly getNameInitials = getNameInitials;
 
   protected readonly saving = signal(false);
@@ -69,7 +67,7 @@ export class RoleDetailComponent {
   protected readonly roleForm = this.formBuilder.nonNullable.group({
     namespace: ['', Validators.required],
     translations: createRoleTextsGroup(this.formBuilder.nonNullable),
-    permissions: [[] as string[]],
+    permissions: [[] as string[], Validators.required],
   });
   private readonly initialValue = signal(this.currentValue());
   private readonly formValue = toSignal(

@@ -16,8 +16,8 @@ import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.ser
 describe('RoleListComponent', () => {
   const admin: RoleResponse = {
     id: 'admin-id' as UUID,
-    code: 'ADMIN',
     namespace: 'CORE',
+    admin: true,
     system: true,
     translations: [
       { language: Language.En, name: 'Administrator', description: 'Administrator description' },
@@ -29,6 +29,7 @@ describe('RoleListComponent', () => {
   const projectManager: RoleResponse = {
     id: 'project-manager-id' as UUID,
     namespace: 'USER_MANAGEMENT',
+    admin: false,
     system: false,
     translations: [
       {
@@ -44,6 +45,7 @@ describe('RoleListComponent', () => {
   const auditor: RoleResponse = {
     id: 'auditor-id' as UUID,
     namespace: 'USER_MANAGEMENT',
+    admin: false,
     system: false,
     translations: [
       { language: Language.En, name: 'Auditor', description: 'Auditor description' },

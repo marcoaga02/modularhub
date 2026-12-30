@@ -151,12 +151,13 @@ describe('ProjectRoleDetailComponent', () => {
     it('should create the new role and emit it', async () => {
       await setRole(null);
       await setField('translations', translations);
+      await setField('permissions', [ProjectPermission.TaskRead]);
 
       await click(CREATE);
 
       expect(projectRoleService.createRole).toHaveBeenCalledExactlyOnceWith({
         translations: member.translations,
-        permissions: [],
+        permissions: [ProjectPermission.TaskRead],
       });
       expect(projectRoleService.updateRole).not.toHaveBeenCalled();
       expect(saved).toEqual([MEMBER_ROLE_RESPONSE]);
@@ -169,6 +170,15 @@ describe('ProjectRoleDetailComponent', () => {
 
       expect(projectRoleService.createRole).not.toHaveBeenCalled();
       expect(form().get(EN_NAME)!.touched).toBe(true);
+    });
+
+    it('should not save a role without permissions', async () => {
+      await setField('permissions', []);
+
+      await click(SAVE);
+
+      expect(projectRoleService.updateRole).not.toHaveBeenCalled();
+      expect(form().get('permissions')!.touched).toBe(true);
     });
 
     it('should allow to save again without emitting when the role cannot be saved', async () => {

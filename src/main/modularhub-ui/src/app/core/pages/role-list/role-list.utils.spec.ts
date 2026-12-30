@@ -13,6 +13,7 @@ describe('role list utils', () => {
     return {
       id: id as UUID,
       namespace,
+      admin: false,
       system,
       translations: [
         { language: Language.En, name: en, description: `${en} description` },

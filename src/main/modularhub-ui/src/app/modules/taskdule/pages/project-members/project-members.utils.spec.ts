@@ -1,7 +1,11 @@
 import { UUID } from 'app/core/api/models/uuid';
 import { ProjectMemberResponse, ProjectRoleSummary } from 'app/modules/taskdule/api/generated';
 import { isOnlyAdmin } from 'app/modules/taskdule/pages/project-members/project-members.utils';
-import { ADMIN_ROLE, MEMBER_ROLE } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
+import {
+  ADMIN_ROLE,
+  MEMBER_ROLE,
+  SYSTEM_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('isOnlyAdmin', () => {
   const anna = memberWith('anna', ADMIN_ROLE);
@@ -19,5 +23,12 @@ describe('isOnlyAdmin', () => {
 
   it('should be false when there is another admin', () => {
     expect(isOnlyAdmin(anna, [anna, bruno, carla])).toBe(false);
+  });
+
+  it('should not count the other system roles as admin', () => {
+    const dario = memberWith('dario', SYSTEM_ROLE);
+
+    expect(isOnlyAdmin(anna, [anna, dario])).toBe(true);
+    expect(isOnlyAdmin(dario, [bruno, dario])).toBe(false);
   });
 });

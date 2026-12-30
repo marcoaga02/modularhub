@@ -195,7 +195,7 @@ class ProjectMemberApiIT extends BaseApiIT {
         void updateProjectMember_shouldPersistTheNewRole() throws Exception {
             mockMvc.perform(changeRole(bruno, admin).with(as(anna)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.role.system").value(true));
+                    .andExpect(jsonPath("$.role.admin").value(true));
 
             assertThat(roleOf(bruno)).isEqualTo(admin);
         }

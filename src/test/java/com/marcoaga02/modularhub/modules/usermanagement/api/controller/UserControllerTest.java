@@ -375,7 +375,7 @@ class UserControllerTest extends BaseControllerTest {
         @Test
         void getAssignableRoles_shouldReturnOkWithTheRoleSummaries() throws Exception {
             when(roleService.getAssignableRoles()).thenReturn(List.of(
-                    new RoleSummaryDTO().id("admin-id").code("ADMIN").system(true),
+                    new RoleSummaryDTO().id("admin-id").admin(true).system(true),
                     new RoleSummaryDTO().id("custom-id").system(false)
                             .translations(List.of(new RoleTranslationDTO().language(LanguageDTO.EN).name("Operators")))));
 
@@ -383,6 +383,7 @@ class UserControllerTest extends BaseControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(2))
                     .andExpect(jsonPath("$[0].id").value("admin-id"))
+                    .andExpect(jsonPath("$[0].admin").value(true))
                     .andExpect(jsonPath("$[0].system").value(true))
                     .andExpect(jsonPath("$[1].translations[0].name").value("Operators"))
                     .andExpect(jsonPath("$[1].permissions").doesNotExist());

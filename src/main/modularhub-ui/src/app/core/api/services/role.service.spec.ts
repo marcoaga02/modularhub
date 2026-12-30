@@ -22,6 +22,7 @@ describe('RoleService', () => {
   const role: RoleResponse = {
     id: roleId,
     namespace: 'USER_MANAGEMENT',
+    admin: false,
     system: false,
     translations,
     permissions: ['USER_MANAGEMENT'],

@@ -12,11 +12,9 @@ import org.mapstruct.MappingTarget;
 public interface ProjectRoleMapper {
 
     @Mapping(source = "uuid", target = "id")
-    @Mapping(source = "admin", target = "system")
     ProjectRoleSummaryDTO toSummary(ProjectRole role);
 
     @Mapping(source = "role.uuid", target = "id")
-    @Mapping(source = "role.admin", target = "system")
     ProjectRoleResponseDTO toResponse(ProjectRole role, long memberCount);
 
     @Mapping(target = "code", ignore = true)

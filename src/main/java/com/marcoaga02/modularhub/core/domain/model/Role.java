@@ -1,5 +1,6 @@
 package com.marcoaga02.modularhub.core.domain.model;
 
+import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -54,6 +55,10 @@ public class Role extends BaseEntity {
     @Override
     public String toString() {
         return super.toString();
+    }
+
+    public boolean isAdmin() {
+        return SecurityConstants.ADMIN_ROLE_CODE.equals(code);
     }
 
     public boolean isSystem() {

@@ -11,6 +11,7 @@ export const MEMBER_PERMISSIONS = [ProjectPermission.TaskCreate, ProjectPermissi
 
 export const ADMIN_ROLE: ProjectRoleSummary = {
   id: 'admin-role-id' as UUID,
+  admin: true,
   system: true,
   translations: [
     { language: Language.En, name: 'Administrator', description: 'Every permission' },
@@ -20,10 +21,21 @@ export const ADMIN_ROLE: ProjectRoleSummary = {
 
 export const MEMBER_ROLE: ProjectRoleSummary = {
   id: 'member-role-id' as UUID,
+  admin: false,
   system: false,
   translations: [
     { language: Language.En, name: 'Member', description: 'Works on the tasks' },
     { language: Language.It, name: 'Membro', description: 'Lavora sui task' },
+  ],
+};
+
+export const SYSTEM_ROLE: ProjectRoleSummary = {
+  id: 'system-role-id' as UUID,
+  admin: false,
+  system: true,
+  translations: [
+    { language: Language.En, name: 'Auditor', description: 'Views the project' },
+    { language: Language.It, name: 'Revisore', description: 'Consulta il progetto' },
   ],
 };
 

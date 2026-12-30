@@ -4,7 +4,6 @@ import {
   toRoleTexts,
   toRoleTranslations,
 } from 'app/core/components/role-texts/role-texts.utils';
-import { ADMIN_ROLE_CODE } from 'app/core/utils/constants/roles';
 
 export interface RoleFormValue {
   namespace: string;
@@ -13,15 +12,15 @@ export interface RoleFormValue {
 }
 
 /**
- * Permission groups shown for the role: ADMIN sees every group, any other role only the one of its
+ * Permission groups shown for the role: the admin sees every group, any other role only the one of its
  * scope.
  */
 export function visibleGroups(
   catalog: PermissionGroup[],
-  role: Pick<RoleResponse, 'code'> | null,
+  role: Pick<RoleResponse, 'admin'> | null,
   namespace: string,
 ): PermissionGroup[] {
-  if (role?.code === ADMIN_ROLE_CODE) {
+  if (role?.admin) {
     return catalog;
   }
   return catalog.filter((group) => group.namespace === namespace);

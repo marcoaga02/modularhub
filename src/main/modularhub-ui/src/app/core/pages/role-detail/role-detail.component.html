@@ -15,7 +15,7 @@
       </span>
       <h2 class="truncate text-xl font-semibold">{{ role.label }}</h2>
     </div>
-    @if (role.code !== adminRoleCode && scope(); as scope) {
+    @if (!role.admin && scope(); as scope) {
       <p-tag
         [icon]="scope.icon"
         [value]="'permissions.providers.' + scope.namespace | translate"

@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
@@ -58,7 +58,7 @@ export class ProjectRoleDetailComponent {
   protected readonly deleting = signal(false);
   protected readonly roleForm = this.formBuilder.group({
     translations: createRoleTextsGroup(this.formBuilder),
-    permissions: [[] as string[]],
+    permissions: [[] as string[], Validators.required],
   });
   private readonly initialValue = signal(this.currentValue());
   private readonly formValue = toSignal(

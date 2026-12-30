@@ -352,21 +352,23 @@ components:
       required:
         - id
         - namespace
+        - admin
         - system
         - translations
       properties:
         id:
           type: string
           format: uuid
-        code:
-          type: string
-          description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
         namespace:
           type: string
           description: Scope of the role, namespace of a permission provider
           example: USER_MANAGEMENT
+        admin:
+          type: boolean
+          description: True only for the administrator role, which has every permission
         system:
           type: boolean
+          description: System roles cannot be modified or deleted
         translations:
           type: array
           description: One translation per supported language
@@ -377,6 +379,7 @@ components:
       required:
         - id
         - namespace
+        - admin
         - system
         - translations
         - permissions
@@ -385,13 +388,13 @@ components:
         id:
           type: string
           format: uuid
-        code:
-          type: string
-          description: Code of a system role (ADMIN or the namespace of a permission provider), absent for custom roles
         namespace:
           type: string
           description: Scope of the role, namespace of a permission provider
           example: USER_MANAGEMENT
+        admin:
+          type: boolean
+          description: True only for the administrator role, which has every permission
         system:
           type: boolean
           description: System roles cannot be modified or deleted
@@ -431,6 +434,7 @@ components:
         permissions:
           type: array
           uniqueItems: true
+          minItems: 1
           description: Permissions of the catalog returned by getPermissionCatalog, all belonging to the scope of the role
           items:
             type: string
@@ -449,6 +453,7 @@ components:
         permissions:
           type: array
           uniqueItems: true
+          minItems: 1
           description: Permissions of the catalog returned by getPermissionCatalog, all belonging to the scope of the role
           items:
             type: string

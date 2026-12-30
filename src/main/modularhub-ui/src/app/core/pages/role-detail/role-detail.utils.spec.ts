@@ -24,6 +24,7 @@ describe('role detail utils', () => {
   const operators: RoleResponse = {
     id: 'operators-id' as UUID,
     namespace: 'USER_MANAGEMENT',
+    admin: false,
     system: false,
     translations: [
       { language: Language.En, name: 'Operators', description: 'Daily operations' },
@@ -35,15 +36,15 @@ describe('role detail utils', () => {
 
   describe('visibleGroups', () => {
     it('should show every group to the admin role', () => {
-      expect(visibleGroups(catalog, { code: 'ADMIN' }, 'CORE')).toEqual(catalog);
+      expect(visibleGroups(catalog, { admin: true }, 'CORE')).toEqual(catalog);
     });
 
     it('should show only the group of the scope to a custom role', () => {
-      expect(visibleGroups(catalog, {}, 'USER_MANAGEMENT')).toEqual([userManagement]);
+      expect(visibleGroups(catalog, { admin: false }, 'USER_MANAGEMENT')).toEqual([userManagement]);
     });
 
     it('should show only the group of the scope to another system role', () => {
-      expect(visibleGroups(catalog, { code: 'CORE' }, 'CORE')).toEqual([core]);
+      expect(visibleGroups(catalog, { admin: false }, 'CORE')).toEqual([core]);
     });
 
     it('should show only the group of the chosen scope to a new role', () => {
@@ -55,7 +56,7 @@ describe('role detail utils', () => {
     });
 
     it('should show no group for a scope missing from the catalog', () => {
-      expect(visibleGroups(catalog, {}, 'UNKNOWN')).toEqual([]);
+      expect(visibleGroups(catalog, { admin: false }, 'UNKNOWN')).toEqual([]);
     });
   });
 

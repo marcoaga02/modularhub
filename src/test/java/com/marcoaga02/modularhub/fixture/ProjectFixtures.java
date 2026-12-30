@@ -31,6 +31,12 @@ public final class ProjectFixtures {
         return role;
     }
 
+    public static ProjectRole projectSystemRole() {
+        ProjectRole role = projectRole("project-auditor", ProjectPermission.TASK_READ);
+        role.setCode("AUDITOR");
+        return role;
+    }
+
     public static ProjectRole projectRole(String name, ProjectPermission... permissions) {
         ProjectRole role = new ProjectRole();
         role.setTranslations(translations(name));

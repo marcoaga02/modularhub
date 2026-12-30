@@ -133,7 +133,7 @@ class ProjectAccessApiIT extends BaseApiIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\": \"Gamma\", \"code\": \"GAMMA\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.role.system").value(true));
+                .andExpect(jsonPath("$.role.admin").value(true));
 
         mockMvc.perform(get(PROJECTS).queryParam("text", "gamma").with(as(member)))
                 .andExpect(jsonPath("$[*].role.id", contains(admin.getUuid())));
@@ -193,8 +193,8 @@ class ProjectAccessApiIT extends BaseApiIT {
 
     @ParameterizedTest
     @MethodSource("memberEndpoints")
-    void memberEndpoints_shouldSucceed_whenTheRoleHasNoPermissions(Endpoint endpoint) throws Exception {
-        giveRoleWith(Set.of());
+    void memberEndpoints_shouldSucceed_whenTheRoleHasOnlyTheReadPermission(Endpoint endpoint) throws Exception {
+        giveRoleWith(Set.of(ProjectPermission.TASK_READ));
 
         mockMvc.perform(endpoint.on(alpha).with(as(member)))
                 .andExpect(status().is2xxSuccessful());
@@ -215,6 +215,17 @@ class ProjectAccessApiIT extends BaseApiIT {
     void permissionEndpoints_shouldReturnForbidden_whenTheRoleHasEveryOtherPermission(
             ProjectPermission permission, Endpoint endpoint) throws Exception {
         giveRoleWith(EnumSet.complementOf(EnumSet.of(permission)));
+
+        mockMvc.perform(endpoint.on(alpha).with(as(member)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED));
+    }
+
+    @ParameterizedTest
+    @MethodSource("permissionEndpoints")
+    void permissionEndpoints_shouldReturnForbidden_whenTheRoleHasOnlyTheReadPermission(
+            ProjectPermission permission, Endpoint endpoint) throws Exception {
+        giveRoleWith(Set.of(ProjectPermission.TASK_READ));
 
         mockMvc.perform(endpoint.on(alpha).with(as(member)))
                 .andExpect(status().isForbidden())

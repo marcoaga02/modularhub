@@ -188,6 +188,15 @@ class RoleControllerTest extends BaseControllerTest {
         }
 
         @Test
+        void createRole_shouldReturnBadRequestWithInvalidFields_whenPermissionsAreEmpty() throws Exception {
+            perform(json(post(ROLES), createRequest().permissions(Set.of())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("permissions"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
         void createRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreMissing() throws Exception {
             perform(json(post(ROLES), createRequest().translations(null)))
                     .andExpect(status().isBadRequest())
@@ -310,7 +319,7 @@ class RoleControllerTest extends BaseControllerTest {
 
         @Test
         void updateRole_shouldReturnBadRequestWithInvalidFields_whenTranslationsAreMissing() throws Exception {
-            perform(put(ROLE, ROLE_ID).contentType(MediaType.APPLICATION_JSON).content("{\"permissions\": []}"))
+            perform(put(ROLE, ROLE_ID).contentType(MediaType.APPLICATION_JSON).content("{\"permissions\": [\"USERS\"]}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("translations"));
 
@@ -329,6 +338,15 @@ class RoleControllerTest extends BaseControllerTest {
         @Test
         void updateRole_shouldReturnBadRequestWithInvalidFields_whenPermissionsAreMissing() throws Exception {
             perform(json(put(ROLE, ROLE_ID), updateRequest().permissions(null)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS).value("permissions"));
+
+            verifyNoInteractions(roleService);
+        }
+
+        @Test
+        void updateRole_shouldReturnBadRequestWithInvalidFields_whenPermissionsAreEmpty() throws Exception {
+            perform(json(put(ROLE, ROLE_ID), updateRequest().permissions(Set.of())))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS).value("permissions"));
 

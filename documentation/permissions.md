@@ -13,6 +13,7 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 - **One scope per role**: every role belongs to exactly one namespace (its scope), chosen when the role is created
   and not changeable afterwards. A custom role can only contain permissions of its own namespace; a user who needs
   permissions of several namespaces gets one role per namespace.
+- **At least one permission**: a custom role, of the application or of the projects, cannot be saved without permissions.
 - **Implicit read**: any permission of a module allows viewing its data.
 - **Hidden actions**: the frontend does not show actions the user is not allowed to perform. A disabled action means a
   data constraint (e.g. deleting your own account), not a missing permission.
@@ -46,6 +47,7 @@ has exactly one, and they are made of these permissions:
 
 | Project permission | Allows                                                                        | Member |
 |--------------------|-------------------------------------------------------------------------------|--------|
+| `TASK_READ`        | Viewing the project with its tasks, members and workflow                      | no     |
 | `TASK_CREATE`      | Creating tasks, assigned to any member or to nobody                           | yes    |
 | `TASK_UPDATE`      | Editing name, description, priority, state, assignee and order of any task    | yes    |
 | `TASK_DELETE`      | Deleting any task                                                             | no     |
@@ -56,7 +58,8 @@ has exactly one, and they are made of these permissions:
 - Two roles are created at the first startup. **Administrator** cannot be changed or deleted, has every permission and is
   the only one who can delete the project. **Member** can be edited and deleted like any other role; once deleted it is
   not created again.
-- Viewing the project, its members, its workflow and its tasks needs no permission: every member can.
+- Every role has at least one permission and each of them includes viewing the project, its members, its workflow and its
+  tasks: every member can. `TASK_READ` is for the roles that can only view.
 - A user who is not a member does not see the project: it is not in the list and its endpoints answer 404. A member
   whose role lacks the required permission gets 403.
 - Whoever creates a project becomes its Administrator, together with every active user with `PROJECT_JOIN_ALL` (system

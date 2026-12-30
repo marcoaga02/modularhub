@@ -34,6 +34,7 @@ import java.util.Optional;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectSystemRole;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -191,6 +192,15 @@ class ProjectRoleServiceTest {
         }
 
         @Test
+        void updateRole_shouldThrowConflict_whenRoleIsAnotherSystemRole() {
+            ProjectRole auditor = projectSystemRole();
+            givenExisting(auditor);
+
+            assertNotEditable(() -> projectRoleService.updateRole(auditor.getUuid(), request(NAME, NAME_IT)));
+            verifyNoInteractions(projectRoleMapper);
+        }
+
+        @Test
         void updateRole_shouldThrowNotFound_whenRoleDoesNotExist() {
             assertNotFound(() -> projectRoleService.updateRole(UNKNOWN_UUID, request(NAME, NAME_IT)));
         }
@@ -224,6 +234,15 @@ class ProjectRoleServiceTest {
             givenExisting(admin);
 
             assertNotEditable(() -> projectRoleService.deleteRole(admin.getUuid()));
+            verify(projectRoleRepository, never()).delete(any());
+        }
+
+        @Test
+        void deleteRole_shouldThrowConflict_whenRoleIsAnotherSystemRole() {
+            ProjectRole auditor = projectSystemRole();
+            givenExisting(auditor);
+
+            assertNotEditable(() -> projectRoleService.deleteRole(auditor.getUuid()));
             verify(projectRoleRepository, never()).delete(any());
         }
     }

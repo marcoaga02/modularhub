@@ -24,7 +24,7 @@
       [label]="'general.button.label.edit' | translate"
       (onClick)="onEditClick()"
     />
-    @if (project().role.system) {
+    @if (project().role.admin) {
       <p-button
         icon="pi pi-trash"
         size="small"

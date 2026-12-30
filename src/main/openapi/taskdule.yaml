@@ -1201,8 +1201,9 @@ components:
           type: string
     ProjectPermission:
       type: string
-      description: What a member can do inside a project, given by the role; viewing the project needs no permission
+      description: What a member can do inside a project, given by the role; every permission includes viewing the project
       enum:
+        - TASK_READ
         - TASK_CREATE
         - TASK_UPDATE
         - TASK_DELETE
@@ -1213,15 +1214,19 @@ components:
       type: object
       required:
         - id
+        - admin
         - system
         - translations
       properties:
         id:
           type: string
           format: uuid
+        admin:
+          type: boolean
+          description: True only for the admin role, which has every permission and is the only one who can delete the project
         system:
           type: boolean
-          description: True only for the admin role, which has every permission and cannot be modified or deleted
+          description: System roles cannot be modified or deleted
         translations:
           type: array
           description: One translation per supported language
@@ -1231,6 +1236,7 @@ components:
       type: object
       required:
         - id
+        - admin
         - system
         - translations
         - permissions
@@ -1239,9 +1245,12 @@ components:
         id:
           type: string
           format: uuid
+        admin:
+          type: boolean
+          description: True only for the admin role, which has every permission and is the only one who can delete the project
         system:
           type: boolean
-          description: True only for the admin role, which has every permission and cannot be modified or deleted
+          description: System roles cannot be modified or deleted
         translations:
           type: array
           description: One translation per supported language
@@ -1271,6 +1280,7 @@ components:
         permissions:
           type: array
           uniqueItems: true
+          minItems: 1
           items:
             $ref: '#/components/schemas/ProjectPermission'
     ProjectMemberCreateRequest:
