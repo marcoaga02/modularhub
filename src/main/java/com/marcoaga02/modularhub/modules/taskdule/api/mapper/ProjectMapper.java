@@ -29,6 +29,7 @@ public interface ProjectMapper {
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     @Mapping(target = "deletedBy", ignore = true)
+    @Mapping(target = "lastTaskNumber", ignore = true)
     Project updateEntity(ProjectCreateRequestDTO dto, @MappingTarget Project project);
 
     @Mapping(target = "createdOn", ignore = true)
@@ -37,6 +38,7 @@ public interface ProjectMapper {
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     @Mapping(target = "deletedBy", ignore = true)
+    @Mapping(target = "lastTaskNumber", ignore = true)
     @Mapping(target = "code", ignore = true)
     Project updateEntity(ProjectUpdateRequestDTO dto, @MappingTarget Project project);
 
