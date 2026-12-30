@@ -11,6 +11,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
@@ -50,6 +51,9 @@ class DeletedUserCleanerIT extends BaseApiIT {
     private TaskRepository taskRepository;
 
     @Autowired
+    private ProjectRoleRepository projectRoleRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     private Project alpha;
@@ -66,10 +70,12 @@ class DeletedUserCleanerIT extends BaseApiIT {
         luisa = userRepository.save(user("luisa", Language.IT));
         alpha = projectRepository.save(project("ALPHA"));
         beta = projectRepository.save(project("BETA"));
+        ProjectRole admin = projectRoleRepository.findByCode("ADMIN").orElseThrow();
+        ProjectRole memberRole = projectRoleRepository.findByTranslatedName(Language.EN, "Member").orElseThrow();
         for (Project project : List.of(alpha, beta)) {
             WorkflowState todo = workflowStateRepository.save(state(project, "To Do", 0));
-            projectMemberRepository.saveAll(List.of(member(project, mario, ProjectRole.ADMIN),
-                    member(project, luisa, ProjectRole.MEMBER)));
+            projectMemberRepository.saveAll(List.of(member(project, mario, admin),
+                    member(project, luisa, memberRole)));
             taskRepository.saveAll(List.of(assigned(task(todo, 1, "001000"), mario),
                     assigned(task(todo, 2, "002000"), luisa)));
         }

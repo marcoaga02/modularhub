@@ -139,7 +139,8 @@ class RoleApiIT extends BaseApiIT {
                     .andExpect(jsonPath("$[2].permissions", contains(
                             TaskdulePermissions.PROJECT_READ,
                             TaskdulePermissions.PROJECT_CREATE,
-                            TaskdulePermissions.PROJECT_MANAGE_ALL,
+                            TaskdulePermissions.PROJECT_JOIN_ALL,
+                            TaskdulePermissions.PROJECT_ROLE_MANAGE,
                             TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE)))
                     .andExpect(jsonPath("$[3].permissions", contains(
                             UserManagementPermissions.USER_READ,

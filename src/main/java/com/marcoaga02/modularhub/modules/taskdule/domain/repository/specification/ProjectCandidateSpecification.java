@@ -13,6 +13,7 @@ import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Collection;
+import java.util.List;
 
 public class ProjectCandidateSpecification {
 
@@ -20,7 +21,12 @@ public class ProjectCandidateSpecification {
     }
 
     public static Specification<User> byProject(Project project) {
-        return Specification.where(active()).and(withTaskduleAccess()).and(notMemberOf(project));
+        return Specification.where(active()).and(withAnyPermission(TaskdulePermissions.ALL))
+                .and(notMemberOf(project));
+    }
+
+    public static Specification<User> byPermission(String permission) {
+        return active().and(withAnyPermission(List.of(permission)));
     }
 
     public static Specification<User> byUuids(Project project, Collection<String> userUuids) {
@@ -31,7 +37,7 @@ public class ProjectCandidateSpecification {
         return (root, query, cb) -> cb.and(cb.isTrue(root.get("enabled")), cb.isNull(root.get("deletedOn")));
     }
 
-    private static Specification<User> withTaskduleAccess() {
+    private static Specification<User> withAnyPermission(Collection<String> permissions) {
         return (root, query, cb) -> {
             Subquery<Integer> grants = query.subquery(Integer.class);
             Join<User, Role> role = grants.correlate(root).join("roles");
@@ -39,7 +45,7 @@ public class ProjectCandidateSpecification {
 
             return cb.exists(grants.select(cb.literal(1)).where(cb.or(
                     role.get("code").in(SecurityConstants.ADMIN_ROLE_CODE, TaskdulePermissions.NAMESPACE),
-                    permission.in(TaskdulePermissions.ALL))));
+                    permission.in(permissions))));
         };
     }
 

@@ -9,15 +9,16 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberCandidate
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberUpdateRequestDTO;
-import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.LastProjectAdminException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectAlreadyJoinedException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectMemberAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectMemberNotEligibleException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectMemberNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.ProjectMemberMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
@@ -41,6 +42,8 @@ import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,6 +61,8 @@ import static org.mockito.Mockito.when;
 class ProjectMemberServiceTest {
 
     private static final String PROJECT_UUID = "project-uuid";
+    private static final ProjectRole ADMIN = projectAdminRole();
+    private static final ProjectRole MEMBER = projectRole("member");
     private static final Sort BY_NAME = Sort.by("lastname", "firstname", "username");
     private static final ProjectMemberResponseDTO RESPONSE = new ProjectMemberResponseDTO();
 
@@ -75,6 +80,9 @@ class ProjectMemberServiceTest {
 
     @Mock
     private ProjectAccessService projectAccessService;
+
+    @Mock
+    private ProjectRoleService projectRoleService;
 
     @Mock
     private AccountService accountService;
@@ -103,7 +111,7 @@ class ProjectMemberServiceTest {
 
         @Test
         void getMembers_shouldReturnTheMembersOfTheVisibleProject() {
-            ProjectMember member = member(project, mario, ProjectRole.MEMBER);
+            ProjectMember member = member(project, mario, MEMBER);
             when(projectAccessService.getVisibleProject(PROJECT_UUID)).thenReturn(project);
             when(projectMemberRepository.findMembers(project)).thenReturn(List.of(member));
             when(projectMemberMapper.toDto(member)).thenReturn(RESPONSE);
@@ -116,9 +124,10 @@ class ProjectMemberServiceTest {
     class GetCandidates {
 
         @Test
-        void getCandidates_shouldReturnTheCandidatesOfTheManageableProjectOrderedByName() {
+        void getCandidates_shouldReturnTheCandidatesOfTheProjectOrderedByName() {
             ProjectMemberCandidateResponseDTO candidate = new ProjectMemberCandidateResponseDTO();
-            when(projectAccessService.getManageableProject(PROJECT_UUID)).thenReturn(project);
+            when(projectAccessService.getAuthorizedProject(PROJECT_UUID, ProjectPermission.MEMBER_MANAGE))
+                    .thenReturn(project);
             when(userRepository.findAll(anySpecification(), eq(BY_NAME))).thenReturn(List.of(mario));
             when(projectMemberMapper.toCandidateDto(mario)).thenReturn(candidate);
 
@@ -127,20 +136,76 @@ class ProjectMemberServiceTest {
     }
 
     @Nested
-    class AddCurrentUserAsAdmin {
+    class AddInitialAdmins {
+
+        @BeforeEach
+        void setUp() {
+            givenCurrentUser();
+            when(projectRoleService.getAdminRole()).thenReturn(ADMIN);
+        }
 
         @Test
-        void addCurrentUserAsAdmin_shouldSaveTheCurrentUserAsAdminOfTheProject() {
-            when(accountService.getCurrentIdentityId()).thenReturn(mario.getIdentityId());
-            when(userRepository.findByIdentityId(mario.getIdentityId())).thenReturn(Optional.of(mario));
+        void addInitialAdmins_shouldSaveTheCreatorAndTheUsersWhoJoinEveryProjectAsAdmins() {
+            User luisa = user("luisa", Language.IT);
+            when(userRepository.findAll(anySpecification())).thenReturn(List.of(luisa));
 
-            projectMemberService.addCurrentUserAsAdmin(project);
+            projectMemberService.addInitialAdmins(project);
+
+            verify(projectMemberRepository).saveAll(savedMembers.capture());
+            assertThat(savedMembers.getValue())
+                    .extracting(ProjectMember::getProject, ProjectMember::getUser, ProjectMember::getRole)
+                    .containsExactly(tuple(project, mario, ADMIN), tuple(project, luisa, ADMIN));
+        }
+
+        @Test
+        void addInitialAdmins_shouldSaveTheCreatorOnce_whenTheCreatorJoinsEveryProject() {
+            when(userRepository.findAll(anySpecification())).thenReturn(List.of(mario));
+
+            projectMemberService.addInitialAdmins(project);
+
+            verify(projectMemberRepository).saveAll(savedMembers.capture());
+            assertThat(savedMembers.getValue()).extracting(ProjectMember::getUser).containsExactly(mario);
+        }
+    }
+
+    @Nested
+    class JoinProject {
+
+        @Test
+        void joinProject_shouldSaveTheCurrentUserAsAdminOfTheProject() {
+            givenCurrentUser();
+            when(projectRoleService.getAdminRole()).thenReturn(ADMIN);
+            when(projectAccessService.getJoinableProjectWithLock(PROJECT_UUID)).thenReturn(project);
+
+            projectMemberService.joinProject(PROJECT_UUID);
 
             ArgumentCaptor<ProjectMember> saved = ArgumentCaptor.forClass(ProjectMember.class);
             verify(projectMemberRepository).save(saved.capture());
             assertThat(saved.getValue())
                     .extracting(ProjectMember::getProject, ProjectMember::getUser, ProjectMember::getRole)
-                    .containsExactly(project, mario, ProjectRole.ADMIN);
+                    .containsExactly(project, mario, ADMIN);
+        }
+
+        @Test
+        void joinProject_shouldSaveNothing_whenTheUserIsAlreadyAMember() {
+            when(projectAccessService.getJoinableProjectWithLock(PROJECT_UUID))
+                    .thenThrow(new ProjectAlreadyJoinedException(PROJECT_UUID));
+
+            assertError(() -> projectMemberService.joinProject(PROJECT_UUID), ProjectAlreadyJoinedException.class,
+                    TaskduleExceptionCodes.Model.ProjectMember.ALREADY_JOINED);
+
+            verifyNoInteractions(projectMemberRepository);
+        }
+    }
+
+    @Nested
+    class RemoveAllMembers {
+
+        @Test
+        void removeAllMembers_shouldDeleteTheMembersOfTheProject() {
+            projectMemberService.removeAllMembers(project);
+
+            verify(projectMemberRepository).deleteByProject(project);
         }
     }
 
@@ -152,7 +217,7 @@ class ProjectMemberServiceTest {
         @BeforeEach
         void setUp() {
             luisa = user("luisa", Language.IT);
-            givenManageableProject();
+            givenAuthorizedProject();
         }
 
         @Test
@@ -160,7 +225,7 @@ class ProjectMemberServiceTest {
             ProjectMemberResponseDTO marioResponse = new ProjectMemberResponseDTO().userId(marioUuid);
             ProjectMemberResponseDTO luisaResponse = new ProjectMemberResponseDTO().userId(luisa.getUuid());
             when(userRepository.findAll(anySpecification(), eq(BY_NAME))).thenReturn(List.of(luisa, mario));
-            when(projectMemberMapper.toRole(ProjectRoleDTO.MEMBER)).thenReturn(ProjectRole.MEMBER);
+            when(projectRoleService.getRole(MEMBER.getUuid())).thenReturn(MEMBER);
             when(projectMemberRepository.saveAll(anyList())).then(returnsFirstArg());
             when(projectMemberMapper.toDto(any())).thenReturn(luisaResponse, marioResponse);
 
@@ -170,7 +235,7 @@ class ProjectMemberServiceTest {
             verify(projectMemberRepository).saveAll(savedMembers.capture());
             assertThat(savedMembers.getValue())
                     .extracting(ProjectMember::getProject, ProjectMember::getUser, ProjectMember::getRole)
-                    .containsExactly(tuple(project, luisa, ProjectRole.MEMBER), tuple(project, mario, ProjectRole.MEMBER));
+                    .containsExactly(tuple(project, luisa, MEMBER), tuple(project, mario, MEMBER));
         }
 
         @Test
@@ -196,7 +261,7 @@ class ProjectMemberServiceTest {
 
         private ProjectMemberCreateRequestDTO request() {
             return new ProjectMemberCreateRequestDTO().userIds(Set.of(marioUuid, luisa.getUuid()))
-                    .role(ProjectRoleDTO.MEMBER);
+                    .roleId(MEMBER.getUuid());
         }
     }
 
@@ -205,43 +270,43 @@ class ProjectMemberServiceTest {
 
         @Test
         void updateMember_shouldPromoteTheMemberWithoutCheckingTheOtherAdmins() {
-            ProjectMember member = givenMember(ProjectRole.MEMBER);
+            ProjectMember member = givenMember(MEMBER);
             when(projectMemberMapper.toDto(member)).thenReturn(RESPONSE);
 
-            assertThat(update(ProjectRoleDTO.ADMIN, ProjectRole.ADMIN)).isSameAs(RESPONSE);
+            assertThat(update(ADMIN)).isSameAs(RESPONSE);
 
-            assertThat(member.getRole()).isEqualTo(ProjectRole.ADMIN);
+            assertThat(member.getRole()).isEqualTo(ADMIN);
             verify(projectMemberRepository, never()).existsAnotherActiveAdmin(any(), any());
         }
 
         @Test
         void updateMember_shouldAcceptTheSameRole_whenMemberIsTheOnlyAdmin() {
-            ProjectMember member = givenMember(ProjectRole.ADMIN);
+            ProjectMember member = givenMember(ADMIN);
 
-            update(ProjectRoleDTO.ADMIN, ProjectRole.ADMIN);
+            update(ADMIN);
 
-            assertThat(member.getRole()).isEqualTo(ProjectRole.ADMIN);
+            assertThat(member.getRole()).isEqualTo(ADMIN);
             verify(projectMemberRepository, never()).existsAnotherActiveAdmin(any(), any());
         }
 
         @Test
         void updateMember_shouldDemoteTheAdmin_whenAnotherActiveAdminRemains() {
-            ProjectMember member = givenMember(ProjectRole.ADMIN);
+            ProjectMember member = givenMember(ADMIN);
             when(projectMemberRepository.existsAnotherActiveAdmin(project, member)).thenReturn(true);
 
-            update(ProjectRoleDTO.MEMBER, ProjectRole.MEMBER);
+            update(MEMBER);
 
-            assertThat(member.getRole()).isEqualTo(ProjectRole.MEMBER);
+            assertThat(member.getRole()).isEqualTo(MEMBER);
         }
 
         @Test
         void updateMember_shouldThrowForbiddenAndKeepTheRole_whenMemberIsTheLastActiveAdmin() {
-            ProjectMember member = givenMember(ProjectRole.ADMIN);
+            ProjectMember member = givenMember(ADMIN);
 
-            assertError(() -> update(ProjectRoleDTO.MEMBER, ProjectRole.MEMBER),
+            assertError(() -> update(MEMBER),
                     LastProjectAdminException.class, TaskduleExceptionCodes.Model.ProjectMember.LAST_ADMIN);
 
-            assertThat(member.getRole()).isEqualTo(ProjectRole.ADMIN);
+            assertThat(member.getRole()).isEqualTo(ADMIN);
         }
 
         @Test
@@ -249,15 +314,15 @@ class ProjectMemberServiceTest {
             givenNoMember();
 
             assertError(() -> projectMemberService.updateMember(PROJECT_UUID, marioUuid,
-                            new ProjectMemberUpdateRequestDTO().role(ProjectRoleDTO.ADMIN)),
+                            new ProjectMemberUpdateRequestDTO().roleId(ADMIN.getUuid())),
                     ProjectMemberNotFoundException.class, TaskduleExceptionCodes.Model.ProjectMember.NOT_FOUND);
         }
 
-        private ProjectMemberResponseDTO update(ProjectRoleDTO roleDto, ProjectRole role) {
-            when(projectMemberMapper.toRole(roleDto)).thenReturn(role);
+        private ProjectMemberResponseDTO update(ProjectRole role) {
+            when(projectRoleService.getRole(role.getUuid())).thenReturn(role);
 
             return projectMemberService.updateMember(PROJECT_UUID, marioUuid,
-                    new ProjectMemberUpdateRequestDTO().role(roleDto));
+                    new ProjectMemberUpdateRequestDTO().roleId(role.getUuid()));
         }
     }
 
@@ -266,7 +331,7 @@ class ProjectMemberServiceTest {
 
         @Test
         void removeMember_shouldUnassignTheTasksAndDeleteTheMemberWithoutCheckingTheAdmins_whenMemberIsNotAdmin() {
-            ProjectMember member = givenMember(ProjectRole.MEMBER);
+            ProjectMember member = givenMember(MEMBER);
 
             projectMemberService.removeMember(PROJECT_UUID, marioUuid);
 
@@ -277,7 +342,7 @@ class ProjectMemberServiceTest {
 
         @Test
         void removeMember_shouldDeleteTheAdmin_whenAnotherActiveAdminRemains() {
-            ProjectMember member = givenMember(ProjectRole.ADMIN);
+            ProjectMember member = givenMember(ADMIN);
             when(projectMemberRepository.existsAnotherActiveAdmin(project, member)).thenReturn(true);
 
             projectMemberService.removeMember(PROJECT_UUID, marioUuid);
@@ -287,7 +352,7 @@ class ProjectMemberServiceTest {
 
         @Test
         void removeMember_shouldThrowForbiddenAndKeepTheMember_whenMemberIsTheLastActiveAdmin() {
-            givenMember(ProjectRole.ADMIN);
+            givenMember(ADMIN);
 
             assertError(() -> projectMemberService.removeMember(PROJECT_UUID, marioUuid),
                     LastProjectAdminException.class, TaskduleExceptionCodes.Model.ProjectMember.LAST_ADMIN);
@@ -305,20 +370,26 @@ class ProjectMemberServiceTest {
         }
     }
 
-    private void givenManageableProject() {
-        when(projectAccessService.getManageableProjectWithLock(PROJECT_UUID)).thenReturn(project);
+    private void givenCurrentUser() {
+        when(accountService.getCurrentIdentityId()).thenReturn(mario.getIdentityId());
+        when(userRepository.findByIdentityId(mario.getIdentityId())).thenReturn(Optional.of(mario));
+    }
+
+    private void givenAuthorizedProject() {
+        when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.MEMBER_MANAGE))
+                .thenReturn(project);
     }
 
     private ProjectMember givenMember(ProjectRole role) {
         ProjectMember member = member(project, mario, role);
-        givenManageableProject();
+        givenAuthorizedProject();
         when(projectMemberRepository.findByProjectAndUserUuid(project, marioUuid))
                 .thenReturn(Optional.of(member));
         return member;
     }
 
     private void givenNoMember() {
-        givenManageableProject();
+        givenAuthorizedProject();
         when(projectMemberRepository.findByProjectAndUserUuid(project, marioUuid))
                 .thenReturn(Optional.empty());
     }

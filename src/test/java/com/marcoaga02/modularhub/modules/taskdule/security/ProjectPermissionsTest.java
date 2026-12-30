@@ -29,7 +29,8 @@ class ProjectPermissionsTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.PROJECT_JOIN_ALL,
+                TaskdulePermissions.PROJECT_ROLE_MANAGE,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void canAccessProjects_shouldReturnTrue_whenAuthenticationHasAnyTaskdulePermission(String permission) {
@@ -57,28 +58,28 @@ class ProjectPermissionsTest {
         }
 
         @Test
-        void canCreateProjects_shouldReturnFalse_whenAuthenticationHasOnlyManageAllPermission() {
-            authenticateWith(TaskdulePermissions.PROJECT_MANAGE_ALL);
+        void canCreateProjects_shouldReturnFalse_whenAuthenticationHasOnlyJoinAllPermission() {
+            authenticateWith(TaskdulePermissions.PROJECT_JOIN_ALL);
 
             assertThat(projectPermissions.canCreateProjects()).isFalse();
         }
     }
 
     @Nested
-    class CanManageAllProjects {
+    class CanJoinAllProjects {
 
         @Test
-        void canManageAllProjects_shouldReturnTrue_whenAuthenticationHasManageAllPermission() {
-            authenticateWith(TaskdulePermissions.PROJECT_MANAGE_ALL);
+        void canJoinAllProjects_shouldReturnTrue_whenAuthenticationHasJoinAllPermission() {
+            authenticateWith(TaskdulePermissions.PROJECT_JOIN_ALL);
 
-            assertThat(projectPermissions.canManageAllProjects()).isTrue();
+            assertThat(projectPermissions.canJoinAllProjects()).isTrue();
         }
 
         @Test
-        void canManageAllProjects_shouldReturnFalse_whenAuthenticationHasOnlyCreatePermission() {
+        void canJoinAllProjects_shouldReturnFalse_whenAuthenticationHasOnlyCreatePermission() {
             authenticateWith(TaskdulePermissions.PROJECT_CREATE);
 
-            assertThat(projectPermissions.canManageAllProjects()).isFalse();
+            assertThat(projectPermissions.canJoinAllProjects()).isFalse();
         }
     }
 

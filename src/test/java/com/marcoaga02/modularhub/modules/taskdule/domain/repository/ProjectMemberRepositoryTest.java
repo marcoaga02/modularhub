@@ -17,6 +17,8 @@ import java.util.List;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -33,6 +35,9 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
     private UserRepository userRepository;
 
     @Autowired
+    private ProjectRoleRepository projectRoleRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     private Project alpha;
@@ -43,12 +48,18 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
 
     private User luisa;
 
+    private ProjectRole admin;
+
+    private ProjectRole memberRole;
+
     @BeforeEach
     void setUp() {
         alpha = projectRepository.save(project("ALPHA"));
         beta = projectRepository.save(project("BETA"));
         mario = userRepository.save(user("mario", Language.IT));
         luisa = userRepository.save(user("luisa", Language.IT));
+        admin = projectRoleRepository.save(projectAdminRole());
+        memberRole = projectRoleRepository.save(projectRole("member"));
     }
 
     @Nested
@@ -56,16 +67,16 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
 
         @Test
         void findRole_shouldReturnTheRoleOfTheUserInTheProject() {
-            save(alpha, mario, ProjectRole.ADMIN);
-            save(alpha, luisa, ProjectRole.MEMBER);
-            save(beta, mario, ProjectRole.MEMBER);
+            save(alpha, mario, admin);
+            save(alpha, luisa, memberRole);
+            save(beta, mario, memberRole);
 
-            assertThat(projectMemberRepository.findRole(alpha, mario.getIdentityId())).contains(ProjectRole.ADMIN);
+            assertThat(projectMemberRepository.findRole(alpha, mario.getIdentityId())).contains(admin);
         }
 
         @Test
         void findRole_shouldReturnEmpty_whenUserIsNotAMember() {
-            save(beta, mario, ProjectRole.ADMIN);
+            save(beta, mario, admin);
 
             assertThat(projectMemberRepository.findRole(alpha, mario.getIdentityId())).isEmpty();
         }
@@ -77,15 +88,15 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
         @Test
         void findByProjectInAndUserIdentityId_shouldReturnOnlyTheMembershipsOfTheUserInTheGivenProjects() {
             Project gamma = projectRepository.save(project("GAMMA"));
-            save(alpha, mario, ProjectRole.ADMIN);
-            save(alpha, luisa, ProjectRole.MEMBER);
-            save(beta, mario, ProjectRole.MEMBER);
-            save(gamma, mario, ProjectRole.MEMBER);
+            save(alpha, mario, admin);
+            save(alpha, luisa, memberRole);
+            save(beta, mario, memberRole);
+            save(gamma, mario, memberRole);
 
             assertThat(projectMemberRepository
                     .findByProjectInAndUserIdentityId(List.of(alpha, beta), mario.getIdentityId()))
                     .extracting(ProjectMember::getProject, ProjectMember::getRole)
-                    .containsExactlyInAnyOrder(tuple(alpha, ProjectRole.ADMIN), tuple(beta, ProjectRole.MEMBER));
+                    .containsExactlyInAnyOrder(tuple(alpha, admin), tuple(beta, memberRole));
         }
     }
 
@@ -97,10 +108,10 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
             User disabled = user("disabled", Language.IT);
             disabled.setEnabled(false);
             userRepository.save(disabled);
-            save(alpha, mario, ProjectRole.ADMIN);
-            save(alpha, luisa, ProjectRole.MEMBER);
-            save(alpha, disabled, ProjectRole.MEMBER);
-            save(beta, mario, ProjectRole.ADMIN);
+            save(alpha, mario, admin);
+            save(alpha, luisa, memberRole);
+            save(alpha, disabled, memberRole);
+            save(beta, mario, admin);
             entityManager.flush();
             entityManager.clear();
 
@@ -115,15 +126,15 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
 
         @Test
         void findByProjectAndUserUuid_shouldReturnTheMemberOfTheProject() {
-            ProjectMember member = save(alpha, mario, ProjectRole.ADMIN);
-            save(beta, mario, ProjectRole.MEMBER);
+            ProjectMember member = save(alpha, mario, admin);
+            save(beta, mario, memberRole);
 
             assertThat(projectMemberRepository.findByProjectAndUserUuid(alpha, mario.getUuid())).contains(member);
         }
 
         @Test
         void findByProjectAndUserUuid_shouldReturnEmpty_whenUserIsNotAMemberOfTheProject() {
-            save(beta, mario, ProjectRole.ADMIN);
+            save(beta, mario, admin);
 
             assertThat(projectMemberRepository.findByProjectAndUserUuid(alpha, mario.getUuid())).isEmpty();
         }
@@ -132,34 +143,78 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
     @Nested
     class ExistsAnotherActiveAdmin {
 
-        private ProjectMember admin;
+        private ProjectMember mariosMembership;
 
         @BeforeEach
         void setUp() {
-            admin = save(alpha, mario, ProjectRole.ADMIN);
+            mariosMembership = save(alpha, mario, admin);
         }
 
         @Test
         void existsAnotherActiveAdmin_shouldReturnTrue_whenAnotherActiveUserIsAdminOfTheProject() {
-            save(alpha, luisa, ProjectRole.ADMIN);
+            save(alpha, luisa, admin);
 
-            assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, admin)).isTrue();
+            assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, mariosMembership)).isTrue();
         }
 
         @Test
         void existsAnotherActiveAdmin_shouldReturnFalse_whenTheOthersAreOnlyMembersOrAdminsOfOtherProjects() {
-            save(alpha, luisa, ProjectRole.MEMBER);
-            save(beta, luisa, ProjectRole.ADMIN);
+            save(alpha, luisa, memberRole);
+            save(beta, luisa, admin);
 
-            assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, admin)).isFalse();
+            assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, mariosMembership)).isFalse();
         }
 
         @Test
         void existsAnotherActiveAdmin_shouldReturnFalse_whenTheOtherAdminIsDisabled() {
-            save(alpha, luisa, ProjectRole.ADMIN);
+            save(alpha, luisa, admin);
             luisa.setEnabled(false);
 
-            assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, admin)).isFalse();
+            assertThat(projectMemberRepository.existsAnotherActiveAdmin(alpha, mariosMembership)).isFalse();
+        }
+    }
+
+    @Nested
+    class CountByRole {
+
+        @Test
+        void countByRole_shouldCountTheMembersOfEveryProjectWithTheRole() {
+            save(alpha, mario, admin);
+            save(alpha, luisa, memberRole);
+            save(beta, mario, memberRole);
+
+            assertThat(projectMemberRepository.countByRole(memberRole)).isEqualTo(2);
+        }
+    }
+
+    @Nested
+    class CountMembersByRole {
+
+        @Test
+        void countMembersByRole_shouldCountTheMembersOfEveryProjectForEachRoleInUse() {
+            projectRoleRepository.save(projectRole("unused"));
+            save(alpha, mario, admin);
+            save(alpha, luisa, memberRole);
+            save(beta, mario, memberRole);
+
+            assertThat(projectMemberRepository.countMembersByRole()).containsExactlyInAnyOrder(
+                    new RoleMemberCount(admin.getUuid(), 1), new RoleMemberCount(memberRole.getUuid(), 2));
+        }
+    }
+
+    @Nested
+    class DeleteByProject {
+
+        @Test
+        void deleteByProject_shouldDeleteOnlyTheMembersOfTheProject() {
+            save(alpha, mario, admin);
+            save(alpha, luisa, memberRole);
+            ProjectMember other = save(beta, mario, admin);
+
+            projectMemberRepository.deleteByProject(alpha);
+            entityManager.clear();
+
+            assertThat(projectMemberRepository.findAll()).containsExactly(other);
         }
     }
 
@@ -168,9 +223,9 @@ class ProjectMemberRepositoryTest extends BaseRepositoryTest {
 
         @Test
         void deleteByUser_shouldDeleteOnlyTheMembershipsOfTheUserInEveryProject() {
-            save(alpha, mario, ProjectRole.ADMIN);
-            save(beta, mario, ProjectRole.MEMBER);
-            ProjectMember other = save(alpha, luisa, ProjectRole.MEMBER);
+            save(alpha, mario, admin);
+            save(beta, mario, memberRole);
+            ProjectMember other = save(alpha, luisa, memberRole);
 
             projectMemberRepository.deleteByUser(mario);
             entityManager.clear();

@@ -10,6 +10,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,8 @@ import java.util.stream.Stream;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.adminRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.roleInNamespace;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.systemRole;
@@ -39,6 +42,9 @@ class ProjectCandidateSpecificationTest extends BaseRepositoryTest {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private ProjectRoleRepository projectRoleRepository;
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
@@ -84,14 +90,36 @@ class ProjectCandidateSpecificationTest extends BaseRepositoryTest {
             User member = save("member", creators);
             User memberOfAnotherProject = save("other", creators);
             Project beta = projectRepository.save(project("BETA"));
-            projectMemberRepository.save(member(alpha, member, ProjectRole.MEMBER));
-            projectMemberRepository.save(member(beta, memberOfAnotherProject, ProjectRole.ADMIN));
+            ProjectRole admin = projectRoleRepository.save(projectAdminRole());
+            ProjectRole memberRole = projectRoleRepository.save(projectRole("member"));
+            projectMemberRepository.save(member(alpha, member, memberRole));
+            projectMemberRepository.save(member(beta, memberOfAnotherProject, admin));
 
             assertThat(find()).containsExactly(memberOfAnotherProject);
         }
 
         private List<User> find() {
             return userRepository.findAll(ProjectCandidateSpecification.byProject(alpha));
+        }
+    }
+
+    @Nested
+    class ByPermission {
+
+        @Test
+        void byPermission_shouldReturnTheActiveUsersWithThePermissionFromCustomAndSystemRoles() {
+            Role joiners = roleRepository.save(roleInNamespace(TaskdulePermissions.NAMESPACE, "joiners",
+                    TaskdulePermissions.PROJECT_JOIN_ALL));
+            User joiner = save("joiner", joiners, creators);
+            User manager = save("manager", roleRepository.save(systemRole(TaskdulePermissions.NAMESPACE)));
+            User admin = save("admin", roleRepository.save(adminRole()));
+            save("creator", creators);
+            save("disabled", joiners).setEnabled(false);
+            save("deleted", joiners).setDeletedOn(OffsetDateTime.now());
+
+            assertThat(userRepository.findAll(
+                    ProjectCandidateSpecification.byPermission(TaskdulePermissions.PROJECT_JOIN_ALL)))
+                    .containsExactlyInAnyOrder(joiner, manager, admin);
         }
     }
 

@@ -4,22 +4,20 @@ import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberCandidateResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberResponseDTO;
-import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ProjectMemberMapperTest {
 
-    private final ProjectMemberMapper mapper = new ProjectMemberMapperImpl();
+    private final ProjectMemberMapper mapper = new ProjectMemberMapperImpl(new ProjectRoleMapperImpl());
 
     @Nested
     class ToDto {
@@ -27,18 +25,19 @@ class ProjectMemberMapperTest {
         @Test
         void toDto_shouldExposeTheUserAndTheRole() {
             User user = user("mario", Language.IT);
+            ProjectRole role = projectRole("editor");
 
-            assertThat(mapper.toDto(member(project("ALPHA"), user, ProjectRole.ADMIN)))
+            assertThat(mapper.toDto(member(project("ALPHA"), user, role)))
                     .extracting(ProjectMemberResponseDTO::getUserId, ProjectMemberResponseDTO::getFirstname,
                             ProjectMemberResponseDTO::getLastname, ProjectMemberResponseDTO::getUsername,
-                            ProjectMemberResponseDTO::getRole)
+                            dto -> dto.getRole().getId())
                     .containsExactly(user.getUuid(), "firstname-mario", "lastname-mario", "username-mario",
-                            ProjectRoleDTO.ADMIN);
+                            role.getUuid());
         }
 
         @Test
         void toDto_shouldLeaveTheUserFieldsEmpty_whenUserIsNull() {
-            assertThat(mapper.toDto(member(project("ALPHA"), null, ProjectRole.MEMBER)))
+            assertThat(mapper.toDto(member(project("ALPHA"), null, projectRole("member"))))
                     .extracting(ProjectMemberResponseDTO::getUserId, ProjectMemberResponseDTO::getUsername)
                     .containsOnlyNulls();
         }
@@ -67,21 +66,6 @@ class ProjectMemberMapperTest {
         @Test
         void toCandidateDto_shouldReturnNull_whenUserIsNull() {
             assertThat(mapper.toCandidateDto(null)).isNull();
-        }
-    }
-
-    @Nested
-    class ToRole {
-
-        @ParameterizedTest
-        @EnumSource
-        void toRole_shouldKeepTheName(ProjectRoleDTO role) {
-            assertThat(mapper.toRole(role)).hasToString(role.name());
-        }
-
-        @Test
-        void toRole_shouldReturnNull_whenRoleIsNull() {
-            assertThat(mapper.toRole(null)).isNull();
         }
     }
 }

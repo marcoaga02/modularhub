@@ -59,7 +59,8 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.PROJECT_JOIN_ALL,
+                TaskdulePermissions.PROJECT_ROLE_MANAGE,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getAllProjects_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
@@ -84,6 +85,38 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
     }
 
     @Nested
+    class GetJoinableProjects {
+
+        private MockHttpServletRequestBuilder request() {
+            return get("/taskdule/joinable-projects");
+        }
+
+        @Test
+        void getJoinableProjects_shouldReturnOk_whenUserHasJoinAllPermission() throws Exception {
+            when(projectService.getJoinableProjects(any(), any())).thenReturn(Page.empty());
+
+            performWithPermissions(request(), TaskdulePermissions.PROJECT_JOIN_ALL).andExpect(status().isOk());
+        }
+
+        @Test
+        void getJoinableProjects_shouldReturnForbidden_whenUserHasOnlyOtherTaskdulePermissions() throws Exception {
+            assertForbidden(request(),
+                    TaskdulePermissions.PROJECT_READ,
+                    TaskdulePermissions.PROJECT_CREATE,
+                    TaskdulePermissions.PROJECT_ROLE_MANAGE);
+
+            verifyNoInteractions(projectService);
+        }
+
+        @Test
+        void getJoinableProjects_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
+            assertUnauthorized(request());
+
+            verifyNoInteractions(projectService);
+        }
+    }
+
+    @Nested
     class GetProjectByUuid {
 
         private MockHttpServletRequestBuilder request() {
@@ -94,7 +127,8 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         @ValueSource(strings = {
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.PROJECT_JOIN_ALL,
+                TaskdulePermissions.PROJECT_ROLE_MANAGE,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE
         })
         void getProjectByUuid_shouldReturnOk_whenUserHasAnyTaskdulePermission(String permission) throws Exception {
@@ -134,7 +168,7 @@ class ProjectControllerSecurityTest extends BaseControllerSecurityTest {
         void createProject_shouldReturnForbidden_whenUserHasOnlyOtherTaskdulePermissions() throws Exception {
             assertForbidden(request(),
                     TaskdulePermissions.PROJECT_READ,
-                    TaskdulePermissions.PROJECT_MANAGE_ALL);
+                    TaskdulePermissions.PROJECT_JOIN_ALL);
 
             verifyNoInteractions(projectService);
         }

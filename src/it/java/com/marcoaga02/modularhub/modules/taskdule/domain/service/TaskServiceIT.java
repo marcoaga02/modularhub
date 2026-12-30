@@ -1,12 +1,17 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.service;
 
 import com.marcoaga02.modularhub.config.BaseITWithMockIdentity;
+import com.marcoaga02.modularhub.core.domain.model.Language;
+import com.marcoaga02.modularhub.core.domain.model.User;
+import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
@@ -14,7 +19,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -23,9 +31,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.SecurityFixtures.authenticate;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
+import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -46,9 +56,20 @@ class TaskServiceIT extends BaseITWithMockIdentity {
     @Autowired
     private TaskRepository taskRepository;
 
+    @Autowired
+    private ProjectRoleRepository projectRoleRepository;
+
+    @Autowired
+    private ProjectMemberRepository projectMemberRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
     private Project alpha;
 
     private WorkflowState todo;
+
+    private User creator;
 
     @BeforeEach
     void setUp() {
@@ -56,19 +77,24 @@ class TaskServiceIT extends BaseITWithMockIdentity {
         todo = state(alpha, "To Do", 0);
         todo.setInitialState(true);
         workflowStateRepository.save(todo);
+        creator = userRepository.save(user("creator", Language.IT));
+        projectMemberRepository.save(
+                member(alpha, creator, projectRoleRepository.findByCode("ADMIN").orElseThrow()));
     }
 
     @AfterEach
     void cleanUp() {
         taskRepository.deleteAll();
+        projectMemberRepository.deleteAll();
         workflowStateRepository.deleteAll();
         projectRepository.deleteAll();
+        userRepository.deleteAll();
     }
 
     @Test
     void createTask_shouldGiveDistinctNumbersAndRanks_whenTasksAreCreatedConcurrently() throws Exception {
         List<Callable<String>> creations = IntStream.rangeClosed(1, CONCURRENT_TASKS)
-                .<Callable<String>>mapToObj(index -> () -> createTask("Task " + index).getKey())
+                .<Callable<String>>mapToObj(index -> () -> createTaskInNewRequest("Task " + index).getKey())
                 .toList();
 
         List<String> keys;
@@ -106,11 +132,20 @@ class TaskServiceIT extends BaseITWithMockIdentity {
     }
 
     private TaskResponseDTO createTask(String name) {
-        authenticate("creator-identity-id", TaskdulePermissions.PROJECT_MANAGE_ALL);
+        authenticate(creator.getIdentityId(), TaskdulePermissions.PROJECT_READ);
         try {
             return taskService.createTask(alpha.getUuid(), new TaskCreateRequestDTO().name(name));
         } finally {
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    private TaskResponseDTO createTaskInNewRequest(String name) {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+        try {
+            return createTask(name);
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
         }
     }
 

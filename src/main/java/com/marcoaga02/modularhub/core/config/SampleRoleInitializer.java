@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -54,9 +53,7 @@ public class SampleRoleInitializer implements ApplicationRunner {
     private static Role toRole(String namespace, SampleRole sampleRole) {
         Role role = new Role();
         role.setNamespace(namespace);
-        role.setTranslations(sampleRole.texts().entrySet().stream()
-                .map(entry -> new RoleTranslation(entry.getKey(), entry.getValue().name(), entry.getValue().description()))
-                .collect(Collectors.toSet()));
+        role.setTranslations(RoleTranslation.fromTexts(sampleRole.texts()));
         role.setPermissions(new HashSet<>(sampleRole.permissions()));
         return role;
     }

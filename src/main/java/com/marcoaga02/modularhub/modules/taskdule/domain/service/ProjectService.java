@@ -1,6 +1,7 @@
 package com.marcoaga02.modularhub.modules.taskdule.domain.service;
 
 import com.marcoaga02.modularhub.core.domain.service.AccountService;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.JoinableProjectResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
@@ -8,6 +9,7 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDT
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.ProjectMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.specification.ProjectSpecification;
@@ -49,16 +51,21 @@ public class ProjectService {
     public Page<ProjectResponseDTO> getAllProjects(ProjectCriteriaDTO criteria, Pageable pageable) {
         Page<Project> projects = projectRepository.findAll(
                 ProjectSpecification.byCriteria(criteria).and(projectAccessService.visibleProjects()), pageable);
-        Map<Project, ProjectRole> roles = projectAccessService.getRoles(projects.getContent());
+        Map<Project, ProjectRole> roles = projectAccessService.getCurrentUserRoles(projects.getContent());
 
         return projects.map(project -> projectMapper.toDto(project, roles.get(project)));
     }
 
     @Transactional(readOnly = true)
-    public ProjectResponseDTO getProject(String uuid) {
-        Project project = projectAccessService.getVisibleProject(uuid);
+    public Page<JoinableProjectResponseDTO> getJoinableProjects(ProjectCriteriaDTO criteria, Pageable pageable) {
+        return projectRepository.findAll(
+                        ProjectSpecification.byCriteria(criteria).and(projectAccessService.joinableProjects()), pageable)
+                .map(projectMapper::toJoinableDto);
+    }
 
-        return projectMapper.toDto(project, projectAccessService.getRole(project));
+    @Transactional(readOnly = true)
+    public ProjectResponseDTO getProject(String uuid) {
+        return toDto(projectAccessService.getVisibleProject(uuid));
     }
 
     @Transactional
@@ -77,14 +84,14 @@ public class ProjectService {
         projectMapper.updateEntity(dto, project);
         Project saved = projectRepository.saveAndFlush(project);
         workflowService.copyDefaultWorkflow(saved, accountService.getCurrentLanguage());
-        projectMemberService.addCurrentUserAsAdmin(saved);
+        projectMemberService.addInitialAdmins(saved);
 
-        return projectMapper.toDto(saved, ProjectRole.ADMIN);
+        return toDto(saved);
     }
 
     @Transactional
     public ProjectResponseDTO updateProject(String uuid, ProjectUpdateRequestDTO dto) {
-        Project project = projectAccessService.getManageableProject(uuid);
+        Project project = projectAccessService.getAuthorizedProject(uuid, ProjectPermission.PROJECT_UPDATE);
         dto.setName(dto.getName().strip());
 
         if (projectRepository.existsByNameIgnoreCaseAndDeletedOnIsNullAndUuidNot(dto.getName(), uuid)) {
@@ -93,14 +100,19 @@ public class ProjectService {
 
         projectMapper.updateEntity(dto, project);
 
-        return projectMapper.toDto(project, ProjectRole.ADMIN);
+        return toDto(project);
     }
 
     @Transactional
     public void deleteProject(String uuid) {
-        Project project = projectAccessService.getManageableProject(uuid);
+        Project project = projectAccessService.getAdministeredProjectWithLock(uuid);
 
+        projectMemberService.removeAllMembers(project);
         project.setDeletedBy(accountService.getCurrentIdentityId());
         project.setDeletedOn(OffsetDateTime.now());
+    }
+
+    private ProjectResponseDTO toDto(Project project) {
+        return projectMapper.toDto(project, projectAccessService.getCurrentUserRole(project));
     }
 }

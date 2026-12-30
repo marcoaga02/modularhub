@@ -9,6 +9,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,6 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.OffsetDateTime;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,6 +29,9 @@ class ProjectSpecificationTest extends BaseRepositoryTest {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private ProjectRoleRepository projectRoleRepository;
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
@@ -103,9 +109,11 @@ class ProjectSpecificationTest extends BaseRepositoryTest {
         save("Gamma", "GAMMA", null);
         User mario = userRepository.save(user("mario", Language.IT));
         User luisa = userRepository.save(user("luisa", Language.IT));
-        projectMemberRepository.save(member(alpha, mario, ProjectRole.MEMBER));
-        projectMemberRepository.save(member(alpha, luisa, ProjectRole.ADMIN));
-        projectMemberRepository.save(member(beta, luisa, ProjectRole.ADMIN));
+        ProjectRole admin = projectRoleRepository.save(projectAdminRole());
+        ProjectRole memberRole = projectRoleRepository.save(projectRole("member"));
+        projectMemberRepository.save(member(alpha, mario, memberRole));
+        projectMemberRepository.save(member(alpha, luisa, admin));
+        projectMemberRepository.save(member(beta, luisa, admin));
 
         assertThat(projectRepository.findAll(ProjectSpecification.hasMember(mario.getIdentityId())))
                 .extracting(Project::getUuid)

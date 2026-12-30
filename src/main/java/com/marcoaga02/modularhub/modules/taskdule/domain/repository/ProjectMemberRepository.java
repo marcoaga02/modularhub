@@ -40,10 +40,19 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
             from ProjectMember m
             where m.project = :project
               and m <> :member
-              and m.role = ADMIN
+              and m.role.code = 'ADMIN'
               and m.user.enabled = true
             """)
     boolean existsAnotherActiveAdmin(Project project, ProjectMember member);
+
+    long countByRole(ProjectRole role);
+
+    @Query("select m.role.uuid, count(m) from ProjectMember m group by m.role.uuid")
+    List<RoleMemberCount> countMembersByRole();
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from ProjectMember m where m.project = :project")
+    void deleteByProject(Project project);
 
     @Modifying(flushAutomatically = true)
     @Query("delete from ProjectMember m where m.user = :user")

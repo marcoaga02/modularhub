@@ -35,7 +35,8 @@ class TaskdulePluginTest {
         assertThat(plugin.getPermissions()).containsExactly(
                 TaskdulePermissions.PROJECT_READ,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_MANAGE_ALL,
+                TaskdulePermissions.PROJECT_JOIN_ALL,
+                TaskdulePermissions.PROJECT_ROLE_MANAGE,
                 TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE);
     }
 

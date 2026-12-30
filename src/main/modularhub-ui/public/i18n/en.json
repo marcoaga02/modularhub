@@ -126,13 +126,18 @@
           "code": "The code {{value}} has already been used by an existing or deleted project",
           "name": "A project named {{value}} already exists"
         },
-        "not-found": "Project not found"
+        "not-found": "Project not found",
+        "permission-required": "Your role in the project does not allow this operation"
       },
       "project-member": {
         "already-exists": "At least one of the selected people is already a member of the project",
+        "already-joined": "You are already a member of the project",
         "last-admin": "The project needs at least one active admin",
         "not-eligible": "At least one of the selected people is not active or has no access to Taskdule",
         "not-found": "Project member not found"
+      },
+      "project-role": {
+        "in-use": "The role is currently assigned to one or more members ({{count}}): change their role to be able to delete it"
       },
       "role": {
         "already-exists": "A role named {{name}} already exists ({{language}})",
@@ -147,7 +152,6 @@
       },
       "task": {
         "assignee-not-member": "The assignee is no longer a member of the project",
-        "deletion-forbidden": "Only the task author or a project admin can delete it",
         "not-found": "Task not found",
         "transition-not-allowed": "The task cannot move to this state: its state or the workflow may have changed"
       },
@@ -690,7 +694,8 @@
     "ROLE_MANAGEMENT": "Role and permission management",
     "PROJECT_READ": "Project viewing",
     "PROJECT_CREATE": "Project creation",
-    "PROJECT_MANAGE_ALL": "All projects management",
+    "PROJECT_JOIN_ALL": "Joining all projects",
+    "PROJECT_ROLE_MANAGE": "Project role management",
     "DEFAULT_WORKFLOW_MANAGE": "Default workflow management",
     "USER_READ": "View users",
     "USER_CREATE": "Create users",
@@ -704,10 +709,11 @@
       "USER_MANAGEMENT": "User management"
     },
     "descriptions": {
-      "ROLE_MANAGEMENT": "Create roles and choose their permissions",
+      "ROLE_MANAGEMENT": "Create, edit and delete roles and their permissions",
       "PROJECT_READ": "Views the projects the user is a member of",
       "PROJECT_CREATE": "Creates new projects, becoming their admin (includes viewing)",
-      "PROJECT_MANAGE_ALL": "Views and manages every project as an admin, even without being a member (includes viewing)",
+      "PROJECT_JOIN_ALL": "Becomes an admin of every new project and can join the existing ones as an admin (includes viewing)",
+      "PROJECT_ROLE_MANAGE": "Create, edit and delete project roles and their permissions (includes viewing)",
       "DEFAULT_WORKFLOW_MANAGE": "Configures the states and transitions of the default workflow, copied into new projects (includes viewing)",
       "USER_READ": "View the list and details of users",
       "USER_CREATE": "Create new users (includes viewing)",

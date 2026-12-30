@@ -98,11 +98,13 @@
         "importMappings": {
           "UUID": "app/core/api/models/uuid",
           "ApiError": "app/core/api/generated",
-          "Language": "app/core/api/generated"
+          "Language": "app/core/api/generated",
+          "RoleTranslation": "app/core/api/generated"
         },
         "schemaMappings": {
           "Error": "ApiError",
-          "Language": "Language"
+          "Language": "Language",
+          "RoleTranslation": "RoleTranslation"
         }
       }
     }

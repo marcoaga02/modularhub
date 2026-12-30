@@ -344,6 +344,7 @@
                             <schemaMappings>
                                 <schemaMapping>Error=com.marcoaga02.modularhub.core.api.dto.ErrorDTO</schemaMapping>
                                 <schemaMapping>Language=com.marcoaga02.modularhub.core.api.dto.LanguageDTO</schemaMapping>
+                                <schemaMapping>RoleTranslation=com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO</schemaMapping>
                             </schemaMappings>
                         </configuration>
                     </execution>

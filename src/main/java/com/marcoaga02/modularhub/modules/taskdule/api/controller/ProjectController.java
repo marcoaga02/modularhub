@@ -1,6 +1,7 @@
 package com.marcoaga02.modularhub.modules.taskdule.api.controller;
 
 import com.marcoaga02.modularhub.core.util.PageResponseEntity;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.JoinableProjectResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCriteriaDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
@@ -28,6 +29,12 @@ public class ProjectController implements ProjectApi {
     @PreAuthorize("@projectPermissions.canAccessProjects()")
     public ResponseEntity<List<ProjectResponseDTO>> getAllProjects(String text, Pageable pageable) {
         return PageResponseEntity.fromPage(projectService.getAllProjects(new ProjectCriteriaDTO(text), pageable));
+    }
+
+    @Override
+    @PreAuthorize("@projectPermissions.canJoinAllProjects()")
+    public ResponseEntity<List<JoinableProjectResponseDTO>> getJoinableProjects(String text, Pageable pageable) {
+        return PageResponseEntity.fromPage(projectService.getJoinableProjects(new ProjectCriteriaDTO(text), pageable));
     }
 
     @Override

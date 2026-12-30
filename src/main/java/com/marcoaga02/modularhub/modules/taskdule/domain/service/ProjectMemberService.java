@@ -14,16 +14,19 @@ import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectMe
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.ProjectMemberMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.specification.ProjectCandidateSpecification;
+import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Service
 public class ProjectMemberService {
@@ -40,16 +43,20 @@ public class ProjectMemberService {
 
     private final ProjectAccessService projectAccessService;
 
+    private final ProjectRoleService projectRoleService;
+
     private final AccountService accountService;
 
     public ProjectMemberService(ProjectMemberRepository projectMemberRepository, TaskRepository taskRepository,
                                 UserRepository userRepository, ProjectMemberMapper projectMemberMapper,
-                                ProjectAccessService projectAccessService, AccountService accountService) {
+                                ProjectAccessService projectAccessService, ProjectRoleService projectRoleService,
+                                AccountService accountService) {
         this.projectMemberRepository = projectMemberRepository;
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
         this.projectMemberMapper = projectMemberMapper;
         this.projectAccessService = projectAccessService;
+        this.projectRoleService = projectRoleService;
         this.accountService = accountService;
     }
 
@@ -62,7 +69,7 @@ public class ProjectMemberService {
 
     @Transactional(readOnly = true)
     public List<ProjectMemberCandidateResponseDTO> getCandidates(String projectUuid) {
-        Project project = projectAccessService.getManageableProject(projectUuid);
+        Project project = projectAccessService.getAuthorizedProject(projectUuid, ProjectPermission.MEMBER_MANAGE);
 
         return userRepository.findAll(ProjectCandidateSpecification.byProject(project), BY_NAME).stream()
                 .map(projectMemberMapper::toCandidateDto)
@@ -70,15 +77,32 @@ public class ProjectMemberService {
     }
 
     @Transactional
-    public void addCurrentUserAsAdmin(Project project) {
-        User user = userRepository.findByIdentityId(accountService.getCurrentIdentityId()).orElseThrow();
+    public void addInitialAdmins(Project project) {
+        ProjectRole admin = projectRoleService.getAdminRole();
+        List<User> joiningUsers = userRepository
+                .findAll(ProjectCandidateSpecification.byPermission(TaskdulePermissions.PROJECT_JOIN_ALL));
 
-        projectMemberRepository.save(newMember(project, user, ProjectRole.ADMIN));
+        projectMemberRepository.saveAll(Stream.concat(Stream.of(findCurrentUser()), joiningUsers.stream())
+                .distinct()
+                .map(user -> newMember(project, user, admin))
+                .toList());
+    }
+
+    @Transactional
+    public void joinProject(String projectUuid) {
+        Project project = projectAccessService.getJoinableProjectWithLock(projectUuid);
+
+        projectMemberRepository.save(newMember(project, findCurrentUser(), projectRoleService.getAdminRole()));
+    }
+
+    @Transactional
+    public void removeAllMembers(Project project) {
+        projectMemberRepository.deleteByProject(project);
     }
 
     @Transactional
     public List<ProjectMemberResponseDTO> addMembers(String projectUuid, ProjectMemberCreateRequestDTO dto) {
-        Project project = projectAccessService.getManageableProjectWithLock(projectUuid);
+        Project project = findProjectForChange(projectUuid);
         Set<String> userUuids = dto.getUserIds();
 
         if (projectMemberRepository.existsByProjectAndUserUuidIn(project, userUuids)) {
@@ -90,7 +114,7 @@ public class ProjectMemberService {
             throw new ProjectMemberNotEligibleException(userUuids);
         }
 
-        ProjectRole role = projectMemberMapper.toRole(dto.getRole());
+        ProjectRole role = projectRoleService.getRole(dto.getRoleId());
         List<ProjectMember> members = users.stream().map(user -> newMember(project, user, role)).toList();
 
         return projectMemberRepository.saveAll(members).stream()
@@ -102,9 +126,9 @@ public class ProjectMemberService {
     public ProjectMemberResponseDTO updateMember(String projectUuid, String userUuid,
                                                  ProjectMemberUpdateRequestDTO dto) {
         ProjectMember member = findMemberForChange(projectUuid, userUuid);
-        ProjectRole role = projectMemberMapper.toRole(dto.getRole());
+        ProjectRole role = projectRoleService.getRole(dto.getRoleId());
 
-        if (role != ProjectRole.ADMIN) {
+        if (!role.isAdmin()) {
             requireAnotherActiveAdminIfAdmin(member);
         }
 
@@ -123,15 +147,23 @@ public class ProjectMemberService {
         projectMemberRepository.delete(member);
     }
 
+    private User findCurrentUser() {
+        return userRepository.findByIdentityId(accountService.getCurrentIdentityId()).orElseThrow();
+    }
+
+    private Project findProjectForChange(String projectUuid) {
+        return projectAccessService.getAuthorizedProjectWithLock(projectUuid, ProjectPermission.MEMBER_MANAGE);
+    }
+
     private ProjectMember findMemberForChange(String projectUuid, String userUuid) {
-        Project project = projectAccessService.getManageableProjectWithLock(projectUuid);
+        Project project = findProjectForChange(projectUuid);
 
         return projectMemberRepository.findByProjectAndUserUuid(project, userUuid)
                 .orElseThrow(() -> new ProjectMemberNotFoundException(userUuid));
     }
 
     private void requireAnotherActiveAdminIfAdmin(ProjectMember member) {
-        if (member.getRole() == ProjectRole.ADMIN
+        if (member.getRole().isAdmin()
                 && !projectMemberRepository.existsAnotherActiveAdmin(member.getProject(), member)) {
             throw new LastProjectAdminException(member.getUser().getUuid());
         }

@@ -14,14 +14,17 @@ public final class TaskdulePermissions {
 
     public static final String PROJECT_CREATE = "PROJECT_CREATE";
 
-    public static final String PROJECT_MANAGE_ALL = "PROJECT_MANAGE_ALL";
+    public static final String PROJECT_JOIN_ALL = "PROJECT_JOIN_ALL";
+
+    public static final String PROJECT_ROLE_MANAGE = "PROJECT_ROLE_MANAGE";
 
     public static final String DEFAULT_WORKFLOW_MANAGE = "DEFAULT_WORKFLOW_MANAGE";
 
     public static final List<String> ALL = List.of(
             PROJECT_READ,
             PROJECT_CREATE,
-            PROJECT_MANAGE_ALL,
+            PROJECT_JOIN_ALL,
+            PROJECT_ROLE_MANAGE,
             DEFAULT_WORKFLOW_MANAGE
     );
 }

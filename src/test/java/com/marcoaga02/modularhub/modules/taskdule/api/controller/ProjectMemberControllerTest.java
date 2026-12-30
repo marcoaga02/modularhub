@@ -7,12 +7,14 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberCandidate
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberUpdateRequestDTO;
-import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleSummaryDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.LastProjectAdminException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectAlreadyJoinedException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectMemberAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.member.ProjectMemberNotEligibleException;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAdminRequiredException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectPermissionRequiredException;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.service.ProjectMemberService;
 import com.marcoaga02.modularhub.modules.taskdule.security.ProjectPermissions;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
@@ -47,6 +49,7 @@ class ProjectMemberControllerTest extends BaseControllerTest {
 
     private static final String PROJECT_ID = "project-id";
     private static final String USER_ID = "user-id";
+    private static final String ROLE_ID = "role-id";
     private static final String MEMBERS = "/taskdule/projects/{projectUuid}/members";
     private static final String MEMBER = MEMBERS + "/{userUuid}";
     private static final String CANDIDATES = "/taskdule/projects/{projectUuid}/member-candidates";
@@ -72,7 +75,7 @@ class ProjectMemberControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$[0].firstname").value("Mario"))
                     .andExpect(jsonPath("$[0].lastname").value("Rossi"))
                     .andExpect(jsonPath("$[0].username").value("m.rossi"))
-                    .andExpect(jsonPath("$[0].role").value("MEMBER"));
+                    .andExpect(jsonPath("$[0].role.id").value(ROLE_ID));
         }
     }
 
@@ -92,13 +95,13 @@ class ProjectMemberControllerTest extends BaseControllerTest {
         }
 
         @Test
-        void getProjectMemberCandidates_shouldReturnForbidden_whenUserIsNotAdminOfTheProject() throws Exception {
+        void getProjectMemberCandidates_shouldReturnForbidden_whenUserLacksTheProjectPermission() throws Exception {
             when(projectMemberService.getCandidates(PROJECT_ID))
-                    .thenThrow(new ProjectAdminRequiredException(PROJECT_ID));
+                    .thenThrow(new ProjectPermissionRequiredException(PROJECT_ID, ProjectPermission.MEMBER_MANAGE));
 
             performWithPermissions(get(CANDIDATES, PROJECT_ID), TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.ADMIN_REQUIRED));
+                    .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED));
         }
     }
 
@@ -121,7 +124,7 @@ class ProjectMemberControllerTest extends BaseControllerTest {
                     TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Validation.INVALID_FIELDS))
-                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("userIds", "role")));
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("userIds", "roleId")));
 
             verifyNoInteractions(projectMemberService);
         }
@@ -159,6 +162,30 @@ class ProjectMemberControllerTest extends BaseControllerTest {
     }
 
     @Nested
+    class JoinProject {
+
+        private static final String JOIN = "/taskdule/projects/{projectUuid}/join";
+
+        @Test
+        void joinProject_shouldAddTheCurrentUserToTheProject() throws Exception {
+            performWithPermissions(post(JOIN, PROJECT_ID), TaskdulePermissions.PROJECT_JOIN_ALL)
+                    .andExpect(status().isNoContent());
+
+            verify(projectMemberService).joinProject(PROJECT_ID);
+        }
+
+        @Test
+        void joinProject_shouldReturnConflict_whenUserIsAlreadyAMember() throws Exception {
+            doThrow(new ProjectAlreadyJoinedException(PROJECT_ID)).when(projectMemberService).joinProject(PROJECT_ID);
+
+            performWithPermissions(post(JOIN, PROJECT_ID), TaskdulePermissions.PROJECT_JOIN_ALL)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.ProjectMember.ALREADY_JOINED));
+        }
+    }
+
+    @Nested
     class UpdateProjectMember {
 
         @Test
@@ -176,7 +203,7 @@ class ProjectMemberControllerTest extends BaseControllerTest {
             performWithPermissions(json(put(MEMBER, PROJECT_ID, USER_ID), new ProjectMemberUpdateRequestDTO()),
                     TaskdulePermissions.PROJECT_READ)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("role")));
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder("roleId")));
 
             verifyNoInteractions(projectMemberService);
         }
@@ -220,15 +247,15 @@ class ProjectMemberControllerTest extends BaseControllerTest {
     }
 
     private static ProjectMemberCreateRequestDTO createRequest() {
-        return new ProjectMemberCreateRequestDTO().userIds(Set.of(USER_ID)).role(ProjectRoleDTO.MEMBER);
+        return new ProjectMemberCreateRequestDTO().userIds(Set.of(USER_ID)).roleId(ROLE_ID);
     }
 
     private static ProjectMemberUpdateRequestDTO updateRequest() {
-        return new ProjectMemberUpdateRequestDTO().role(ProjectRoleDTO.MEMBER);
+        return new ProjectMemberUpdateRequestDTO().roleId(ROLE_ID);
     }
 
     private static ProjectMemberResponseDTO member() {
         return new ProjectMemberResponseDTO().userId(USER_ID).firstname("Mario").lastname("Rossi")
-                .username("m.rossi").role(ProjectRoleDTO.MEMBER);
+                .username("m.rossi").role(new ProjectRoleSummaryDTO().id(ROLE_ID));
     }
 }

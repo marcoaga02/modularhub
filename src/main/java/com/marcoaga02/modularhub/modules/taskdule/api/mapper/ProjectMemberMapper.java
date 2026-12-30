@@ -3,13 +3,13 @@ package com.marcoaga02.modularhub.modules.taskdule.api.mapper;
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberCandidateResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectMemberResponseDTO;
-import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
-import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
+import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = ProjectRoleMapper.class,
+        injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface ProjectMemberMapper {
 
     @Mapping(source = "user.uuid", target = "userId")
@@ -20,7 +20,5 @@ public interface ProjectMemberMapper {
 
     @Mapping(source = "uuid", target = "userId")
     ProjectMemberCandidateResponseDTO toCandidateDto(User user);
-
-    ProjectRole toRole(ProjectRoleDTO role);
 
 }

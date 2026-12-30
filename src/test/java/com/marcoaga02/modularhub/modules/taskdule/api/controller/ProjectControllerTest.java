@@ -4,10 +4,12 @@ import com.marcoaga02.modularhub.config.BaseControllerTest;
 import com.marcoaga02.modularhub.core.api.exception.CoreExceptionCodes;
 import com.marcoaga02.modularhub.core.api.exception.GlobalExceptionHandler;
 import com.marcoaga02.modularhub.core.util.constant.PaginationHeaders;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.JoinableProjectResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCriteriaDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectPermissionDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectResponseDTO;
-import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleDTO;
+import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectRoleSummaryDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectAlreadyExistsException;
@@ -33,7 +35,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Set;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -104,6 +108,29 @@ class ProjectControllerTest extends BaseControllerTest {
     }
 
     @Nested
+    class GetJoinableProjects {
+
+        @Test
+        void getJoinableProjects_shouldPassTextAndPaginationToServiceAndReturnPaginationHeaders() throws Exception {
+            Pageable pageable = PageRequest.of(1, 2, Sort.by("name"));
+            when(projectService.getJoinableProjects(new ProjectCriteriaDTO("alpha"), pageable)).thenReturn(
+                    new PageImpl<>(List.of(new JoinableProjectResponseDTO().id(PROJECT_ID).name("Alpha")),
+                            pageable, 3));
+
+            performWithPermissions(get("/taskdule/joinable-projects")
+                            .param("text", "alpha")
+                            .param("page", "1")
+                            .param("size", "2")
+                            .param("sort", "name"), TaskdulePermissions.PROJECT_JOIN_ALL)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].id").value(PROJECT_ID))
+                    .andExpect(jsonPath("$[0].name").value("Alpha"))
+                    .andExpect(header().string(PaginationHeaders.TOTAL_COUNT, "3"));
+        }
+    }
+
+    @Nested
     class GetProjectByUuid {
 
         @Test
@@ -115,7 +142,8 @@ class ProjectControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.id").value(PROJECT_ID))
                     .andExpect(jsonPath("$.name").value("Alpha"))
                     .andExpect(jsonPath("$.code").value("ALPHA"))
-                    .andExpect(jsonPath("$.role").value("ADMIN"));
+                    .andExpect(jsonPath("$.role.system").value(true))
+                    .andExpect(jsonPath("$.permissions", contains("TASK_CREATE")));
 
             verify(projectService).getProject(PROJECT_ID);
         }
@@ -305,7 +333,8 @@ class ProjectControllerTest extends BaseControllerTest {
     }
 
     private static ProjectResponseDTO project() {
-        return new ProjectResponseDTO().id(PROJECT_ID).name("Alpha").code("ALPHA").role(ProjectRoleDTO.ADMIN);
+        return new ProjectResponseDTO().id(PROJECT_ID).name("Alpha").code("ALPHA")
+                .role(new ProjectRoleSummaryDTO().system(true)).permissions(Set.of(ProjectPermissionDTO.TASK_CREATE));
     }
 
     private static ProjectCreateRequestDTO createRequest() {

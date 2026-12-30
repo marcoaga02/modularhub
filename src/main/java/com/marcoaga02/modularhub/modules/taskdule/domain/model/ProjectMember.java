@@ -2,10 +2,7 @@ package com.marcoaga02.modularhub.modules.taskdule.domain.model;
 
 import com.marcoaga02.modularhub.core.domain.model.BaseEntity;
 import com.marcoaga02.modularhub.core.domain.model.User;
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -28,8 +25,8 @@ public class ProjectMember extends BaseEntity {
     @JoinColumn(name = "user_id", nullable = false, updatable = false)
     private User user;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false, length = 10)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "role_id", nullable = false)
     private ProjectRole role;
 
     @Override

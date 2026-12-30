@@ -17,6 +17,7 @@ public final class TaskduleExceptionCodes {
             public static final String ALREADY_EXISTS_NAME = "exception.model.project.already-exists.name";
             public static final String ALREADY_EXISTS_CODE = "exception.model.project.already-exists.code";
             public static final String ADMIN_REQUIRED = "exception.model.project.admin-required";
+            public static final String PERMISSION_REQUIRED = "exception.model.project.permission-required";
 
             private Project() {
             }
@@ -26,10 +27,19 @@ public final class TaskduleExceptionCodes {
 
             public static final String NOT_FOUND = "exception.model.project-member.not-found";
             public static final String ALREADY_EXISTS = "exception.model.project-member.already-exists";
+            public static final String ALREADY_JOINED = "exception.model.project-member.already-joined";
             public static final String NOT_ELIGIBLE = "exception.model.project-member.not-eligible";
             public static final String LAST_ADMIN = "exception.model.project-member.last-admin";
 
             private ProjectMember() {
+            }
+        }
+
+        public static final class ProjectRole {
+
+            public static final String IN_USE = "exception.model.project-role.in-use";
+
+            private ProjectRole() {
             }
         }
 
@@ -38,7 +48,6 @@ public final class TaskduleExceptionCodes {
             public static final String NOT_FOUND = "exception.model.task.not-found";
             public static final String ASSIGNEE_NOT_MEMBER = "exception.model.task.assignee-not-member";
             public static final String TRANSITION_NOT_ALLOWED = "exception.model.task.transition-not-allowed";
-            public static final String DELETION_FORBIDDEN = "exception.model.task.deletion-forbidden";
 
             private Task() {
             }

@@ -19,14 +19,14 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskResponseDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.TaskStateUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectNotFoundException;
+import com.marcoaga02.modularhub.modules.taskdule.api.exception.project.ProjectPermissionRequiredException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskAssigneeNotMemberException;
-import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskDeletionForbiddenException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.task.TaskTransitionNotAllowedException;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.workflow.WorkflowStateNotFoundException;
 import com.marcoaga02.modularhub.modules.taskdule.api.mapper.TaskMapper;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
-import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.TaskPriority;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
@@ -55,6 +55,7 @@ import java.util.Optional;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static com.marcoaga02.modularhub.fixture.WorkflowFixtures.state;
@@ -212,7 +213,7 @@ class TaskServiceTest {
             givenProjectWithInitialState();
             when(taskMapper.toEntity(request)).thenReturn(new Task());
             when(projectMemberRepository.findByProjectAndUserUuid(project, mario.getUuid()))
-                    .thenReturn(Optional.of(member(project, mario, ProjectRole.MEMBER)));
+                    .thenReturn(Optional.of(member(project, mario, projectRole("member"))));
             when(taskRepository.save(any())).then(returnsFirstArg());
 
             taskService.createTask(PROJECT_UUID, request);
@@ -267,7 +268,7 @@ class TaskServiceTest {
         @Test
         void createTask_shouldThrowProjectNotFoundException_whenTheProjectIsNotVisible() {
             TaskCreateRequestDTO request = request("Login page");
-            when(projectAccessService.getVisibleProjectWithLock(PROJECT_UUID))
+            when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.TASK_CREATE))
                     .thenThrow(new ProjectNotFoundException(PROJECT_UUID));
 
             assertThatThrownBy(() -> taskService.createTask(PROJECT_UUID, request))
@@ -337,7 +338,8 @@ class TaskServiceTest {
         @Test
         void updateName_shouldThrowTaskNotFoundException_whenTheTaskIsNotInTheProject() {
             TaskNameUpdateRequestDTO request = new TaskNameUpdateRequestDTO().name("Login");
-            when(projectAccessService.getVisibleProjectWithLock(PROJECT_UUID)).thenReturn(project);
+            when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.TASK_UPDATE))
+                    .thenReturn(project);
             when(taskRepository.findByProjectAndUuidAndDeletedOnIsNull(project, TASK_UUID))
                     .thenReturn(Optional.empty());
 
@@ -467,7 +469,7 @@ class TaskServiceTest {
             givenTaskForChange();
             givenDetail();
             when(projectMemberRepository.findByProjectAndUserUuid(project, mario.getUuid()))
-                    .thenReturn(Optional.of(member(project, mario, ProjectRole.MEMBER)));
+                    .thenReturn(Optional.of(member(project, mario, projectRole("member"))));
 
             assertThat(updateAssignee(mario.getUuid())).isSameAs(DETAIL);
             assertThat(task.getAssignee()).isSameAs(mario);
@@ -608,42 +610,33 @@ class TaskServiceTest {
     class DeleteTask {
 
         @Test
-        void deleteTask_shouldMarkTheTaskAsDeleted_whenTheUserIsItsAuthor() {
-            givenTaskForChange();
-            when(accountService.getCurrentIdentityId()).thenReturn(AUTHOR_ID);
-
-            taskService.deleteTask(PROJECT_UUID, TASK_UUID);
-
-            assertThat(task.getDeletedOn()).isNotNull();
-            assertThat(task.getDeletedBy()).isEqualTo(AUTHOR_ID);
-        }
-
-        @Test
-        void deleteTask_shouldMarkTheTaskAsDeleted_whenTheUserIsAProjectAdmin() {
-            givenTaskForChange();
-            when(accountService.getCurrentIdentityId()).thenReturn("identity-admin");
-            when(projectAccessService.getRole(project)).thenReturn(ProjectRole.ADMIN);
-
-            taskService.deleteTask(PROJECT_UUID, TASK_UUID);
-
-            assertThat(task.getDeletedOn()).isNotNull();
-            assertThat(task.getDeletedBy()).isEqualTo("identity-admin");
-        }
-
-        @Test
-        void deleteTask_shouldThrowForbiddenAndKeepTheTask_whenTheUserIsAnotherMember() {
-            givenTaskForChange();
+        void deleteTask_shouldMarkTheTaskAsDeletedByTheCurrentUser_whenTheUserHasThePermission() {
+            givenTaskForChange(ProjectPermission.TASK_DELETE);
             when(accountService.getCurrentIdentityId()).thenReturn("identity-member");
-            when(projectAccessService.getRole(project)).thenReturn(ProjectRole.MEMBER);
 
-            assertError(() -> taskService.deleteTask(PROJECT_UUID, TASK_UUID), TaskDeletionForbiddenException.class,
-                    TaskduleExceptionCodes.Model.Task.DELETION_FORBIDDEN);
+            taskService.deleteTask(PROJECT_UUID, TASK_UUID);
+
+            assertThat(task.getDeletedOn()).isNotNull();
+            assertThat(task.getDeletedBy()).isEqualTo("identity-member");
+        }
+
+        @Test
+        void deleteTask_shouldThrowForbiddenAndKeepTheTask_whenTheUserLacksThePermission() {
+            when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.TASK_DELETE))
+                    .thenThrow(new ProjectPermissionRequiredException(PROJECT_UUID, ProjectPermission.TASK_DELETE));
+
+            assertError(() -> taskService.deleteTask(PROJECT_UUID, TASK_UUID), ProjectPermissionRequiredException.class,
+                    TaskduleExceptionCodes.Model.Project.PERMISSION_REQUIRED);
             assertThat(task).extracting(Task::getDeletedOn, Task::getDeletedBy).containsOnlyNulls();
         }
     }
 
     private void givenTaskForChange() {
-        when(projectAccessService.getVisibleProjectWithLock(PROJECT_UUID)).thenReturn(project);
+        givenTaskForChange(ProjectPermission.TASK_UPDATE);
+    }
+
+    private void givenTaskForChange(ProjectPermission permission) {
+        when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, permission)).thenReturn(project);
         when(taskRepository.findByProjectAndUuidAndDeletedOnIsNull(project, TASK_UUID)).thenReturn(Optional.of(task));
     }
 
@@ -664,7 +657,8 @@ class TaskServiceTest {
     }
 
     private void givenProjectWithInitialState() {
-        when(projectAccessService.getVisibleProjectWithLock(PROJECT_UUID)).thenReturn(project);
+        when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.TASK_CREATE))
+                .thenReturn(project);
         when(workflowStateRepository.findByProjectAndInitialStateTrue(project)).thenReturn(Optional.of(todo));
     }
 

@@ -13,6 +13,7 @@ import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.TaskRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
@@ -70,6 +71,9 @@ class ProjectMemberApiIT extends BaseApiIT {
     private TaskRepository taskRepository;
 
     @Autowired
+    private ProjectRoleRepository projectRoleRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -83,14 +87,20 @@ class ProjectMemberApiIT extends BaseApiIT {
 
     private User carla;
 
+    private ProjectRole admin;
+
+    private ProjectRole memberRole;
+
     @BeforeEach
     void setUp() {
         alpha = projectRepository.save(project("ALPHA"));
         anna = saveUser("anna");
         bruno = saveUser("bruno");
         carla = saveUser("carla");
-        projectMemberRepository.save(member(alpha, anna, ProjectRole.ADMIN));
-        projectMemberRepository.save(member(alpha, bruno, ProjectRole.MEMBER));
+        admin = projectRoleRepository.findByCode("ADMIN").orElseThrow();
+        memberRole = projectRoleRepository.findByTranslatedName(Language.EN, "Member").orElseThrow();
+        projectMemberRepository.save(member(alpha, anna, admin));
+        projectMemberRepository.save(member(alpha, bruno, memberRole));
     }
 
     @AfterEach
@@ -111,7 +121,7 @@ class ProjectMemberApiIT extends BaseApiIT {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[*].userId", contains(anna.getUuid(), bruno.getUuid())))
                     .andExpect(jsonPath("$[*].username", contains("username-anna", "username-bruno")))
-                    .andExpect(jsonPath("$[*].role", contains("ADMIN", "MEMBER")));
+                    .andExpect(jsonPath("$[*].role.id", contains(admin.getUuid(), memberRole.getUuid())));
         }
     }
 
@@ -139,12 +149,12 @@ class ProjectMemberApiIT extends BaseApiIT {
             mockMvc.perform(add(dario, carla).with(as(anna)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$[*].userId", contains(carla.getUuid(), dario.getUuid())))
-                    .andExpect(jsonPath("$[*].role", contains("MEMBER", "MEMBER")));
+                    .andExpect(jsonPath("$[*].role.id", contains(memberRole.getUuid(), memberRole.getUuid())));
 
             for (User added : List.of(carla, dario)) {
                 mockMvc.perform(get(PROJECT, alpha.getUuid()).with(as(added)))
                         .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.role").value("MEMBER"));
+                        .andExpect(jsonPath("$.role.id").value(memberRole.getUuid()));
             }
         }
 
@@ -174,7 +184,7 @@ class ProjectMemberApiIT extends BaseApiIT {
             String userIds = Stream.of(users).map(user -> "\"%s\"".formatted(user.getUuid()))
                     .collect(Collectors.joining(", "));
             return post(MEMBERS, alpha.getUuid()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"userIds\": [%s], \"role\": \"MEMBER\"}".formatted(userIds));
+                    .content("{\"userIds\": [%s], \"roleId\": \"%s\"}".formatted(userIds, memberRole.getUuid()));
         }
     }
 
@@ -183,20 +193,53 @@ class ProjectMemberApiIT extends BaseApiIT {
 
         @Test
         void updateProjectMember_shouldPersistTheNewRole() throws Exception {
-            mockMvc.perform(changeRole(bruno, ProjectRole.ADMIN).with(as(anna)))
+            mockMvc.perform(changeRole(bruno, admin).with(as(anna)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.role").value("ADMIN"));
+                    .andExpect(jsonPath("$.role.system").value(true));
 
-            assertThat(roleOf(bruno)).isEqualTo(ProjectRole.ADMIN);
+            assertThat(roleOf(bruno)).isEqualTo(admin);
         }
 
         @Test
         void updateProjectMember_shouldReturnForbiddenAndKeepTheRole_whenMemberIsTheLastAdmin() throws Exception {
-            mockMvc.perform(changeRole(anna, ProjectRole.MEMBER).with(as(anna)))
+            mockMvc.perform(changeRole(anna, memberRole).with(as(anna)))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.ProjectMember.LAST_ADMIN));
 
-            assertThat(roleOf(anna)).isEqualTo(ProjectRole.ADMIN);
+            assertThat(roleOf(anna)).isEqualTo(admin);
+        }
+    }
+
+    @Nested
+    class JoinProject {
+
+        private static final String JOIN = PROJECT + "/join";
+
+        @Test
+        void joinProject_shouldMakeTheUserAdmin_whenTheProjectHasNoActiveAdminLeft() throws Exception {
+            anna.setEnabled(false);
+            userRepository.save(anna);
+
+            mockMvc.perform(post(JOIN, alpha.getUuid()).with(asJoiner(carla)))
+                    .andExpect(status().isNoContent());
+
+            assertThat(roleOf(carla)).isEqualTo(admin);
+            mockMvc.perform(changeRole(bruno, admin).with(as(carla)))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        void joinProject_shouldReturnConflictAndKeepTheRole_whenUserIsAlreadyAMember() throws Exception {
+            mockMvc.perform(post(JOIN, alpha.getUuid()).with(asJoiner(bruno)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode")
+                            .value(TaskduleExceptionCodes.Model.ProjectMember.ALREADY_JOINED));
+
+            assertThat(roleOf(bruno)).isEqualTo(memberRole);
+        }
+
+        private static RequestPostProcessor asJoiner(User user) {
+            return jwtOf(user.getIdentityId(), TaskdulePermissions.PROJECT_JOIN_ALL);
         }
     }
 
@@ -230,18 +273,18 @@ class ProjectMemberApiIT extends BaseApiIT {
             User dario = user("dario", Language.IT);
             dario.setEnabled(false);
             userRepository.save(dario);
-            projectMemberRepository.save(member(alpha, dario, ProjectRole.ADMIN));
+            projectMemberRepository.save(member(alpha, dario, admin));
 
             mockMvc.perform(delete(MEMBER, alpha.getUuid(), anna.getUuid()).with(as(anna)))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.ProjectMember.LAST_ADMIN));
 
-            assertThat(roleOf(anna)).isEqualTo(ProjectRole.ADMIN);
+            assertThat(roleOf(anna)).isEqualTo(admin);
         }
 
         @Test
         void removeProjectMember_shouldKeepOneAdmin_whenTwoAdminsRemoveEachOtherAtTheSameTime() throws Exception {
-            projectMemberRepository.save(member(alpha, carla, ProjectRole.ADMIN));
+            projectMemberRepository.save(member(alpha, carla, admin));
             List<Callable<Integer>> removals = List.of(() -> remove(anna, carla), () -> remove(carla, anna));
 
             try (ExecutorService executor = Executors.newFixedThreadPool(removals.size())) {
@@ -250,9 +293,7 @@ class ProjectMemberApiIT extends BaseApiIT {
                 assertThat(List.of(results.getFirst().get(), results.getLast().get()))
                         .containsExactlyInAnyOrder(204, 404);
             }
-            assertThat(projectMemberRepository.findMembers(alpha))
-                    .filteredOn(member -> member.getRole() == ProjectRole.ADMIN)
-                    .hasSize(1);
+            assertThat(projectMemberRepository.countByRole(admin)).isEqualTo(1);
         }
 
         private int remove(User actor, User target) throws Exception {
@@ -263,7 +304,7 @@ class ProjectMemberApiIT extends BaseApiIT {
 
     private MockHttpServletRequestBuilder changeRole(User user, ProjectRole role) {
         return put(MEMBER, alpha.getUuid(), user.getUuid()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"role\": \"%s\"}".formatted(role));
+                .content("{\"roleId\": \"%s\"}".formatted(role.getUuid()));
     }
 
     private ProjectRole roleOf(User user) {

@@ -15,8 +15,8 @@ public class ProjectPermissions {
         return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_CREATE);
     }
 
-    public boolean canManageAllProjects() {
-        return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_MANAGE_ALL);
+    public boolean canJoinAllProjects() {
+        return SecurityUtils.hasPermission(TaskdulePermissions.PROJECT_JOIN_ALL);
     }
 
 }

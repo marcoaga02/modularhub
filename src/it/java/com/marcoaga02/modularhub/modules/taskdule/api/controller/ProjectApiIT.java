@@ -13,9 +13,11 @@ import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectCreateRequestDT
 import com.marcoaga02.modularhub.modules.taskdule.api.dto.ProjectUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectMemberRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRepository;
+import com.marcoaga02.modularhub.modules.taskdule.domain.repository.ProjectRoleRepository;
 import com.marcoaga02.modularhub.modules.taskdule.domain.repository.WorkflowStateRepository;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
@@ -30,6 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.ObjectMapper;
 
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProjectApiIT extends BaseApiIT {
 
     private static final String PROJECTS = "/taskdule/projects";
+    private static final String JOINABLE_PROJECTS = "/taskdule/joinable-projects";
     private static final String PROJECT = "/taskdule/projects/{projectUuid}";
     private static final String MANAGER_IDENTITY_ID = "identity-project-manager";
 
@@ -53,6 +57,9 @@ class ProjectApiIT extends BaseApiIT {
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
+
+    @Autowired
+    private ProjectRoleRepository projectRoleRepository;
 
     @Autowired
     private WorkflowStateRepository workflowStateRepository;
@@ -71,10 +78,12 @@ class ProjectApiIT extends BaseApiIT {
 
     private Project alpha;
 
+    private User manager;
+
     @BeforeEach
     void setUp() {
-        userRepository.save(user("project-manager", Language.IT));
-        alpha = projectRepository.save(project("ALPHA"));
+        manager = userRepository.save(user("project-manager", Language.IT));
+        alpha = saveManaged("ALPHA");
     }
 
     @AfterEach
@@ -97,15 +106,15 @@ class ProjectApiIT extends BaseApiIT {
 
         @Test
         void projects_shouldReturnOk_whenPermissionComesFromTheTaskduleSystemRole() throws Exception {
-            User manager = userWithSystemRole("manager", TaskdulePermissions.NAMESPACE);
+            User systemManager = saveWithSystemRole("manager", TaskdulePermissions.NAMESPACE);
 
-            mockMvc.perform(get(PROJECTS).with(withPermissionsFromDatabase(manager)))
+            mockMvc.perform(get(PROJECTS).with(withPermissionsFromDatabase(systemManager)))
                     .andExpect(status().isOk());
         }
 
         @Test
         void projects_shouldReturnOk_whenPermissionComesFromTheAdminRole() throws Exception {
-            User admin = userWithSystemRole("admin", SecurityConstants.ADMIN_ROLE_CODE);
+            User admin = saveWithSystemRole("admin", SecurityConstants.ADMIN_ROLE_CODE);
 
             mockMvc.perform(get(PROJECTS).with(withPermissionsFromDatabase(admin)))
                     .andExpect(status().isOk());
@@ -113,7 +122,7 @@ class ProjectApiIT extends BaseApiIT {
 
         @Test
         void projects_shouldReturnForbidden_whenUserHasOnlyTheSystemRoleOfAnotherProvider() throws Exception {
-            User userManager = userWithSystemRole("user-manager", UserManagementPermissions.NAMESPACE);
+            User userManager = saveWithSystemRole("user-manager", UserManagementPermissions.NAMESPACE);
 
             mockMvc.perform(get(PROJECTS).with(withPermissionsFromDatabase(userManager)))
                     .andExpect(status().isForbidden())
@@ -132,12 +141,6 @@ class ProjectApiIT extends BaseApiIT {
             assertThat(projectRepository.existsByCode("BETA")).isFalse();
         }
 
-        private User userWithSystemRole(String key, String code) {
-            User user = user(key, Language.IT);
-            user.getRoles().add(roleRepository.findByCode(code).orElseThrow());
-            return userRepository.save(user);
-        }
-
         private RequestPostProcessor withPermissionsFromDatabase(User user) {
             return SecurityMockMvcRequestPostProcessors.jwt()
                     .jwt(jwt -> jwt.subject(user.getIdentityId()))
@@ -150,8 +153,8 @@ class ProjectApiIT extends BaseApiIT {
 
         @Test
         void getAllProjects_shouldReturnFilteredSortedPageWithPaginationHeaders() throws Exception {
-            projectRepository.save(project("ALPHA2"));
-            projectRepository.save(project("BETA"));
+            saveManaged("ALPHA2");
+            saveManaged("BETA");
 
             mockMvc.perform(get(PROJECTS).with(asManager())
                             .param("text", "alpha")
@@ -164,6 +167,21 @@ class ProjectApiIT extends BaseApiIT {
                     .andExpect(header().string(PaginationHeaders.TOTAL_PAGES, "2"))
                     .andExpect(header().string(PaginationHeaders.CURRENT_PAGE, "0"))
                     .andExpect(header().string(PaginationHeaders.PAGE_SIZE, "1"));
+        }
+    }
+
+    @Nested
+    class GetJoinableProjects {
+
+        @Test
+        void getJoinableProjects_shouldReturnTheFilteredProjectsTheUserIsNotAMemberOf() throws Exception {
+            projectRepository.save(project("ALPHA2"));
+            projectRepository.save(project("BETA"));
+
+            mockMvc.perform(get(JOINABLE_PROJECTS).with(asManager()).param("text", "alpha"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].code", contains("ALPHA2")))
+                    .andExpect(header().string(PaginationHeaders.TOTAL_COUNT, "1"));
         }
     }
 
@@ -232,6 +250,25 @@ class ProjectApiIT extends BaseApiIT {
         }
 
         @Test
+        void createProject_shouldMakeAdminsTheCreatorAndTheActiveUsersWhoJoinEveryProject() throws Exception {
+            User joiner = saveWithSystemRole("joiner", TaskdulePermissions.NAMESPACE);
+            User appAdmin = saveWithSystemRole("app-admin", SecurityConstants.ADMIN_ROLE_CODE);
+            saveWithSystemRole("user-manager", UserManagementPermissions.NAMESPACE);
+
+            mockMvc.perform(json(post(PROJECTS), createRequest("Beta", "BETA")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.role.system").value(true));
+
+            Project saved = projectRepository.findAll().stream()
+                    .filter(project -> project.getCode().equals("BETA"))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(projectMemberRepository.findMembers(saved))
+                    .extracting(ProjectMember::getUser)
+                    .containsExactlyInAnyOrder(manager, joiner, appAdmin);
+        }
+
+        @Test
         void createProject_shouldReturnConflict_whenNameDiffersOnlyByCase() throws Exception {
             mockMvc.perform(json(post(PROJECTS), createRequest(alpha.getName().toUpperCase(), "BETA")))
                     .andExpect(status().isConflict())
@@ -290,7 +327,7 @@ class ProjectApiIT extends BaseApiIT {
 
         @Test
         void updateProject_shouldReturnConflict_whenNameBelongsToAnotherProject() throws Exception {
-            Project beta = projectRepository.save(project("BETA"));
+            Project beta = saveManaged("BETA");
 
             mockMvc.perform(json(put(PROJECT, beta.getUuid()), updateRequest(alpha.getName())))
                     .andExpect(status().isConflict())
@@ -312,7 +349,7 @@ class ProjectApiIT extends BaseApiIT {
     class DeleteProjectByUuid {
 
         @Test
-        void deleteProjectByUuid_shouldSoftDeleteTheProjectWithCurrentIdentityAndHideItFromTheList() throws Exception {
+        void deleteProjectByUuid_shouldSoftDeleteTheProjectHideItFromTheListsAndRemoveItsMembers() throws Exception {
             mockMvc.perform(delete(PROJECT, alpha.getUuid()).with(asManager()))
                     .andExpect(status().isNoContent());
 
@@ -322,13 +359,29 @@ class ProjectApiIT extends BaseApiIT {
             mockMvc.perform(get(PROJECTS).with(asManager()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(0));
+            mockMvc.perform(get(JOINABLE_PROJECTS).with(asManager()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(0));
+            assertThat(projectMemberRepository.count()).isZero();
         }
+    }
+
+    private User saveWithSystemRole(String key, String code) {
+        User user = user(key, Language.IT);
+        user.getRoles().add(roleRepository.findByCode(code).orElseThrow());
+        return userRepository.save(user);
     }
 
     private RequestPostProcessor asManager() {
         return jwtOf(MANAGER_IDENTITY_ID,
                 TaskdulePermissions.PROJECT_CREATE,
-                TaskdulePermissions.PROJECT_MANAGE_ALL);
+                TaskdulePermissions.PROJECT_JOIN_ALL);
+    }
+
+    private Project saveManaged(String code) {
+        Project project = projectRepository.save(project(code));
+        projectMemberRepository.save(member(project, manager, projectRoleRepository.findByCode("ADMIN").orElseThrow()));
+        return project;
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {
