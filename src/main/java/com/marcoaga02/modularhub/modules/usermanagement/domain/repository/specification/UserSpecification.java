@@ -2,8 +2,13 @@ package com.marcoaga02.modularhub.modules.usermanagement.domain.repository.speci
 
 import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Path;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
+
+import static com.marcoaga02.modularhub.core.util.SearchUtils.containsIgnoreCase;
 
 public class UserSpecification {
 
@@ -29,13 +34,18 @@ public class UserSpecification {
     }
 
     private static Specification<User> textSearch(String text) {
-        String pattern = "%" + text.toLowerCase().trim() + "%";
-
         return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("firstname")), pattern),
-                cb.like(cb.lower(root.get("lastname")), pattern),
-                cb.like(cb.lower(root.get("email")), pattern)
+                containsIgnoreCase(cb, root.get("firstname"), text),
+                containsIgnoreCase(cb, root.get("lastname"), text),
+                containsIgnoreCase(cb, root.get("email"), text),
+                containsIgnoreCase(cb, root.get("username"), text),
+                containsIgnoreCase(cb, joinWithSpace(cb, root.get("firstname"), root.get("lastname")), text),
+                containsIgnoreCase(cb, joinWithSpace(cb, root.get("lastname"), root.get("firstname")), text)
         );
+    }
+
+    private static Expression<String> joinWithSpace(CriteriaBuilder cb, Path<String> first, Path<String> second) {
+        return cb.concat(cb.concat(first, " "), second);
     }
 
 }

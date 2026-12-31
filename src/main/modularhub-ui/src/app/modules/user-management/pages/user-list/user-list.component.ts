@@ -11,7 +11,7 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { debounceTime, retry, Subject } from 'rxjs';
+import { catchError, debounceTime, EMPTY, retry, Subject, switchMap } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
@@ -78,6 +78,7 @@ export class UserListComponent {
   protected readonly first = signal(0);
   protected readonly criteria = new UserCriteria(0, 20);
   protected readonly filterSubject = new Subject<void>();
+  private readonly loadSubject = new Subject<void>();
 
   protected readonly selectedUser = computed(
     () => this.users().find((user) => user.id === this.selectedUserId()) ?? null,
@@ -93,7 +94,17 @@ export class UserListComponent {
   constructor() {
     this.filterSubject
       .pipe(debounceTime(200), takeUntilDestroyed())
-      .subscribe(() => this.loadPage());
+      .subscribe(() => this.loadFirstPage());
+    this.loadSubject
+      .pipe(
+        switchMap(() => this.fetchPage()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((response) => {
+        this.users.set(response.body ?? []);
+        this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
+        this.loading.set(false);
+      });
   }
 
   protected onAddClick() {
@@ -181,18 +192,17 @@ export class UserListComponent {
 
   private loadPage() {
     this.loading.set(true);
+    this.loadSubject.next();
+  }
 
-    this.userService
-      .getUsers(this.criteria)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (response) => {
-          this.users.set(response.body ?? []);
-          this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+  private fetchPage() {
+    return this.userService.getUsers(this.criteria).pipe(
+      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
+      catchError(() => {
+        this.loading.set(false);
+        return EMPTY;
+      }),
+    );
   }
 
   private loadFirstPage() {

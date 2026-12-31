@@ -125,6 +125,12 @@ class TaskSpecificationTest extends BaseRepositoryTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"_", "%", "login_page"})
+    void byCriteria_shouldMatchTheWildcardsLiterally(String text) {
+        assertThat(find(new TaskCriteriaDTO(null, null, text, null, null))).isEmpty();
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"ALPHA-12", "alpha-12", "a-12", "12"})
     void byCriteria_shouldMatchTheKeyIgnoringCase(String text) {
         assertThat(find(new TaskCriteriaDTO(null, null, text, null, null))).containsExactly(12);

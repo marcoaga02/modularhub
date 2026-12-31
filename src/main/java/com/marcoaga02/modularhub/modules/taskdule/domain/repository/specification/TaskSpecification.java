@@ -12,6 +12,8 @@ import org.springframework.util.StringUtils;
 
 import java.util.List;
 
+import static com.marcoaga02.modularhub.core.util.SearchUtils.containsIgnoreCase;
+
 public class TaskSpecification {
 
     private TaskSpecification() {
@@ -76,11 +78,9 @@ public class TaskSpecification {
     }
 
     private static Specification<Task> textSearch(Project project, String text) {
-        String pattern = "%" + text.toLowerCase().trim() + "%";
-
         return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("name")), pattern),
-                cb.like(cb.lower(cb.concat(project.getCode() + "-", root.get("number").as(String.class))), pattern)
+                containsIgnoreCase(cb, root.get("name"), text),
+                containsIgnoreCase(cb, cb.concat(project.getCode() + "-", root.get("number").as(String.class)), text)
         );
     }
 

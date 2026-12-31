@@ -19,7 +19,7 @@ paths:
         - name: text
           in: query
           required: false
-          description: Free text searched in first name, last name and email
+          description: Free text searched in first name, last name, full name in either order, username and email
           schema:
             type: string
         - $ref: 'common.yaml#/components/parameters/Page'

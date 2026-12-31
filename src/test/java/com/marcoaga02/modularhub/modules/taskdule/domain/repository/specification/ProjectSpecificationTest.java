@@ -85,6 +85,16 @@ class ProjectSpecificationTest extends BaseRepositoryTest {
     }
 
     @Test
+    void byCriteria_shouldMatchTheWildcardsLiterally() {
+        Project match = save("Sales 10%", "SALES", null);
+        save("Sales 100", "OTHER", null);
+
+        assertThat(projectRepository.findAll(ProjectSpecification.byCriteria(new ProjectCriteriaDTO("10%"))))
+                .extracting(Project::getUuid)
+                .containsExactly(match.getUuid());
+    }
+
+    @Test
     void byCriteria_shouldExcludeTheDeletedProjects_whenTheyMatchTheText() {
         Project active = save("Alpha one", "ALPHA1", null);
         save("Alpha two", "ALPHA2", OffsetDateTime.now());

@@ -227,8 +227,10 @@ describe('UserListComponent', () => {
   });
 
   describe('filter', () => {
-    it('should reload the users filtered by the typed text after a pause', async () => {
+    it('should reload the first page filtered by the typed text after a pause', async () => {
+      userService.getUsers.mockReturnValue(page([mario, luigi], 60));
       await setUp();
+      await goToPage(40);
       const loadsBefore = userService.getUsers.mock.calls.length;
       vi.useFakeTimers();
 
@@ -239,6 +241,42 @@ describe('UserListComponent', () => {
 
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().filter.text).toBe('mar');
+      expect(lastCriteria().offset).toBe(0);
+      fixture.detectChanges();
+      expect(table().first).toBe(0);
+    });
+
+    it('should ignore the users of the previous search when they arrive late', async () => {
+      await setUp();
+      const late = new Subject<HttpResponse<UserResponse[] | null>>();
+      vi.useFakeTimers();
+      userService.getUsers.mockReturnValue(late);
+      type('m');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+      userService.getUsers.mockReturnValue(page([mario]));
+      type('mario');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+
+      late.next(new HttpResponse({ body: [mario, luigi], headers: new HttpHeaders() }));
+      fixture.detectChanges();
+
+      expect(table().value).toEqual([mario]);
+      expect(table().totalRecords).toBe(1);
+    });
+
+    it('should still search after a load that failed', async () => {
+      await setUp();
+      vi.useFakeTimers();
+      userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
+      type('m');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS + MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
+      userService.getUsers.mockReturnValue(page([mario]));
+
+      type('mario');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+      fixture.detectChanges();
+
+      expect(table().value).toEqual([mario]);
     });
 
     it('should clear the filter and go back to the first page', async () => {

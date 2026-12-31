@@ -7,6 +7,8 @@ import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.OffsetDateTime;
@@ -269,6 +271,47 @@ class UserSpecificationTest extends BaseRepositoryTest {
     }
 
     @Test
+    void byCriteria_shouldReturnTheUser_whenFilteringOnUsername() {
+        User user = createAndSaveUser("Mario", "Rossi", "email1@gmail.com", "m.red", null);
+        createAndSaveUser("Maria", "Bianchi", "email2@gmail.com", "m.white", null);
+
+        assertThat(userRepository.findAll(UserSpecification.byCriteria(new UserCriteriaDTO("M.RED"))))
+                .extracting(User::getUuid)
+                .containsExactly(user.getUuid());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mario rossi", "Rossi Mario", "rio ros", "rossi mar"})
+    void byCriteria_shouldReturnTheUser_whenFilteringOnFullNameInAnyOrder(String text) {
+        User user = createAndSaveUser("Mario", "Rossi", "email1@gmail.com", null);
+        createAndSaveUser("Mario", "Bianchi", "email2@gmail.com", null);
+        createAndSaveUser("Luigi", "Rossi", "email3@gmail.com", null);
+
+        assertThat(userRepository.findAll(UserSpecification.byCriteria(new UserCriteriaDTO(text))))
+                .extracting(User::getUuid)
+                .containsExactly(user.getUuid());
+    }
+
+    @Test
+    void byCriteria_shouldReturnTheUser_whenTheLastNameIsMissing() {
+        User user = createAndSaveUser("Mario", null, "email1@gmail.com", "m.red", null);
+
+        assertThat(userRepository.findAll(UserSpecification.byCriteria(new UserCriteriaDTO("mario"))))
+                .extracting(User::getUuid)
+                .containsExactly(user.getUuid());
+    }
+
+    @Test
+    void byCriteria_shouldMatchTheWildcardsLiterally() {
+        User user = createAndSaveUser("Mario", "Rossi", "mario_rossi@gmail.com", null);
+        createAndSaveUser("Maria", "Bianchi", "mario.rossi@gmail.com", null);
+
+        assertThat(userRepository.findAll(UserSpecification.byCriteria(new UserCriteriaDTO("mario_rossi"))))
+                .extracting(User::getUuid)
+                .containsExactly(user.getUuid());
+    }
+
+    @Test
     void byCriteria_shouldReturnEmpty_whenCriteriaHasNotMatching() {
         createAndSaveUser("Mario", "Rossi", "mario@rossi.com", null);
         createAndSaveUser("Luigi", "Verdi", "luigi@verdi.com", OffsetDateTime.now());
@@ -286,6 +329,16 @@ class UserSpecificationTest extends BaseRepositoryTest {
             String email,
             OffsetDateTime deletedOn
     ) {
+        return createAndSaveUser(firstname, lastname, email, firstname, deletedOn);
+    }
+
+    private User createAndSaveUser(
+            String firstname,
+            String lastname,
+            String email,
+            String username,
+            OffsetDateTime deletedOn
+    ) {
         User user = new User();
         user.setIdentityId(UUID.randomUUID().toString());
         user.setFirstname(firstname);
@@ -294,7 +347,7 @@ class UserSpecificationTest extends BaseRepositoryTest {
         user.setMobileNumber("0000");
         user.setTaxIdNumber(firstname + lastname);
         user.setEmail(email);
-        user.setUsername(firstname);
+        user.setUsername(username);
         user.setEnabled(true);
         user.setDeletedOn(deletedOn);
 
