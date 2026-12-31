@@ -1,5 +1,6 @@
 {
   "realm": "modularhub",
+  "displayName": "ModularHub",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
@@ -7,6 +8,14 @@
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
   "editUsernameAllowed": true,
+  "loginTheme": "modularhub",
+  "emailTheme": "modularhub",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en",
+    "it"
+  ],
+  "defaultLocale": "en",
   "smtpServer": {
     "host": "${MODULARHUB_SMTP_HOST}",
     "port": "${MODULARHUB_SMTP_PORT}",

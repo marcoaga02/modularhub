@@ -85,11 +85,15 @@ On startup Keycloak imports the `modularhub` realm from `keycloak/import/modular
   `realm-admin`), whose secret is `MODULARHUB_BACKEND_CLIENT_SECRET`
 - an initial user `admin` / `admin`, who must change the password at the first login
 - the SMTP server, taken from the `MODULARHUB_SMTP_*` variables (Mailpit by default)
+- the login pages and the emails in English and Italian, with the ModularHub theme
 
 The import only happens if the realm doesn't exist yet: an existing realm is left untouched. To apply changes made to
 the file, delete the `modularhub` realm from the admin console (or the whole `keycloak` database) and restart Keycloak
 with `docker compose restart keycloak`. The `keycloak` database is created by `init-keycloak-db.sql` only when the
 Postgres volume is initialized for the first time: with an older volume, create it by hand or recreate the volume.
+
+The theme is in `keycloak/themes/modularhub`, mounted by `compose.yaml` in `/opt/keycloak/themes`. It extends the default
+Keycloak themes with its own CSS, images, fonts and messages, without overriding the templates.
 
 The realm contains no application roles or groups: roles and permissions of the modules are stored in the application
 database. The system role `ADMIN` is created on startup and grants every permission; when the user configured in

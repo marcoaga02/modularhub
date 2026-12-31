@@ -8,6 +8,7 @@ import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.representations.idm.ClientRepresentation;
+import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,7 @@ class ModularhubRealmIT extends BaseKeycloakIT {
     private static final String OFFLINE_ACCESS = "offline_access";
     private static final String UPDATE_PASSWORD = "UPDATE_PASSWORD";
     private static final String DEV_USER = "admin";
+    private static final String THEME = "modularhub";
 
     @Autowired
     private List<PermissionProvider> permissionProviders;
@@ -93,6 +95,17 @@ class ModularhubRealmIT extends BaseKeycloakIT {
         assertThat(smtp)
                 .containsEntry("host", MAILPIT_HOST)
                 .containsEntry("port", String.valueOf(MAILPIT_SMTP_PORT));
+    }
+
+    @Test
+    void loginPagesAndEmails_shouldUseAppThemeAndLanguagesWithoutPasswordReset() {
+        RealmRepresentation realm = modularhubRealm().toRepresentation();
+
+        assertThat(realm.getLoginTheme()).isEqualTo(THEME);
+        assertThat(realm.getEmailTheme()).isEqualTo(THEME);
+        assertThat(realm.isResetPasswordAllowed()).isFalse();
+        assertThat(realm.isInternationalizationEnabled()).isTrue();
+        assertThat(realm.getSupportedLocales()).containsExactlyInAnyOrder("en", "it");
     }
 
     private RealmResource modularhubRealm() {

@@ -2,8 +2,13 @@
 
 @import 'tailwindcss';
 @import 'primeicons/primeicons.css';
+@import '@fontsource/fira-sans/400.css';
+@import '@fontsource/fira-sans/500.css';
+@import '@fontsource/fira-sans/600.css';
+@import '@fontsource/fira-sans/700.css';
 
 @theme inline {
+  --font-sans: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
   --text-2xs: 0.625rem;
   --color-primary: var(--p-primary-color);
   --color-on-primary: var(--p-primary-contrast-color);
