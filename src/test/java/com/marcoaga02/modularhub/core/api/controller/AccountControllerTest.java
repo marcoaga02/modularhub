@@ -44,6 +44,7 @@ class AccountControllerTest extends BaseControllerTest {
                     .username("mario.rossi")
                     .firstName("Mario")
                     .lastName("Rossi")
+                    .admin(false)
                     .permissions(Set.of("USER_MANAGEMENT:USER_READ"))
                     .preferences(new AccountPreferencesResponseDTO().language(LanguageDTO.IT));
             when(accountService.getCurrentAccount()).thenReturn(account);

@@ -42,19 +42,26 @@ public class RoleService {
 
     private final PermissionService permissionService;
 
+    private final AccountService accountService;
+
     public RoleService(RoleRepository roleRepository,
                        UserRepository userRepository,
                        RoleMapper roleMapper,
-                       PermissionService permissionService) {
+                       PermissionService permissionService,
+                       AccountService accountService) {
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
         this.roleMapper = roleMapper;
         this.permissionService = permissionService;
+        this.accountService = accountService;
     }
 
     @Transactional(readOnly = true)
     public List<RoleSummaryDTO> getAssignableRoles() {
+        boolean canAssignAdmin = accountService.isCurrentUserAdmin();
+
         return roleRepository.findAll(CREATION_ORDER).stream()
+                .filter(role -> canAssignAdmin || !role.isAdmin())
                 .sorted(SYSTEM_BY_CODE_FIRST)
                 .map(roleMapper::toSummary)
                 .toList();

@@ -67,8 +67,11 @@ class AccountMapperTest {
     }
 
     @Test
-    void toDto_shouldLeavePermissionsEmpty_becauseTheServiceResolvesThem() {
-        assertThat(mapper.toDto(new User()).getPermissions()).isEmpty();
+    void toDto_shouldLeaveAdminAndPermissionsEmpty_becauseTheServiceResolvesThem() {
+        AccountDTO dto = mapper.toDto(new User());
+
+        assertThat(dto.getAdmin()).isNull();
+        assertThat(dto.getPermissions()).isEmpty();
     }
 
     @Test

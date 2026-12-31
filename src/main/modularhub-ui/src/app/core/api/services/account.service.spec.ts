@@ -17,6 +17,7 @@ describe('AccountService', () => {
     username: 'mario',
     firstName: 'Mario',
     lastName: 'Rossi',
+    admin: false,
     permissions: ['USER_MANAGEMENT:USER_READ'],
     preferences: { language: Language.It },
   };

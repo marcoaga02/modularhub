@@ -6,6 +6,7 @@ import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.RoleTranslation;
 import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,23 @@ class RoleRepositoryTest extends BaseRepositoryTest {
         @Test
         void findByCode_shouldReturnEmpty_whenNoRoleHasTheCode() {
             assertThat(roleRepository.findByCode("UNKNOWN")).isEmpty();
+        }
+    }
+
+    @Nested
+    class FindWithLockByCode {
+
+        @Test
+        void findWithLockByCode_shouldReturnTheSystemRoleLockedForWriting() {
+            Role found = roleRepository.findWithLockByCode(SecurityConstants.ADMIN_ROLE_CODE).orElseThrow();
+
+            assertThat(found.getUuid()).isEqualTo(admin.getUuid());
+            assertThat(entityManager.getLockMode(found)).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
+        }
+
+        @Test
+        void findWithLockByCode_shouldReturnEmpty_whenNoRoleHasTheCode() {
+            assertThat(roleRepository.findWithLockByCode("UNKNOWN")).isEmpty();
         }
     }
 

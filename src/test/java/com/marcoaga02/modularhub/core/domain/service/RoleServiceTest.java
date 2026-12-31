@@ -81,6 +81,9 @@ class RoleServiceTest {
     @Mock
     private PermissionService permissionService;
 
+    @Mock
+    private AccountService accountService;
+
     @InjectMocks
     private RoleService roleService;
 
@@ -92,6 +95,7 @@ class RoleServiceTest {
             Role zeta = role("zeta");
             Role admin = adminRole();
             Role alpha = role("Alpha");
+            when(accountService.isCurrentUserAdmin()).thenReturn(true);
             when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(zeta, admin, alpha));
             mockToSummary(zeta, admin, alpha);
 
@@ -102,6 +106,22 @@ class RoleServiceTest {
             verify(roleMapper).toSummary(zeta);
             verify(roleMapper).toSummary(admin);
             verify(roleMapper).toSummary(alpha);
+        }
+
+        @Test
+        void getAssignableRoles_shouldLeaveOutOnlyTheAdminRole_whenTheCurrentUserIsNotAdmin() {
+            Role admin = adminRole();
+            Role system = systemRole(USERS_NAMESPACE);
+            Role custom = role("custom");
+            when(accountService.isCurrentUserAdmin()).thenReturn(false);
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(admin, system, custom));
+            mockToSummary(system, custom);
+
+            assertThat(roleService.getAssignableRoles())
+                    .extracting(RoleSummaryDTO::getId)
+                    .containsExactly(system.getUuid(), custom.getUuid());
+            verify(accountService).isCurrentUserAdmin();
+            verify(roleMapper, never()).toSummary(admin);
         }
 
         @Test

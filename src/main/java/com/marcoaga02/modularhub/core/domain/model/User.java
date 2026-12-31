@@ -84,6 +84,14 @@ public class User extends AuditableEntity {
         return super.toString();
     }
 
+    public boolean isAdmin() {
+        return roles.stream().anyMatch(Role::isAdmin);
+    }
+
+    public boolean isActiveAdmin() {
+        return Boolean.TRUE.equals(enabled) && getDeletedOn() == null && isAdmin();
+    }
+
     public String getFullName() {
         return firstname + " " + lastname;
     }

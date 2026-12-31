@@ -209,7 +209,7 @@ paths:
       operationId: getAssignableRoles
       responses:
         '200':
-          description: Roles that can be assigned to a user, system roles first
+          description: Roles that can be assigned to a user, system roles first. ADMIN is included only if the caller has it
           content:
             application/json:
               schema:

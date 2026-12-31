@@ -28,6 +28,7 @@ describe('AccountDetailComponent', () => {
     username: 'mario.rossi',
     firstName: 'Mario',
     lastName: 'Rossi',
+    admin: false,
     permissions: [],
     preferences: { language: Language.It },
   };

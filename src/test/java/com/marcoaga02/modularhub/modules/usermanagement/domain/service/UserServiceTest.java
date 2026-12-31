@@ -22,6 +22,7 @@ import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.UserManagementExceptionCodes;
+import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.AdminRequiredException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.LastAdminException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
@@ -78,7 +79,6 @@ class UserServiceTest {
     private static final String NEW_TAX_ID = "NEW-TAX";
     private static final String NEW_USERNAME = "new.username";
     private static final String NEW_EMAIL = "new@test.com";
-    private static final String ADMIN = "ADMIN";
     private static final OffsetDateTime CREATED_ON = OffsetDateTime.parse("2026-01-01T10:00:00+01:00");
     private static final OffsetDateTime UPDATED_ON = OffsetDateTime.parse("2026-02-01T10:00:00+01:00");
 
@@ -100,6 +100,9 @@ class UserServiceTest {
     @Mock
     private RoleRepository roleRepository;
 
+    @Mock
+    private AdminGuard adminGuard;
+
     private final List<Object> events = new ArrayList<>();
 
     private UserService userService;
@@ -110,7 +113,7 @@ class UserServiceTest {
     void setUp() {
         TransactionSynchronizationManager.initSynchronization();
         userService = new UserService(userRepository, userMapper, identityService, accountService, userAccountService,
-                roleRepository, events::add);
+                roleRepository, adminGuard, events::add);
         existingUser = user("existing", Language.EN);
         existingUser.setIdentityId(IDENTITY_ID);
     }
@@ -483,24 +486,36 @@ class UserServiceTest {
                 existingUser.setEnabled(false);
                 return existingUser;
             }).when(userMapper).updateEntity(request, existingUser);
-            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
-                    .thenReturn(0L);
+            mockLastAdmin();
 
-            assertLastAdmin(() -> userService.updateUser(existingUser.getUuid(), request));
+            assertThatThrownBy(() -> userService.updateUser(existingUser.getUuid(), request))
+                    .isInstanceOf(LastAdminException.class);
 
             verify(userRepository, never()).flush();
             verifyNoInteractions(identityService);
         }
 
         @Test
-        void updateUser_shouldNotCountAdmins_whenTheAdminStaysEnabled() {
+        void updateUser_shouldNotRequireAnotherAdmin_whenTheAdminStaysEnabled() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
 
             userService.updateUser(existingUser.getUuid(), updateRequestKeepingUniqueFields());
 
-            verify(userRepository, never()).countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
+            verify(adminGuard, never()).requireAnotherActiveAdmin(any());
             verify(userRepository).flush();
+        }
+
+        @Test
+        void updateUser_shouldThrowAdminRequiredException_whenTheUserCannotBeManaged() {
+            mockExistingUser();
+            mockUserNotManageable();
+            UserUpdateRequestDTO request = updateRequestKeepingUniqueFields();
+
+            assertThatThrownBy(() -> userService.updateUser(existingUser.getUuid(), request))
+                    .isInstanceOf(AdminRequiredException.class);
+
+            assertNothingUpdated();
         }
 
         private void assertNothingUpdated() {
@@ -589,28 +604,26 @@ class UserServiceTest {
         void updateUserRoles_shouldThrowLastAdminException_whenRemovingAdminFromTheLastActiveAdmin() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
-                    .thenReturn(0L);
+            mockLastAdmin();
             UserRolesUpdateRequestDTO request = rolesRequest();
 
-            assertLastAdmin(() -> userService.updateUserRoles(existingUser.getUuid(), request));
-
+            assertThatThrownBy(() -> userService.updateUserRoles(existingUser.getUuid(), request))
+                    .isInstanceOf(LastAdminException.class);
         }
 
         @Test
         void updateUserRoles_shouldRemoveAdmin_whenAnotherActiveAdminExists() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
-                    .thenReturn(1L);
 
             userService.updateUserRoles(existingUser.getUuid(), rolesRequest());
 
             assertThat(existingUser.getRoles()).isEmpty();
+            verify(adminGuard).requireAnotherActiveAdmin(existingUser);
         }
 
         @Test
-        void updateUserRoles_shouldNotCountAdmins_whenTheAdminKeepsTheRole() {
+        void updateUserRoles_shouldNotRequireAnotherAdmin_whenTheAdminKeepsTheRole() {
             Role admin = adminRole();
             existingUser.getRoles().add(admin);
             mockExistingUser();
@@ -618,7 +631,39 @@ class UserServiceTest {
 
             userService.updateUserRoles(existingUser.getUuid(), rolesRequest(admin));
 
-            verify(userRepository, never()).countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(any(), any());
+            verify(adminGuard, never()).requireAnotherActiveAdmin(any());
+        }
+
+        @Test
+        void updateUserRoles_shouldThrowAdminRequiredException_whenTheUserCannotBeManaged() {
+            Role admin = adminRole();
+            existingUser.getRoles().add(admin);
+            mockExistingUser();
+            mockUserNotManageable();
+            UserRolesUpdateRequestDTO request = rolesRequest();
+
+            assertThatThrownBy(() -> userService.updateUserRoles(existingUser.getUuid(), request))
+                    .isInstanceOf(AdminRequiredException.class);
+
+            assertThat(existingUser.getRoles()).containsExactly(admin);
+            verifyNoInteractions(roleRepository);
+        }
+
+        @Test
+        void updateUserRoles_shouldThrowAdminRequiredException_whenTheRolesCannotBeAssigned() {
+            Role previous = role("previous");
+            Role admin = adminRole();
+            existingUser.getRoles().add(previous);
+            mockExistingUser();
+            mockRoles(admin);
+            doThrow(new AdminRequiredException(existingUser.getUuid()))
+                    .when(adminGuard).requireCanAssign(Set.of(admin), existingUser);
+            UserRolesUpdateRequestDTO request = rolesRequest(admin);
+
+            assertThatThrownBy(() -> userService.updateUserRoles(existingUser.getUuid(), request))
+                    .isInstanceOf(AdminRequiredException.class);
+
+            assertThat(existingUser.getRoles()).containsExactly(previous);
         }
 
         private void mockRoles(Role... roles) {
@@ -649,6 +694,8 @@ class UserServiceTest {
             assertThat(existingUser.getDeletedOn()).isBetween(before, OffsetDateTime.now());
             assertThat(existingUser.getRoles()).isEmpty();
             assertThat(events).containsExactly(new UserDeletedEvent(existingUser));
+            verify(adminGuard).requireCanManage(existingUser);
+            verify(adminGuard, never()).requireAnotherActiveAdmin(any());
             InOrder inOrder = inOrder(userRepository, identityService);
             inOrder.verify(userRepository).flush();
             inOrder.verify(identityService).deleteUser(IDENTITY_ID);
@@ -658,10 +705,10 @@ class UserServiceTest {
         void deleteUser_shouldThrowLastAdminException_whenDeletingTheLastActiveAdmin() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
-                    .thenReturn(0L);
+            mockLastAdmin();
 
-            assertLastAdmin(() -> userService.deleteUser(existingUser.getUuid()));
+            assertThatThrownBy(() -> userService.deleteUser(existingUser.getUuid()))
+                    .isInstanceOf(LastAdminException.class);
 
             assertThat(existingUser.getDeletedOn()).isNull();
             assertThat(events).isEmpty();
@@ -673,15 +720,28 @@ class UserServiceTest {
         void deleteUser_shouldDeleteAdminAndClearRoles_whenAnotherActiveAdminExists() {
             existingUser.getRoles().add(adminRole());
             mockExistingUser();
-            when(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(ADMIN, existingUser.getId()))
-                    .thenReturn(1L);
             when(accountService.getCurrentIdentityId()).thenReturn(CURRENT_IDENTITY_ID);
 
             userService.deleteUser(existingUser.getUuid());
 
             assertThat(existingUser.getRoles()).isEmpty();
             assertThat(existingUser.getDeletedOn()).isNotNull();
+            verify(adminGuard).requireAnotherActiveAdmin(existingUser);
             verify(identityService).deleteUser(IDENTITY_ID);
+        }
+
+        @Test
+        void deleteUser_shouldThrowAdminRequiredException_whenTheUserCannotBeManaged() {
+            mockExistingUser();
+            mockUserNotManageable();
+
+            assertThatThrownBy(() -> userService.deleteUser(existingUser.getUuid()))
+                    .isInstanceOf(AdminRequiredException.class);
+
+            assertThat(existingUser.getDeletedOn()).isNull();
+            assertThat(events).isEmpty();
+            verify(userRepository, never()).flush();
+            verifyNoInteractions(identityService);
         }
 
         @Test
@@ -719,6 +779,17 @@ class UserServiceTest {
         }
 
         @Test
+        void resetPassword_shouldThrowAdminRequiredException_whenTheUserCannotBeManaged() {
+            mockExistingUser();
+            mockUserNotManageable();
+
+            assertThatThrownBy(() -> userService.resetPassword(existingUser.getUuid()))
+                    .isInstanceOf(AdminRequiredException.class);
+
+            verifyNoInteractions(identityService);
+        }
+
+        @Test
         void resetPassword_shouldThrowUserNotFoundException_whenUserDoesNotExist() {
             when(userRepository.findByUuidAndDeletedOnIsNull(UNKNOWN_UUID)).thenReturn(Optional.empty());
 
@@ -732,6 +803,14 @@ class UserServiceTest {
         when(userRepository.findByUuidAndDeletedOnIsNull(existingUser.getUuid())).thenReturn(Optional.of(existingUser));
     }
 
+    private void mockUserNotManageable() {
+        doThrow(new AdminRequiredException(existingUser.getUuid())).when(adminGuard).requireCanManage(existingUser);
+    }
+
+    private void mockLastAdmin() {
+        doThrow(new LastAdminException(existingUser.getUuid())).when(adminGuard).requireAnotherActiveAdmin(existingUser);
+    }
+
     private static void completeTransaction(int status) {
         TransactionSynchronizationManager.getSynchronizations()
                 .forEach(synchronization -> synchronization.afterCompletion(status));
@@ -743,12 +822,6 @@ class UserServiceTest {
                     assertThat(ex.getErrorCode()).isEqualTo(UserManagementExceptionCodes.Model.User.NOT_FOUND);
                     assertThat(ex).hasMessage("User not found: " + UNKNOWN_UUID);
                 });
-    }
-
-    private static void assertLastAdmin(ThrowingCallable call) {
-        assertThatThrownBy(call)
-                .isInstanceOfSatisfying(LastAdminException.class, ex ->
-                        assertThat(ex.getErrorCode()).isEqualTo(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
     }
 
     private static void assertAlreadyExists(ThrowingCallable call, String errorCode, String value) {

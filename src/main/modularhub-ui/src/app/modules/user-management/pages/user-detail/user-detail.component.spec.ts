@@ -41,6 +41,12 @@ describe('UserDetailComponent', () => {
     roles: [],
   };
   const luigi: UserResponse = { ...user, id: 'luigi-id' as UUID, username: 'luigi.verdi' };
+  const admin: UserResponse = {
+    ...user,
+    roles: [
+      { id: 'admin-id' as UUID, namespace: 'CORE', admin: true, system: true, translations: [] },
+    ],
+  };
   const loadedUser: UserResponse = {
     ...user,
     audit: {
@@ -56,6 +62,7 @@ describe('UserDetailComponent', () => {
     username: 'admin',
     firstName: 'Admin',
     lastName: 'Admin',
+    admin: false,
     permissions: [],
     preferences: { language: Language.En },
   };
@@ -252,6 +259,23 @@ describe('UserDetailComponent', () => {
       expect(button(EDIT)).toBeUndefined();
       expect(button(ASSIGN_ROLES)).toBeUndefined();
       expect(menu()).toBeUndefined();
+    });
+
+    it('should not show any action on an admin to who is not admin', async () => {
+      await setUp(admin);
+
+      expect(button(EDIT)).toBeUndefined();
+      expect(button(ASSIGN_ROLES)).toBeUndefined();
+      expect(menu()).toBeUndefined();
+    });
+
+    it('should show the actions on an admin to another admin', async () => {
+      await setUp(admin, { ...account, admin: true });
+
+      expect(button(EDIT)).toBeDefined();
+      expect(button(ASSIGN_ROLES)).toBeDefined();
+      expect(menuItem(RESET_PASSWORD)).toBeDefined();
+      expect(menuItem(DELETE)).toBeDefined();
     });
   });
 });

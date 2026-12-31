@@ -103,6 +103,11 @@ Roles are changed only through `PUT /user-management/users/{uuid}/roles`, so `US
 enough on its own:
 the user create and update requests carry no roles, and a new user starts without any.
 
+**Only an `ADMIN` manages an `ADMIN`.** Editing, deleting, changing the roles or resetting the password of a user with the
+`ADMIN` role, even if disabled, and assigning that role to anyone, answer 403 to whoever does not have it, whatever their
+permissions. Viewing is still allowed. The rule protects only `ADMIN`: whoever has
+`USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` can assign every other role, also to themselves.
+
 ## Sample roles
 
 If no custom role exists, these roles are created at startup and can be edited like any other (disable them with

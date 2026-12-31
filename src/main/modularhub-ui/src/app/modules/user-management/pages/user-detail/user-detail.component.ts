@@ -20,6 +20,7 @@ import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
+  canManageUser,
   hasActions,
   menuActions,
   UserAction,
@@ -62,16 +63,14 @@ export class UserDetailComponent {
     getInitials(this.user().firstname, this.user().lastname),
   );
   private readonly rules = computed<UserActionRules>(() => ({
-    canUpdate: this.accountService.hasPermission(UserManagementPermissions.USER_UPDATE),
-    canResetPassword: this.accountService.hasPermission(
-      UserManagementPermissions.USER_PASSWORD_RESET,
-    ),
-    canDelete: this.accountService.hasPermission(UserManagementPermissions.USER_DELETE),
+    canUpdate: this.isAllowed(UserManagementPermissions.USER_UPDATE),
+    canResetPassword: this.isAllowed(UserManagementPermissions.USER_PASSWORD_RESET),
+    canDelete: this.isAllowed(UserManagementPermissions.USER_DELETE),
     isOwnAccount: isCurrentAccount(this.user().username, this.accountService.account()),
   }));
   protected readonly canUpdate = computed(() => this.rules().canUpdate);
   protected readonly canAssignRoles = computed(() =>
-    this.accountService.hasPermission(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
+    this.isAllowed(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
   );
   protected readonly menuItems = computed<MenuItem[]>(() =>
     menuActions(this.rules()).flatMap((action, index) =>
@@ -83,6 +82,13 @@ export class UserDetailComponent {
     toObservable(this.user).pipe(switchMap((user) => this.loadAudit(user.id))),
     { initialValue: undefined },
   );
+
+  private isAllowed(permission: string): boolean {
+    return (
+      this.accountService.hasPermission(permission) &&
+      canManageUser(this.user(), this.accountService.account())
+    );
+  }
 
   private toMenuItem(action: UserAction): MenuItem {
     switch (action.kind) {

@@ -14,6 +14,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -71,14 +73,17 @@ class AccountServiceTest {
             AccountDTO accountDTO = new AccountDTO().identityId(IDENTITY_ID);
             when(userAccountService.syncUser(jwt)).thenReturn(user);
             when(accountMapper.toDto(user)).thenReturn(accountDTO);
+            when(userAccountService.isActiveAdmin(IDENTITY_ID)).thenReturn(true);
             when(permissionService.getEffectivePermissions(IDENTITY_ID)).thenReturn(Set.of(ADMIN));
 
             AccountDTO result = accountService.getCurrentAccount();
 
             assertThat(result).isSameAs(accountDTO);
+            assertThat(result.getAdmin()).isTrue();
             assertThat(result.getPermissions()).containsExactly(ADMIN);
             verify(userAccountService).syncUser(jwt);
             verify(accountMapper).toDto(user);
+            verify(userAccountService).isActiveAdmin(IDENTITY_ID);
             verify(permissionService).getEffectivePermissions(IDENTITY_ID);
         }
 
@@ -222,6 +227,28 @@ class AccountServiceTest {
         @Test
         void getCurrentIdentityId_shouldThrowInternalStateException_whenNoJwtAuthentication() {
             assertNoJwtAuthentication(() -> accountService.getCurrentIdentityId());
+        }
+    }
+
+    @Nested
+    class IsCurrentUserAdmin {
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void isCurrentUserAdmin_shouldResolveTheAdminRoleOfTheTokenSubject(boolean admin) {
+            authenticate(IDENTITY_ID);
+            when(userAccountService.isActiveAdmin(IDENTITY_ID)).thenReturn(admin);
+
+            assertThat(accountService.isCurrentUserAdmin()).isEqualTo(admin);
+
+            verify(userAccountService).isActiveAdmin(IDENTITY_ID);
+        }
+
+        @Test
+        void isCurrentUserAdmin_shouldThrowInternalStateException_whenNoJwtAuthentication() {
+            assertNoJwtAuthentication(() -> accountService.isCurrentUserAdmin());
+
+            verifyNoInteractions(userAccountService);
         }
     }
 

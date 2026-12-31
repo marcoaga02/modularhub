@@ -269,6 +269,7 @@ components:
         - username
         - firstName
         - lastName
+        - admin
         - permissions
         - preferences
       properties:
@@ -282,6 +283,9 @@ components:
           type: string
         lastName:
           type: string
+        admin:
+          type: boolean
+          description: Whether the user has the ADMIN role, required to manage the other administrators
         permissions:
           type: array
           uniqueItems: true

@@ -1,4 +1,8 @@
+import { Account, Language, RoleSummary } from 'app/core/api/generated';
+import { UUID } from 'app/core/api/models/uuid';
+import { UserResponse } from 'app/modules/user-management/api/generated';
 import {
+  canManageUser,
   hasActions,
   menuActions,
   UserActionRules,
@@ -17,6 +21,50 @@ describe('user-detail utils', () => {
     canDelete: true,
     isOwnAccount: false,
   };
+
+  describe('canManageUser', () => {
+    const account: Account = {
+      identityId: 'identity-id',
+      email: 'editor@test.it',
+      username: 'editor',
+      firstName: 'User',
+      lastName: 'Editor',
+      admin: false,
+      permissions: [],
+      preferences: { language: Language.En },
+    };
+    const adminRole: RoleSummary = {
+      id: 'admin-id' as UUID,
+      namespace: 'CORE',
+      admin: true,
+      system: true,
+      translations: [],
+    };
+    const customRole: RoleSummary = {
+      ...adminRole,
+      id: 'custom-id' as UUID,
+      admin: false,
+      system: false,
+    };
+    const userWith = (...roles: RoleSummary[]) => ({ roles }) as UserResponse;
+
+    it('should allow anyone on a user without the admin role', () => {
+      expect(canManageUser(userWith(customRole), account)).toBe(true);
+      expect(canManageUser(userWith(), account)).toBe(true);
+    });
+
+    it('should not allow who is not admin on an admin', () => {
+      expect(canManageUser(userWith(customRole, adminRole), account)).toBe(false);
+    });
+
+    it('should allow an admin on another admin', () => {
+      expect(canManageUser(userWith(adminRole), { ...account, admin: true })).toBe(true);
+    });
+
+    it('should not allow anyone on an admin before the account is loaded', () => {
+      expect(canManageUser(userWith(adminRole), null)).toBe(false);
+    });
+  });
 
   describe('menuActions', () => {
     it('should return the reset password action before the delete action when both are allowed', () => {

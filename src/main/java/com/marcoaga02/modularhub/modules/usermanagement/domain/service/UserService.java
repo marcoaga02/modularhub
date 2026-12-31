@@ -12,13 +12,11 @@ import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.core.domain.service.AccountService;
 import com.marcoaga02.modularhub.core.domain.service.IdentityService;
 import com.marcoaga02.modularhub.core.domain.service.UserAccountService;
-import com.marcoaga02.modularhub.core.util.constant.SecurityConstants;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCreateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserCriteriaDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserResponseDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserRolesUpdateRequestDTO;
 import com.marcoaga02.modularhub.modules.usermanagement.api.dto.UserUpdateRequestDTO;
-import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.LastAdminException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserAlreadyExistsException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.exception.user.UserNotFoundException;
 import com.marcoaga02.modularhub.modules.usermanagement.api.mapper.UserMapper;
@@ -55,17 +53,21 @@ public class UserService {
 
     private final RoleRepository roleRepository;
 
+    private final AdminGuard adminGuard;
+
     private final ApplicationEventPublisher eventPublisher;
 
     public UserService(UserRepository userRepository, UserMapper userMapper, IdentityService identityService,
                        AccountService accountService, UserAccountService userAccountService,
-                       RoleRepository roleRepository, ApplicationEventPublisher eventPublisher) {
+                       RoleRepository roleRepository, AdminGuard adminGuard,
+                       ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.identityService = identityService;
         this.accountService = accountService;
         this.userAccountService = userAccountService;
         this.roleRepository = roleRepository;
+        this.adminGuard = adminGuard;
         this.eventPublisher = eventPublisher;
     }
 
@@ -81,8 +83,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserResponseDTO getUserByUuid(String uuid) {
-        User user = userRepository.findByUuidAndDeletedOnIsNull(uuid)
-                .orElseThrow(() -> new UserNotFoundException(uuid));
+        User user = findUserOrElseThrow(uuid);
 
         AuditDTO auditDto = new AuditDTO();
         auditDto.setCreatedOn(user.getCreatedOn());
@@ -134,8 +135,8 @@ public class UserService {
 
     @Transactional
     public UserResponseDTO updateUser(String uuid, UserUpdateRequestDTO dto) {
-        User user = userRepository.findByUuidAndDeletedOnIsNull(uuid)
-                .orElseThrow(() -> new UserNotFoundException(uuid));
+        User user = findUserOrElseThrow(uuid);
+        adminGuard.requireCanManage(user);
 
         if (!Objects.equals(user.getTaxIdNumber(), dto.getTaxIdNumber())
                 && existsActiveUserWithSameTaxIdNumber(dto.getTaxIdNumber())
@@ -155,7 +156,7 @@ public class UserService {
             throw UserAlreadyExistsException.email(dto.getEmail());
         }
 
-        boolean wasActiveAdmin = isActiveAdmin(user);
+        boolean wasActiveAdmin = user.isActiveAdmin();
 
         userMapper.updateEntity(dto, user);
         requireAnotherActiveAdminIfDemoted(user, wasActiveAdmin);
@@ -177,12 +178,15 @@ public class UserService {
 
     @Transactional
     public UserResponseDTO updateUserRoles(String uuid, UserRolesUpdateRequestDTO dto) {
-        User user = userRepository.findByUuidAndDeletedOnIsNull(uuid)
-                .orElseThrow(() -> new UserNotFoundException(uuid));
+        User user = findUserOrElseThrow(uuid);
+        adminGuard.requireCanManage(user);
 
-        boolean wasActiveAdmin = isActiveAdmin(user);
+        boolean wasActiveAdmin = user.isActiveAdmin();
 
-        user.setRoles(findRolesOrElseThrow(dto.getRoleIds()));
+        Set<Role> roles = findRolesOrElseThrow(dto.getRoleIds());
+        adminGuard.requireCanAssign(roles, user);
+
+        user.setRoles(roles);
         requireAnotherActiveAdminIfDemoted(user, wasActiveAdmin);
 
         return userMapper.toDto(user);
@@ -190,11 +194,11 @@ public class UserService {
 
     @Transactional
     public void deleteUser(String uuid) {
-        User user = userRepository.findByUuidAndDeletedOnIsNull(uuid)
-                .orElseThrow(() -> new UserNotFoundException(uuid));
+        User user = findUserOrElseThrow(uuid);
+        adminGuard.requireCanManage(user);
 
-        if (isActiveAdmin(user)) {
-            requireAnotherActiveAdmin(user);
+        if (user.isActiveAdmin()) {
+            adminGuard.requireAnotherActiveAdmin(user);
         }
 
         user.getRoles().clear();
@@ -206,11 +210,17 @@ public class UserService {
         identityService.deleteUser(user.getIdentityId());
     }
 
+    @Transactional(readOnly = true)
     public void resetPassword(String uuid) {
-        User user = userRepository.findByUuidAndDeletedOnIsNull(uuid)
-                .orElseThrow(() -> new UserNotFoundException(uuid));
+        User user = findUserOrElseThrow(uuid);
+        adminGuard.requireCanManage(user);
 
         identityService.resetPassword(user.getIdentityId());
+    }
+
+    private User findUserOrElseThrow(String uuid) {
+        return userRepository.findByUuidAndDeletedOnIsNull(uuid)
+                .orElseThrow(() -> new UserNotFoundException(uuid));
     }
 
     private Set<Role> findRolesOrElseThrow(Set<String> roleIds) {
@@ -233,22 +243,9 @@ public class UserService {
         return new HashSet<>(roles);
     }
 
-    private static boolean isActiveAdmin(User user) {
-        return Boolean.TRUE.equals(user.getEnabled())
-                && user.getDeletedOn() == null
-                && user.getRoles().stream().anyMatch(Role::isAdmin);
-    }
-
     private void requireAnotherActiveAdminIfDemoted(User user, boolean wasActiveAdmin) {
-        if (wasActiveAdmin && !isActiveAdmin(user)) {
-            requireAnotherActiveAdmin(user);
-        }
-    }
-
-    private void requireAnotherActiveAdmin(User user) {
-        if (userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNullAndIdNot(
-                SecurityConstants.ADMIN_ROLE_CODE, user.getId()) == 0) {
-            throw new LastAdminException(user.getUuid());
+        if (wasActiveAdmin && !user.isActiveAdmin()) {
+            adminGuard.requireAnotherActiveAdmin(user);
         }
     }
 

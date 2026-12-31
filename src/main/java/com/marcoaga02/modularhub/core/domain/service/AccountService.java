@@ -50,6 +50,7 @@ public class AccountService {
     public AccountDTO getCurrentAccount() {
         Jwt jwt = getJwtAuthentication().getToken();
         AccountDTO accountDTO = accountMapper.toDto(userAccountService.syncUser(jwt));
+        accountDTO.setAdmin(isCurrentUserAdmin());
         accountDTO.setPermissions(permissionService.getEffectivePermissions(jwt.getSubject()));
 
         return accountDTO;
@@ -80,6 +81,10 @@ public class AccountService {
 
     public String getCurrentIdentityId() {
         return getJwtAuthentication().getToken().getSubject();
+    }
+
+    public boolean isCurrentUserAdmin() {
+        return userAccountService.isActiveAdmin(getCurrentIdentityId());
     }
 
     public Language getCurrentLanguage() {

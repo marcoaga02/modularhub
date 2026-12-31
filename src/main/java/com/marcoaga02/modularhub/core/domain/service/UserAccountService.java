@@ -77,6 +77,11 @@ public class UserAccountService {
                 .orElse(Language.DEFAULT);
     }
 
+    public boolean isActiveAdmin(String identityId) {
+        return userRepository.existsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull(
+                identityId, SecurityConstants.ADMIN_ROLE_CODE);
+    }
+
     private void grantAdminToInitialAdministrator(User user) {
         if (!StringUtils.hasText(initialAdminUsername)
                 || !initialAdminUsername.equals(user.getUsername())

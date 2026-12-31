@@ -162,6 +162,7 @@
         "transition-not-allowed": "The task cannot move to this state: its state or the workflow may have changed"
       },
       "user": {
+        "admin-required": "Only an administrator can manage another administrator or assign that role",
         "already-exists": {
           "email": "A user with the same email already exists",
           "tax-id": "A user with the same tax ID already exists",

@@ -162,6 +162,7 @@
         "transition-not-allowed": "Il task non può passare a questo stato: il suo stato o il workflow potrebbero essere cambiati"
       },
       "user": {
+        "admin-required": "Solo un amministratore può gestire un altro amministratore o assegnare quel ruolo",
         "already-exists": {
           "email": "Esiste già un utente con la stessa email",
           "tax-id": "Esiste già un utente con lo stesso codice fiscale",
