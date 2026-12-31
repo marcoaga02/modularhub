@@ -12,7 +12,8 @@ import { projectTasksUrl } from 'app/modules/taskdule/routing/urls';
   imports: [RouterLink, TranslatePipe, Button, Menu],
   templateUrl: './project-card.component.html',
   host: {
-    class: 'relative flex flex-col gap-3 rounded-xl border bg-content p-5 hover:bg-content-hover',
+    class:
+      'relative flex flex-col gap-3 rounded-xl border bg-content p-5 transition-colors hover:border-primary/40 hover:bg-primary-faint',
   },
 })
 export class ProjectCardComponent {
