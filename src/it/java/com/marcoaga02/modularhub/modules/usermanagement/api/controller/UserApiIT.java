@@ -271,13 +271,14 @@ class UserApiIT extends BaseApiIT {
 
         @Test
         void createUser_shouldDeleteIdentityUserAndPersistNothing_whenSaveFails() throws Exception {
-            when(identityProvider.createUser(any())).thenReturn(NEW_IDENTITY_ID);
+            String tooLongIdentityId = "x".repeat(300);
+            when(identityProvider.createUser(any())).thenReturn(tooLongIdentityId);
 
-            mockMvc.perform(json(post(USERS), createRequest().taxIdNumber("X".repeat(300))))
+            mockMvc.perform(json(post(USERS), createRequest()))
                     .andExpect(status().isInternalServerError());
 
-            verify(identityProvider).deleteUser(NEW_IDENTITY_ID);
-            assertThat(userRepository.findByIdentityId(NEW_IDENTITY_ID)).isEmpty();
+            verify(identityProvider).deleteUser(tooLongIdentityId);
+            assertThat(userRepository.findByIdentityId(tooLongIdentityId)).isEmpty();
         }
     }
 

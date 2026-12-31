@@ -1,6 +1,7 @@
 import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from '@angular/forms';
 import { RoleTranslation } from 'app/core/api/generated';
 import { LANGUAGES } from 'app/core/utils/constants/languages';
+import { requiredText } from 'app/core/utils/functions/form.utils';
 
 export const ROLE_TEXT_MAX_LENGTHS = {
   name: 60,
@@ -23,10 +24,10 @@ export function createRoleTextsGroup(formBuilder: NonNullableFormBuilder): RoleT
       LANGUAGES.map((language) => [
         language,
         formBuilder.group({
-          name: ['', [Validators.required, Validators.maxLength(ROLE_TEXT_MAX_LENGTHS.name)]],
+          name: ['', [requiredText, Validators.maxLength(ROLE_TEXT_MAX_LENGTHS.name)]],
           description: [
             '',
-            [Validators.required, Validators.maxLength(ROLE_TEXT_MAX_LENGTHS.description)],
+            [requiredText, Validators.maxLength(ROLE_TEXT_MAX_LENGTHS.description)],
           ],
         }),
       ]),

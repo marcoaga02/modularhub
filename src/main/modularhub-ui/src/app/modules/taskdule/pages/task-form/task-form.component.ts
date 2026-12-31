@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -12,6 +12,7 @@ import { retry } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { requiredText } from 'app/core/utils/functions/form.utils';
 import {
   ProjectMemberResponse,
   ProjectResponse,
@@ -69,7 +70,7 @@ export class TaskFormComponent {
   protected readonly saving = signal(false);
   private readonly members = signal<ProjectMemberResponse[]>([]);
   protected readonly taskForm = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]],
+    name: ['', requiredText],
     description: [''],
     priority: [TaskPriority.Medium],
     assigneeId: [null as UUID | null],

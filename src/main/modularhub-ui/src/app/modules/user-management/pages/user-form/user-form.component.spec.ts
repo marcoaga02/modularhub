@@ -151,18 +151,18 @@ describe('UserFormComponent', () => {
       expect(form()!.valid).toBe(true);
     });
 
-    it('should stop loading when the edited user cannot be loaded', async () => {
+    it('should close when the edited user cannot be loaded', async () => {
       vi.useFakeTimers();
       userService.getUserById.mockReturnValue(throwError(() => new Error('unavailable')));
       createComponent(user.id);
       fixture.detectChanges();
-      expect(form()).toBeUndefined();
+      expect(closedWith).toEqual([]);
 
       vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
       fixture.detectChanges();
       vi.useRealTimers();
 
-      expect(form()).toBeDefined();
+      expect(closedWith).toEqual([undefined]);
     });
   });
 
@@ -247,6 +247,16 @@ describe('UserFormComponent', () => {
       expect(form()!.get('taxIdNumber')!.touched).toBe(true);
       expect(userService.createUser).not.toHaveBeenCalled();
       expect(closedWith).toEqual([]);
+    });
+
+    it('should not save when a required text contains only spaces', async () => {
+      await setUp();
+      await setFields({ ...validInput, firstname: '   ' });
+
+      await click(CREATE);
+
+      expect(form()!.get('firstname')!.touched).toBe(true);
+      expect(userService.createUser).not.toHaveBeenCalled();
     });
 
     it('should not save when the passwords do not match', async () => {

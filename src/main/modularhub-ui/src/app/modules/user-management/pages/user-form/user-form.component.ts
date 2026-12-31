@@ -19,12 +19,14 @@ import { UUID } from 'app/core/api/models/uuid';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { formSnapshot, requiredText } from 'app/core/utils/functions/form.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserCreateRequest, UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
+  TAX_ID_NUMBER_PATTERN,
+  USER_MAX_LENGTHS,
   passwordsMatch,
   toUserFormValue,
   toUserRequest,
@@ -68,6 +70,7 @@ export class UserFormComponent {
 
   protected readonly isUserEdit = this.config.data?.userId !== undefined;
   protected readonly languages = LANGUAGES;
+  protected readonly maxLengths = USER_MAX_LENGTHS;
   protected readonly genders = [
     { value: Gender.M, label: 'model.gender.male' },
     { value: Gender.F, label: 'model.gender.female' },
@@ -78,25 +81,19 @@ export class UserFormComponent {
   protected readonly userEdited = signal<UserResponse | undefined>(undefined);
   protected readonly userForm = this.formBuilder.nonNullable.group(
     {
-      firstname: ['', Validators.required],
-      lastname: ['', Validators.required],
+      firstname: ['', requiredText],
+      lastname: ['', requiredText],
       gender: this.formBuilder.nonNullable.control<Gender | null>(null, Validators.required),
       language: this.formBuilder.nonNullable.control<Language | null>(
         DEFAULT_LANGUAGE,
         Validators.required,
       ),
       mobileNumber: ['', Validators.pattern(/^\d+$/)],
-      taxIdNumber: [
-        '',
-        [
-          Validators.required,
-          Validators.pattern(/^[A-Za-z]{6}\d{2}[A-Za-z]\d{2}[A-Za-z]\d{3}[A-Za-z]$/),
-        ],
-      ],
-      email: ['', [Validators.required, Validators.email]],
-      username: ['', Validators.required],
-      password: ['', Validators.required],
-      passwordConfirmation: ['', Validators.required],
+      taxIdNumber: ['', [requiredText, Validators.pattern(TAX_ID_NUMBER_PATTERN)]],
+      email: ['', [requiredText, Validators.email]],
+      username: ['', requiredText],
+      password: ['', requiredText],
+      passwordConfirmation: ['', requiredText],
       enabled: [true],
     },
     { validators: passwordsMatch },
@@ -203,7 +200,7 @@ export class UserFormComponent {
           this.initialFormValue.set(this.currentFormValue());
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => this.ref.close(),
       });
   }
 

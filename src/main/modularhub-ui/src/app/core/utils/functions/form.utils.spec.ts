@@ -1,4 +1,9 @@
-import { formSnapshot, scrollToFirstInvalid } from 'app/core/utils/functions/form.utils';
+import { FormControl } from '@angular/forms';
+import {
+  formSnapshot,
+  requiredText,
+  scrollToFirstInvalid,
+} from 'app/core/utils/functions/form.utils';
 
 describe('formSnapshot', () => {
   it('should be equal for values with the same fields', () => {
@@ -75,5 +80,15 @@ describe('scrollToFirstInvalid', () => {
     scrollToFirstInvalid(container('<form class="ng-valid"><input class="ng-valid" /></form>'));
 
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+});
+
+describe('requiredText', () => {
+  it.each(['', ' ', ' \t\n'])('should report a missing text for %j', (text) => {
+    expect(requiredText(new FormControl(text, { nonNullable: true }))).toEqual({ required: true });
+  });
+
+  it.each(['a', ' a '])('should accept %j', (text) => {
+    expect(requiredText(new FormControl(text, { nonNullable: true }))).toBeNull();
   });
 });

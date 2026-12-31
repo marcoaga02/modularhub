@@ -59,6 +59,7 @@
             id="firstname"
             pInputText
             formControlName="firstname"
+            [attr.maxlength]="maxLengths.firstname"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.firstname' | translate
             "
@@ -78,6 +79,7 @@
             id="lastname"
             pInputText
             formControlName="lastname"
+            [attr.maxlength]="maxLengths.lastname"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.lastname' | translate
             "
@@ -97,6 +99,7 @@
             id="tax-id-number"
             pInputText
             formControlName="taxIdNumber"
+            [attr.maxlength]="maxLengths.taxIdNumber"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.tax-id-number' | translate
             "
@@ -116,6 +119,7 @@
             id="mobile-number"
             pInputText
             formControlName="mobileNumber"
+            [attr.maxlength]="maxLengths.mobileNumber"
             inputmode="numeric"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.mobile-number' | translate
@@ -168,6 +172,7 @@
             id="email"
             pInputText
             formControlName="email"
+            [attr.maxlength]="maxLengths.email"
             type="email"
             [placeholder]="'modules.user-management.pages.user-form.placeholders.email' | translate"
             [invalid]="!!errorOf('email')"
@@ -186,6 +191,7 @@
             id="username"
             pInputText
             formControlName="username"
+            [attr.maxlength]="maxLengths.username"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.username' | translate
             "

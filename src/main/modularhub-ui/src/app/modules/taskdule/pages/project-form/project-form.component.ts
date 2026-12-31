@@ -8,7 +8,7 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Textarea } from 'primeng/textarea';
 import { map } from 'rxjs';
-import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { formSnapshot, requiredText } from 'app/core/utils/functions/form.utils';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import {
@@ -56,7 +56,7 @@ export class ProjectFormComponent {
 
   protected readonly saving = signal(false);
   protected readonly projectForm = this.formBuilder.nonNullable.group({
-    name: [this.project?.name ?? '', [Validators.required, Validators.pattern(/\S/)]],
+    name: [this.project?.name ?? '', requiredText],
     code: [
       { value: this.project?.code ?? '', disabled: this.isEdit },
       [Validators.required, projectCodeValidator],
@@ -107,7 +107,7 @@ export class ProjectFormComponent {
       return null;
     }
 
-    if (control.hasError('required') || (field === 'name' && control.hasError('pattern'))) {
+    if (control.hasError('required')) {
       return `${ERRORS}.required`;
     }
 

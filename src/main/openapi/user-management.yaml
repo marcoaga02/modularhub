@@ -257,9 +257,11 @@ components:
       properties:
         firstname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         lastname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         gender:
           $ref: 'core.yaml#/components/schemas/Gender'
@@ -267,15 +269,19 @@ components:
           $ref: 'core.yaml#/components/schemas/Language'
         mobileNumber:
           type: string
+          maxLength: 20
         taxIdNumber:
           type: string
+          maxLength: 16
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         email:
           type: string
           format: email
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         username:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         password:
           type: string
@@ -297,9 +303,11 @@ components:
       properties:
         firstname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         lastname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         gender:
           $ref: 'core.yaml#/components/schemas/Gender'
@@ -307,15 +315,19 @@ components:
           $ref: 'core.yaml#/components/schemas/Language'
         mobileNumber:
           type: string
+          maxLength: 20
         taxIdNumber:
           type: string
+          maxLength: 16
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         email:
           type: string
           format: email
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         username:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         enabled:
           type: boolean

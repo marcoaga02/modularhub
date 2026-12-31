@@ -183,6 +183,23 @@ class UserControllerTest extends BaseControllerTest {
         }
 
         @Test
+        void createUser_shouldReturnBadRequestWithInvalidFields_whenTextsAreTooLong() throws Exception {
+            UserCreateRequestDTO request = createRequest()
+                    .firstname("a".repeat(256))
+                    .lastname("a".repeat(256))
+                    .mobileNumber("1".repeat(21))
+                    .taxIdNumber("A".repeat(17))
+                    .username("a".repeat(256));
+
+            perform(UserManagementPermissions.USER_CREATE, json(post(USERS), request))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder(
+                            "firstname", "lastname", "mobileNumber", "taxIdNumber", "username")));
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
         void createUser_shouldReturnBadRequestWithInvalidFields_whenRequiredValuesAreMissing() throws Exception {
             perform(UserManagementPermissions.USER_CREATE,
                     json(post(USERS), createRequest().gender(null).language(null).enabled(null)))
@@ -265,6 +282,23 @@ class UserControllerTest extends BaseControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(FIELDS, containsInAnyOrder(
                             "firstname", "lastname", "taxIdNumber", "email", "username")));
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
+        void updateUser_shouldReturnBadRequestWithInvalidFields_whenTextsAreTooLong() throws Exception {
+            UserUpdateRequestDTO request = updateRequest()
+                    .firstname("a".repeat(256))
+                    .lastname("a".repeat(256))
+                    .mobileNumber("1".repeat(21))
+                    .taxIdNumber("A".repeat(17))
+                    .username("a".repeat(256));
+
+            perform(UserManagementPermissions.USER_UPDATE, json(put(USER, USER_ID), request))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(FIELDS, containsInAnyOrder(
+                            "firstname", "lastname", "mobileNumber", "taxIdNumber", "username")));
 
             verifyNoInteractions(userService);
         }

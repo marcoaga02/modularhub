@@ -1,3 +1,5 @@
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+
 type ArrayKeys<T> = { [K in keyof T]: T[K] extends readonly string[] ? K : never }[keyof T];
 
 /**
@@ -16,6 +18,11 @@ export function formSnapshot<T extends object>(value: T, unorderedArrays: ArrayK
       ]),
     ),
   );
+}
+
+/** Form validator that reports `required` also when the text contains only spaces. */
+export function requiredText(control: AbstractControl<string>): ValidationErrors | null {
+  return control.value.trim() ? null : { required: true };
 }
 
 export function scrollToFirstInvalid(container: HTMLElement) {
