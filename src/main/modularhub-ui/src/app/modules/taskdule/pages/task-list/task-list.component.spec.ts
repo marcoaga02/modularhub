@@ -7,13 +7,13 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { SelectButton } from 'primeng/selectbutton';
-import { Skeleton } from 'primeng/skeleton';
 import { Table } from 'primeng/table';
-import { BehaviorSubject, map, Observable, of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, map, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
@@ -119,9 +119,13 @@ describe('TaskListComponent', () => {
   let permissions: ProjectPermission[];
   let queryParams: BehaviorSubject<Params>;
   let notifications: { success: Mock };
+  let workflowService: { getWorkflow: Mock };
+  let projectMemberService: { getMembers: Mock };
 
   beforeEach(() => {
     notifications = { success: vi.fn() };
+    workflowService = { getWorkflow: vi.fn().mockReturnValue(of({ states, transitions: [] })) };
+    projectMemberService = { getMembers: vi.fn().mockReturnValue(of([anna, mario])) };
     permissions = MEMBER_PERMISSIONS;
     queryParams = new BehaviorSubject<Params>({});
     taskService = {
@@ -158,11 +162,8 @@ describe('TaskListComponent', () => {
           },
         },
         { provide: TaskService, useValue: taskService },
-        {
-          provide: WorkflowService,
-          useValue: { getWorkflow: () => of({ states, transitions: [] }) },
-        },
-        { provide: ProjectMemberService, useValue: { getMembers: () => of([anna, mario]) } },
+        { provide: WorkflowService, useValue: workflowService },
+        { provide: ProjectMemberService, useValue: projectMemberService },
         { provide: AccountService, useValue: { account: signal({ username: 'mario' }) } },
         { provide: DialogService, useValue: dialogService },
       ],
@@ -173,6 +174,15 @@ describe('TaskListComponent', () => {
 
   async function setUp() {
     await createComponent();
+    await fixture.whenStable();
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
     await fixture.whenStable();
   }
 
@@ -212,13 +222,19 @@ describe('TaskListComponent', () => {
       expect(filters()!.people()).toEqual([mario, anna]);
     });
 
-    it('should stop loading when the tasks cannot be loaded', async () => {
-      taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
-
+    it('should load everything again on retry when the tasks cannot be loaded', async () => {
+      taskService.getTasks.mockReturnValueOnce(throwError(() => new Error('unavailable')));
+      workflowService.getWorkflow.mockReturnValueOnce(EMPTY);
+      projectMemberService.getMembers.mockReturnValueOnce(EMPTY);
       await setUp();
-
-      expect(fixture.debugElement.query(By.directive(Skeleton))).toBeNull();
       expect(shownTasks()).toBeUndefined();
+
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(shownTasks()).toEqual([banner, footer]);
+      expect(filters()!.states()).toEqual(states);
+      expect(filters()!.people()).toEqual([mario, anna]);
     });
   });
 
@@ -270,6 +286,15 @@ describe('TaskListComponent', () => {
       filterBy(footerCriteria);
 
       expect(shownTasks()).toEqual([footer]);
+    });
+
+    it('should keep the tasks already shown when the filtered ones cannot be loaded', () => {
+      taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
+
+      filterBy(loginCriteria);
+
+      expect(loadError()).toBeUndefined();
+      expect(shownTasks()).toEqual([banner, footer]);
     });
 
     it('should clear the filters from the empty state when no task matches', () => {

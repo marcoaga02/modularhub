@@ -5,12 +5,12 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Table } from 'primeng/table';
 import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
@@ -106,6 +106,15 @@ describe('ProjectMembersComponent', () => {
     return table.value.filter((row) => menus.includes(row.menuItems)).map((row) => row.userId);
   }
 
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
+  }
+
   function buttons(): Button[] {
     return fixture.debugElement
       .queryAll(By.directive(Button))
@@ -138,12 +147,27 @@ describe('ProjectMembersComponent', () => {
       expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
     });
 
-    it('should stop loading when the members cannot be loaded', async () => {
-      projectMemberService.getMembers.mockReturnValue(throwError(() => new Error('unavailable')));
-
+    it('should load the members again on retry when they cannot be loaded', async () => {
+      projectMemberService.getMembers.mockReturnValueOnce(
+        throwError(() => new Error('unavailable')),
+      );
       await setUp();
 
-      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
+    });
+
+    it('should keep the members already shown when they cannot be reloaded', async () => {
+      await setUp();
+      projectMemberService.getMembers.mockReturnValue(throwError(() => new Error('unavailable')));
+
+      addClick();
+      await closeWith([carla]);
+
+      expect(loadError()).toBeUndefined();
+      expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
     });
 
     it('should not allow to change or remove the only admin', async () => {

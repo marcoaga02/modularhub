@@ -14,7 +14,7 @@
         </ng-template>
       </p-selectbutton>
     }
-    @if (!showSkeleton()) {
+    @if (!showSkeleton() && !loadFailed()) {
       <app-item-count [labelKey]="countKey()" [count]="tasks().length" [total]="total() ?? 0" />
     }
   </div>
@@ -36,7 +36,9 @@
   </div>
 </div>
 
-@if (isProjectEmpty()) {
+@if (loadFailed()) {
+  <app-load-error (retry)="loadData()" />
+} @else if (isProjectEmpty()) {
   <app-empty-state
     icon="pi pi-file"
     heading="modules.taskdule.pages.task-list.empty.title"

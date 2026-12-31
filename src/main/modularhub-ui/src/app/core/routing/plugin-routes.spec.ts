@@ -1,7 +1,7 @@
 import { ApplicationInitStatus, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { AuthService } from 'app/core/auth/auth.service';
 import { Plugin } from 'app/core/api/generated';
@@ -10,6 +10,7 @@ import { PluginService } from 'app/core/api/services/plugin.service';
 import { AppShellComponent } from 'app/core/components/app-shell/app-shell.component';
 import { AppNavItem, RegisteredApp } from 'app/core/routing/app-nav';
 import { DashboardComponent } from 'app/core/pages/dashboard/dashboard.component';
+import { StartupErrorComponent } from 'app/core/pages/startup-error/startup-error.component';
 import { buildRoutes, providePluginRoutes } from 'app/core/routing/plugin-routes';
 import { CorePage, SETTINGS_APP } from 'app/core/routing/core-pages';
 import { CorePermissions } from 'app/core/utils/constants/permissions';
@@ -132,6 +133,7 @@ describe('plugin routes', () => {
   });
 
   describe('providePluginRoutes', () => {
+    const startupError = [{ path: '**', component: StartupErrorComponent }];
     const userManagement: Plugin = { ...users, path: 'user-management' };
     let authService: { whenAuthenticated: Mock };
     let pluginService: { getPlugins: Mock };
@@ -186,13 +188,27 @@ describe('plugin routes', () => {
       ]);
     });
 
-    it('should install no core pages when the account is not loaded', async () => {
+    it('should show the startup error on every path when the account is not loaded', async () => {
       const accountService = {
         whenLoaded: vi.fn().mockResolvedValue(undefined),
         account: () => null,
       };
 
-      expect(await installRoutes(accountService)).toEqual(['', 'user-management', '**']);
+      await installRoutes(accountService);
+
+      expect(TestBed.inject(Router).config).toEqual(startupError);
+    });
+
+    it('should show the startup error on every path when the plugins cannot be loaded', async () => {
+      const accountService = {
+        whenLoaded: vi.fn().mockResolvedValue(undefined),
+        account: () => ({ permissions: [] }),
+      };
+      pluginService.getPlugins.mockReturnValue(throwError(() => new Error('unavailable')));
+
+      await installRoutes(accountService);
+
+      expect(TestBed.inject(Router).config).toEqual(startupError);
     });
   });
 });

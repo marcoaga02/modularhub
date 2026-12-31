@@ -14,6 +14,7 @@ import { Tooltip } from 'primeng/tooltip';
 import { map } from 'rxjs';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
@@ -54,6 +55,7 @@ import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
     RoleNamePipe,
     TemplateItemDirective,
     ItemCountComponent,
+    LoadErrorComponent,
   ],
   templateUrl: './project-members.component.html',
   host: { class: 'flex h-full flex-col gap-6' },
@@ -73,6 +75,7 @@ export class ProjectMembersComponent {
   );
 
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   private readonly members = signal<ProjectMemberResponse[]>([]);
 
   protected readonly rows = computed(() =>
@@ -88,6 +91,12 @@ export class ProjectMembersComponent {
   );
 
   constructor() {
+    this.loadMembers();
+  }
+
+  protected onRetry() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
     this.loadMembers();
   }
 
@@ -181,7 +190,10 @@ export class ProjectMembersComponent {
           this.members.set(members);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+          this.loading.set(false);
+          this.loadFailed.set(!this.members().length);
+        },
       });
   }
 

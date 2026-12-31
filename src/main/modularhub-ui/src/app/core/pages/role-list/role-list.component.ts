@@ -8,8 +8,8 @@ import { forkJoin } from 'rxjs';
 import { PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { PermissionService } from 'app/core/api/services/permission.service';
 import { RoleService } from 'app/core/api/services/role.service';
-import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { injectRoleSelection, RoleNode } from 'app/core/components/role-selection/role-selection';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { groupRolesByScope, RoleGroup } from 'app/core/pages/role-list/role-list.utils';
@@ -53,8 +53,8 @@ function toScopeNode(group: RoleGroup, expanded: boolean): ScopeNode {
     PrimeTemplate,
     TemplateItemDirective,
     ItemCountComponent,
+    LoadErrorComponent,
     RoleDetailComponent,
-    EmptyStateComponent,
   ],
   templateUrl: './role-list.component.html',
   host: {
@@ -70,12 +70,11 @@ export class RoleListComponent implements HasUnsavedChanges {
   private readonly tree = viewChild(Tree);
   private readonly detail = viewChild(RoleDetailComponent);
 
-  protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly roles = signal<RoleResponse[]>([]);
   protected readonly catalog = signal<PermissionGroup[]>([]);
   private readonly collapsedScopes = signal<ReadonlySet<string>>(new Set());
 
-  protected readonly isEmpty = computed(() => !this.loading() && this.roles().length === 0);
   private readonly roleGroups = computed(() =>
     groupRolesByScope(this.catalog(), this.roles(), this.currentLang()),
   );
@@ -98,6 +97,20 @@ export class RoleListComponent implements HasUnsavedChanges {
     return this.detail()?.hasChanges() ?? false;
   }
 
+  protected loadData() {
+    this.loadFailed.set(false);
+    forkJoin({
+      roles: this.roleService.getAllRoles(),
+      catalog: this.permissionService.getPermissionCatalog(),
+    }).subscribe({
+      next: ({ roles, catalog }) => {
+        this.roles.set(roles);
+        this.catalog.set(catalog);
+      },
+      error: () => this.loadFailed.set(true),
+    });
+  }
+
   protected onScopeToggle(scope: TreeNode, collapsed: boolean) {
     this.setScopeCollapsed(scope.key!, collapsed);
   }
@@ -116,20 +129,6 @@ export class RoleListComponent implements HasUnsavedChanges {
     if (this.hasUnsavedChanges()) {
       event.preventDefault();
     }
-  }
-
-  private loadData() {
-    forkJoin({
-      roles: this.roleService.getAllRoles(),
-      catalog: this.permissionService.getPermissionCatalog(),
-    }).subscribe({
-      next: ({ roles, catalog }) => {
-        this.roles.set(roles);
-        this.catalog.set(catalog);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
   }
 
   private setScopeCollapsed(namespace: string, collapsed: boolean) {

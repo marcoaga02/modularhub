@@ -7,6 +7,7 @@ import { TreeNode } from 'primeng/api';
 import { Tree } from 'primeng/tree';
 import { RoleListComponent } from 'app/core/pages/role-list/role-list.component';
 import { RoleService } from 'app/core/api/services/role.service';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { PermissionService } from 'app/core/api/services/permission.service';
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
@@ -149,8 +150,13 @@ describe('RoleListComponent', () => {
     await fixture.whenStable();
   }
 
-  function isEmptyStateShown(): boolean {
-    return tree() === undefined;
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
   }
 
   it('should load the roles and the permission catalog once on creation', async () => {
@@ -358,16 +364,6 @@ describe('RoleListComponent', () => {
       expect(selectedKey()).toBe(auditor.id);
       expect(detail()!.role()).toEqual({ ...auditor, label: 'Auditor' });
     });
-
-    it('should open the new role from the empty state', async () => {
-      await render(of([]));
-      const buttons = fixture.debugElement.queryAll(By.directive(Button));
-
-      await clickButton(buttons.at(-1)!.componentInstance);
-
-      expect(isEmptyStateShown()).toBe(false);
-      expect(detail()!.role()).toBeNull();
-    });
   });
 
   describe('unsaved changes', () => {
@@ -458,26 +454,27 @@ describe('RoleListComponent', () => {
     });
   });
 
-  describe('empty state', () => {
-    it('should show the empty state when there are no roles', async () => {
-      await render(of([]));
+  describe('load error', () => {
+    const unavailable = throwError(() => new Error('unavailable'));
 
-      expect(isEmptyStateShown()).toBe(true);
+    it('should load the roles again on retry when they cannot be loaded', async () => {
+      await render(unavailable);
+      roleService.getAllRoles.mockReturnValue(of([admin]));
+
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(roleNode(admin.id)).toBeDefined();
     });
 
-    it('should show the empty state when loading the roles fails', async () => {
-      await render(throwError(() => new Error('boom')));
+    it('should load the permission catalog again on retry when it cannot be loaded', async () => {
+      await render(of([admin]), unavailable);
+      permissionService.getPermissionCatalog.mockReturnValue(of(catalog));
 
-      expect(isEmptyStateShown()).toBe(true);
-    });
+      await retry();
 
-    it('should show the empty state when loading the permission catalog fails', async () => {
-      await render(
-        of([admin]),
-        throwError(() => new Error('boom')),
-      );
-
-      expect(isEmptyStateShown()).toBe(true);
+      expect(loadError()).toBeUndefined();
+      expect(detail()!.catalog()).toEqual(catalog);
     });
   });
 });

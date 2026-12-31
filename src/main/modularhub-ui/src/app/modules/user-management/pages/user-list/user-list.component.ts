@@ -16,6 +16,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
@@ -53,6 +54,7 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
     TemplateItemDirective,
     RoleNamePipe,
     ItemCountComponent,
+    LoadErrorComponent,
     UserDetailComponent,
     EmptyStateComponent,
   ],
@@ -70,6 +72,7 @@ export class UserListComponent {
   protected readonly getInitials = getInitials;
 
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly users = signal<UserResponse[]>([]);
   protected readonly selectedUserId = signal<UUID | null>(null);
   protected readonly totalRecords = signal(0);
@@ -81,7 +84,9 @@ export class UserListComponent {
   protected readonly selectedUser = computed(
     () => this.users().find((user) => user.id === this.selectedUserId()) ?? null,
   );
-  protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
+  protected readonly isEmpty = computed(
+    () => !this.loading() && !this.loadFailed() && this.totalRecords() === 0,
+  );
   protected readonly canCreate = computed(() =>
     this.accountService.hasPermission(UserManagementPermissions.USER_CREATE),
   );
@@ -103,6 +108,12 @@ export class UserListComponent {
         this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
         this.loading.set(false);
       });
+  }
+
+  protected loadPage() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.loadSubject.next();
   }
 
   protected onAddClick() {
@@ -188,15 +199,11 @@ export class UserListComponent {
     this.loadPage();
   }
 
-  private loadPage() {
-    this.loading.set(true);
-    this.loadSubject.next();
-  }
-
   private fetchPage() {
     return this.userService.getUsers(this.criteria).pipe(
       catchError(() => {
         this.loading.set(false);
+        this.loadFailed.set(!this.users().length);
         return EMPTY;
       }),
     );

@@ -14,6 +14,7 @@ import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -146,6 +147,15 @@ describe('UserListComponent', () => {
     await fixture.whenStable();
   }
 
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
+  }
+
   function table(): Table {
     return fixture.debugElement.query(By.directive(Table)).componentInstance;
   }
@@ -207,13 +217,27 @@ describe('UserListComponent', () => {
       expect(lastCriteria().size).toBe(10);
     });
 
-    it('should stop loading when the users cannot be loaded', async () => {
+    it('should load the users again on retry when they cannot be loaded', async () => {
+      userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
+      await setUp();
+      expect(table().loading).toBe(false);
+      userService.getUsers.mockReturnValue(page([mario, luigi]));
+
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(table().value).toEqual([mario, luigi]);
+    });
+
+    it('should keep the users already shown when another page cannot be loaded', async () => {
+      userService.getUsers.mockReturnValue(page([mario, luigi], 42));
+      await setUp();
       userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
 
-      await setUp();
+      await goToPage(20);
 
-      expect(table().loading).toBe(false);
-      expect(table().value).toEqual([]);
+      expect(loadError()).toBeUndefined();
+      expect(table().value).toEqual([mario, luigi]);
     });
   });
 

@@ -9,7 +9,6 @@ import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { Paginator } from 'primeng/paginator';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { SelectButton } from 'primeng/selectbutton';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
@@ -17,6 +16,7 @@ import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   JoinableProjectResponse,
@@ -129,6 +129,15 @@ describe('ProjectListComponent', () => {
     await fixture.whenStable();
   }
 
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
+  }
+
   function shownProjects(): ProjectResponse[] {
     return fixture.debugElement
       .queryAll(By.directive(ProjectCardComponent))
@@ -187,13 +196,27 @@ describe('ProjectListComponent', () => {
       expect(paginator().first).toBe(24);
     });
 
-    it('should stop loading when the projects cannot be loaded', async () => {
+    it('should load the projects again on retry when they cannot be loaded', async () => {
+      projectService.getProjects.mockReturnValue(throwError(() => new Error('unavailable')));
+      await setUp();
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab]));
+
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(shownProjects()).toEqual([modularHub, homelab]);
+    });
+
+    it('should keep the projects already shown when another page cannot be loaded', async () => {
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
+      await setUp();
       projectService.getProjects.mockReturnValue(throwError(() => new Error('unavailable')));
 
-      await setUp();
+      paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
+      await fixture.whenStable();
 
-      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
-      expect(shownProjects()).toEqual([]);
+      expect(loadError()).toBeUndefined();
+      expect(shownProjects()).toEqual([modularHub, homelab]);
     });
   });
 

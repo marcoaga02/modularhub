@@ -12,7 +12,12 @@
         </ng-template>
       </p-selectbutton>
     }
-    <app-item-count labelKey="modules.taskdule.pages.project-list.count" [count]="totalRecords()" />
+    @if (!loadFailed()) {
+      <app-item-count
+        labelKey="modules.taskdule.pages.project-list.count"
+        [count]="totalRecords()"
+      />
+    }
   </div>
   <div class="flex flex-wrap items-center gap-3">
     @if (!isEmpty() || criteria.filter.text) {
@@ -36,7 +41,9 @@
   </div>
 </div>
 
-@if (isEmpty()) {
+@if (loadFailed()) {
+  <app-load-error (retry)="loadPage()" />
+} @else if (isEmpty()) {
   <app-empty-state
     icon="pi pi-objects-column"
     [heading]="

@@ -3,10 +3,11 @@ import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { TreeNode } from 'primeng/api';
 import { Button } from 'primeng/button';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tree } from 'primeng/tree';
 import { Observable, of, throwError } from 'rxjs';
+import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
@@ -26,14 +27,16 @@ describe('ProjectRoleListComponent', () => {
   const reviewer: ProjectRoleResponse = { ...member, id: 'reviewer-role-id' as UUID };
 
   let fixture: ComponentFixture<ProjectRoleListComponent>;
+  let getRoles: Mock<() => Observable<ProjectRoleResponse[]>>;
   let confirmDialog: ReturnType<typeof mockConfirmDialog>;
 
   function createComponent(roles: Observable<ProjectRoleResponse[]>) {
+    getRoles = vi.fn().mockReturnValue(roles);
     confirmDialog = mockConfirmDialog();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService({ lang: 'en' }),
-        { provide: ProjectRoleService, useValue: { getRoles: () => roles } },
+        { provide: ProjectRoleService, useValue: { getRoles } },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: NotificationService, useValue: { success: vi.fn() } },
       ],
@@ -43,6 +46,15 @@ describe('ProjectRoleListComponent', () => {
 
   async function setUp() {
     createComponent(of([member, admin]));
+    await fixture.whenStable();
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
     await fixture.whenStable();
   }
 
@@ -93,11 +105,15 @@ describe('ProjectRoleListComponent', () => {
     expect(detail().role()?.id).toBe(admin.id);
   });
 
-  it('should stop loading when the roles cannot be loaded', async () => {
+  it('should load the roles again on retry when they cannot be loaded', async () => {
     createComponent(throwError(() => new Error('unavailable')));
     await fixture.whenStable();
+    getRoles.mockReturnValue(of([member, admin]));
 
-    expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+    await retry();
+
+    expect(loadError()).toBeUndefined();
+    expect(shownIds()).toEqual([admin.id, member.id]);
   });
 
   it('should keep the role selected when it is clicked again', async () => {

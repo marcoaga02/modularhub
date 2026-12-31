@@ -8,6 +8,7 @@ import { Tag } from 'primeng/tag';
 import { finalize, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
@@ -43,6 +44,7 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
     ProgressSpinner,
     Tag,
     ItemCountComponent,
+    LoadErrorComponent,
     WorkflowStateCreateComponent,
     WorkflowStateEditorComponent,
     WorkflowStateViewComponent,
@@ -69,6 +71,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   private readonly createComponent = viewChild(WorkflowStateCreateComponent);
 
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly workflow = signal<WorkflowResponse>({ states: [], transitions: [] });
   protected readonly selectedId = signal<UUID | null>(null);
   protected readonly creating = signal(false);
@@ -81,14 +84,23 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   protected readonly draftName = computed(() => (this.creating() ? '' : null));
 
   constructor() {
-    this.fetchWorkflow().subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false),
-    });
+    this.loadWorkflow();
   }
 
   hasUnsavedChanges(): boolean {
     return this.createComponent()?.hasChanges() ?? false;
+  }
+
+  protected loadWorkflow() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.fetchWorkflow().subscribe({
+      next: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
+    });
   }
 
   protected onAddClick() {

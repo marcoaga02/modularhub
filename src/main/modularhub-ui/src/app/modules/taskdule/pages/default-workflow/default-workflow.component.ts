@@ -8,6 +8,7 @@ import { finalize, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
@@ -46,6 +47,7 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
     DefaultWorkflowStateCreateComponent,
     DefaultWorkflowStateEditorComponent,
     ItemCountComponent,
+    LoadErrorComponent,
     WorkflowStateViewComponent,
     WorkflowStatesComponent,
   ],
@@ -68,6 +70,7 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
   private readonly editorComponent = viewChild(DefaultWorkflowStateEditorComponent);
 
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly workflow = signal<DefaultWorkflowResponse>({ states: [], transitions: [] });
   protected readonly selectedId = signal<UUID | null>(null);
   protected readonly creating = signal(false);
@@ -89,10 +92,7 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
   protected readonly draftName = computed(() => (this.creating() ? '' : null));
 
   constructor() {
-    this.fetchWorkflow().subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false),
-    });
+    this.loadWorkflow();
   }
 
   hasUnsavedChanges(): boolean {
@@ -100,6 +100,18 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
       (this.createComponent()?.hasChanges() ?? false) ||
       (this.editorComponent()?.hasChanges() ?? false)
     );
+  }
+
+  protected loadWorkflow() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.fetchWorkflow().subscribe({
+      next: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
+    });
   }
 
   protected onAddClick() {

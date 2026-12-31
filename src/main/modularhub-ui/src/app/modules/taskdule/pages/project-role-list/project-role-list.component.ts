@@ -6,6 +6,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tooltip } from 'primeng/tooltip';
 import { Tree } from 'primeng/tree';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { injectRoleSelection, RoleNode } from 'app/core/components/role-selection/role-selection';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
@@ -32,6 +33,7 @@ function toRoleNode(role: ProjectRoleItem): RoleNode<ProjectRoleItem> {
     Tree,
     TemplateItemDirective,
     ItemCountComponent,
+    LoadErrorComponent,
     ProjectRoleDetailComponent,
   ],
   templateUrl: './project-role-list.component.html',
@@ -48,6 +50,7 @@ export class ProjectRoleListComponent implements HasUnsavedChanges {
   private readonly detail = viewChild(ProjectRoleDetailComponent);
 
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly roles = signal<ProjectRoleResponse[]>([]);
 
   protected readonly roleNodes = computed(() =>
@@ -60,17 +63,26 @@ export class ProjectRoleListComponent implements HasUnsavedChanges {
   });
 
   constructor() {
+    this.loadRoles();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.detail()?.hasChanges() ?? false;
+  }
+
+  protected loadRoles() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
     this.projectRoleService.getRoles().subscribe({
       next: (roles) => {
         this.roles.set(roles);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
     });
-  }
-
-  hasUnsavedChanges(): boolean {
-    return this.detail()?.hasChanges() ?? false;
   }
 
   protected onRoleSaved(saved: ProjectRoleResponse) {

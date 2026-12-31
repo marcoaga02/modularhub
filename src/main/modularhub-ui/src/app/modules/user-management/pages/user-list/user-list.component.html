@@ -1,9 +1,11 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <app-item-count
-    labelKey="modules.user-management.pages.user-list.count"
-    [count]="totalRecords()"
-  />
-  <div class="flex flex-wrap items-center gap-3">
+  @if (!loadFailed()) {
+    <app-item-count
+      labelKey="modules.user-management.pages.user-list.count"
+      [count]="totalRecords()"
+    />
+  }
+  <div class="ml-auto flex flex-wrap items-center gap-3">
     <p-iconfield>
       <p-inputicon class="pi pi-search" />
       <input
@@ -24,31 +26,21 @@
 </div>
 
 <div class="flex min-h-0 flex-1 items-start">
-  @if (isEmpty()) {
+  @if (loadFailed()) {
+    <app-load-error class="flex-1" (retry)="loadPage()" />
+  } @else if (isEmpty()) {
     <app-empty-state
       class="flex-1"
       icon="pi pi-users"
       heading="modules.user-management.pages.user-list.empty.title"
-      [message]="
-        criteria.filter.text
-          ? 'modules.user-management.pages.user-list.empty.filtered'
-          : 'modules.user-management.pages.user-list.empty.no-users'
-      "
-      [filtered]="!!criteria.filter.text"
+      message="modules.user-management.pages.user-list.empty.filtered"
+      [filtered]="true"
       (clearFilters)="onClearFiltersClick()"
-    >
-      @if (canCreate()) {
-        <p-button
-          icon="pi pi-plus"
-          [label]="'modules.user-management.pages.user-list.new-user' | translate"
-          (onClick)="onAddClick()"
-        />
-      }
-    </app-empty-state>
+    />
   }
   <div
     class="@container max-h-full min-w-68 flex-1 flex-col overflow-hidden rounded-xl border bg-content"
-    [class]="isEmpty() ? 'hidden' : 'flex'"
+    [class]="isEmpty() || loadFailed() ? 'hidden' : 'flex'"
   >
     <p-table
       class="min-h-0"

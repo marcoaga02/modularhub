@@ -9,6 +9,10 @@
         "collapse": "Riduci",
         "expand": "Espandi"
       },
+      "load-error": {
+        "message": "Riprova tra qualche istante.",
+        "title": "Impossibile caricare i dati"
+      },
       "top-bar": {
         "breadcrumbs": "Percorso",
         "profile": "Il mio profilo",
@@ -87,11 +91,6 @@
         "count": {
           "one": "{{count}} ruolo",
           "other": "{{count}} ruoli"
-        },
-        "empty": {
-          "new-role": "Nuovo ruolo",
-          "no-roles": "Inizia creando il primo ruolo.",
-          "title": "Nessun ruolo trovato"
         },
         "new-role": "Nuovo ruolo",
         "system": "Sistema",
@@ -211,6 +210,7 @@
         "delete": "Elimina",
         "edit": "Modifica",
         "more": "Altre azioni",
+        "retry": "Riprova",
         "save": "Salva"
       }
     },
@@ -706,7 +706,6 @@
           "edit-message": "Utente modificato con successo",
           "empty": {
             "filtered": "Nessun utente corrisponde alla ricerca.",
-            "no-users": "Inizia creando il primo utente.",
             "title": "Nessun utente trovato"
           },
           "filter-placeholder": "Filtra utenti",

@@ -2,12 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
@@ -104,6 +104,15 @@ describe('DefaultWorkflowComponent', () => {
     await fixture.whenStable();
   }
 
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
+  }
+
   function statesPanel(): WorkflowStatesComponent {
     return fixture.debugElement.query(By.directive(WorkflowStatesComponent)).componentInstance;
   }
@@ -172,18 +181,17 @@ describe('DefaultWorkflowComponent', () => {
       expect(newStateButton()).toBeUndefined();
     });
 
-    it('should stop loading when the workflow cannot be loaded', async () => {
-      vi.useFakeTimers();
+    it('should load the workflow again on retry when it cannot be loaded', async () => {
       defaultWorkflowService.getWorkflow
         .mockReset()
-        .mockReturnValue(throwError(() => new Error('down')));
+        .mockReturnValueOnce(throwError(() => new Error('down')))
+        .mockReturnValue(of(workflow));
+      await setUp();
 
-      const loaded = setUp();
-      await vi.runAllTimersAsync();
-      await loaded;
-      vi.useRealTimers();
+      await retry();
 
-      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+      expect(loadError()).toBeUndefined();
+      expect(statesPanel().states()).toEqual(toLocalizedStates(workflow.states, Language.It));
     });
   });
 

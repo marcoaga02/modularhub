@@ -17,6 +17,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { JoinableProjectResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
@@ -46,6 +47,7 @@ const PROJECT_VIEWS: ProjectView[] = ['mine', 'others'];
     ProgressSpinner,
     SelectButton,
     ItemCountComponent,
+    LoadErrorComponent,
     JoinableProjectCardComponent,
     ProjectCardComponent,
     EmptyStateComponent,
@@ -65,6 +67,7 @@ export class ProjectListComponent {
 
   protected readonly view = signal<ProjectView>('mine');
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly projects = signal<ProjectResponse[]>([]);
   protected readonly joinableProjects = signal<JoinableProjectResponse[]>([]);
   protected readonly joiningId = signal<UUID | null>(null);
@@ -74,7 +77,9 @@ export class ProjectListComponent {
   protected readonly filterSubject = new Subject<void>();
   private readonly loadSubject = new Subject<void>();
 
-  protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
+  protected readonly isEmpty = computed(
+    () => !this.loading() && !this.loadFailed() && this.totalRecords() === 0,
+  );
   protected readonly canCreate = computed(() =>
     this.accountService.hasPermission(TaskdulePermissions.PROJECT_CREATE),
   );
@@ -97,6 +102,12 @@ export class ProjectListComponent {
       });
 
     this.loadPage();
+  }
+
+  protected loadPage() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.loadSubject.next();
   }
 
   protected onViewChange(view: ProjectView) {
@@ -148,11 +159,6 @@ export class ProjectListComponent {
     });
   }
 
-  private loadPage() {
-    this.loading.set(true);
-    this.loadSubject.next();
-  }
-
   private fetchPage(): Observable<HttpResponse<unknown>> {
     const page: Observable<HttpResponse<unknown>> =
       this.view() === 'mine'
@@ -166,6 +172,7 @@ export class ProjectListComponent {
     return page.pipe(
       catchError(() => {
         this.loading.set(false);
+        this.loadFailed.set(!this.projects().length && !this.joinableProjects().length);
         return EMPTY;
       }),
     );
