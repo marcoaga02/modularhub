@@ -78,6 +78,7 @@
       <app-project-role-options
         [control]="membersForm.controls.roleId"
         [canAssignAdmin]="project.role.admin"
+        (loadFailed)="onCancelClick()"
       />
     </div>
     @if (membersForm.controls.roleId.touched && membersForm.controls.roleId.invalid) {

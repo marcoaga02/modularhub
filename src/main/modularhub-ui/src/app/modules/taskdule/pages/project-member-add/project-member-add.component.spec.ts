@@ -5,7 +5,6 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import {
@@ -15,6 +14,7 @@ import {
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectMemberAddComponent } from 'app/modules/taskdule/pages/project-member-add/project-member-add.component';
+import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
 import {
   ADMIN_PERMISSIONS,
   ADMIN_ROLE,
@@ -167,13 +167,22 @@ describe('ProjectMemberAddComponent', () => {
     expect(form().value.userIds).toEqual([mario.userId]);
   });
 
-  it('should stop loading when the candidates cannot be loaded', async () => {
+  it('should close when the candidates cannot be loaded', async () => {
     projectMemberService.getCandidates.mockReturnValue(throwError(() => new Error('unavailable')));
 
     await setUp();
 
-    expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
-    expect(shownIds()).toEqual([]);
+    expect(closedWith).toEqual([undefined]);
+  });
+
+  it('should close when the roles cannot be loaded', async () => {
+    await setUp();
+
+    fixture.debugElement
+      .query(By.directive(ProjectRoleOptionsComponent))
+      .componentInstance.loadFailed.emit();
+
+    expect(closedWith).toEqual([undefined]);
   });
 
   it('should close without adding', async () => {

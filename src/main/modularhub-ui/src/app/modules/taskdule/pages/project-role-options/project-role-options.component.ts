@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ProgressSpinner } from 'primeng/progressspinner';
@@ -20,6 +20,7 @@ export class ProjectRoleOptionsComponent {
 
   readonly control = input.required<FormControl<UUID> | FormControl<UUID | null>>();
   readonly canAssignAdmin = input.required<boolean>();
+  readonly loadFailed = output<void>();
 
   protected readonly loading = signal(true);
   private readonly roles = signal<ProjectRoleResponse[]>([]);
@@ -37,7 +38,7 @@ export class ProjectRoleOptionsComponent {
           this.roles.set(roles);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => this.loadFailed.emit(),
       });
   }
 }

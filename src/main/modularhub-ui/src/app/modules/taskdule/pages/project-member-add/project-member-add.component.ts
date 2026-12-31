@@ -76,7 +76,7 @@ export class ProjectMemberAddComponent {
           this.candidates.set(candidates);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => this.ref.close(),
       });
   }
 

@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
@@ -58,13 +58,16 @@ export class UserRolesFormComponent {
   );
 
   constructor() {
-    this.userService.getAssignableRoles().subscribe({
-      next: (roles) => {
-        this.roles.set(roles);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
+    this.userService
+      .getAssignableRoles()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (roles) => {
+          this.roles.set(roles);
+          this.loading.set(false);
+        },
+        error: () => this.ref.close(),
+      });
   }
 
   protected onCancelClick() {

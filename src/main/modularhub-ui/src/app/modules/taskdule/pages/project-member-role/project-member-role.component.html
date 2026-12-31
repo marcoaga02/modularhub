@@ -21,6 +21,7 @@
     class="max-h-96"
     [control]="roleControl"
     [canAssignAdmin]="project.role.admin"
+    (loadFailed)="onCancelClick()"
   >
     <span
       class="shrink-0 truncate bg-content-hover px-4 py-2 font-semibold"

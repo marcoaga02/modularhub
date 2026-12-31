@@ -105,12 +105,12 @@ describe('UserRolesFormComponent', () => {
       expect(button(SAVE).disabled).toBe(true);
     });
 
-    it('should stop loading when the roles cannot be loaded', async () => {
+    it('should close when the roles cannot be loaded', async () => {
       userService.getAssignableRoles.mockReturnValue(throwError(() => new Error('unavailable')));
 
       await setUp();
 
-      expect(form()).toBeDefined();
+      expect(closedWith).toEqual([undefined]);
     });
   });
 

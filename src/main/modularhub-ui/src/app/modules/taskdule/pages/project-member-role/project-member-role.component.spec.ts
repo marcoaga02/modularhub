@@ -62,11 +62,12 @@ describe('ProjectMemberRoleComponent', () => {
     await fixture.whenStable();
   });
 
+  function roleOptions(): ProjectRoleOptionsComponent {
+    return fixture.debugElement.query(By.directive(ProjectRoleOptionsComponent)).componentInstance;
+  }
+
   async function choose(role: ProjectRoleSummary) {
-    const options: ProjectRoleOptionsComponent = fixture.debugElement.query(
-      By.directive(ProjectRoleOptionsComponent),
-    ).componentInstance;
-    options.control().setValue(role.id);
+    roleOptions().control().setValue(role.id);
     await fixture.whenStable();
   }
 
@@ -113,6 +114,12 @@ describe('ProjectMemberRoleComponent', () => {
 
     expect(closedWith).toEqual([]);
     expect(button(SAVE).loading).toBe(false);
+  });
+
+  it('should close when the roles cannot be loaded', () => {
+    roleOptions().loadFailed.emit();
+
+    expect(closedWith).toEqual([undefined]);
   });
 
   it('should close without saving', async () => {

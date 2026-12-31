@@ -1,4 +1,4 @@
-<p-toast position="top-right" [pt]="toastPT">
+<p-toast position="top-right" [preventOpenDuplicates]="true" [pt]="toastPT">
   <ng-template #message let-msg>
     @if (msg.severity === 'error') {
       <div class="flex items-start gap-3 p-2">

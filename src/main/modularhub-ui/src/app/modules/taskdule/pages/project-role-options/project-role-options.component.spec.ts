@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { RadioButton } from 'primeng/radiobutton';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
@@ -47,10 +47,14 @@ describe('ProjectRoleOptionsComponent', () => {
     expect(isLoading()).toBe(false);
   });
 
-  it('should stop loading when the roles cannot be loaded', async () => {
-    createComponent(throwError(() => new Error('unavailable')));
-    await fixture.whenStable();
+  it('should report when the roles cannot be loaded', () => {
+    const roles = new Subject<ProjectRoleResponse[]>();
+    const loadFailed = vi.fn();
+    createComponent(roles);
+    fixture.componentInstance.loadFailed.subscribe(loadFailed);
 
-    expect(isLoading()).toBe(false);
+    roles.error(new Error('unavailable'));
+
+    expect(loadFailed).toHaveBeenCalledOnce();
   });
 });

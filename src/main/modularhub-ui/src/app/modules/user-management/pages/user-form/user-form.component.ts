@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
@@ -177,16 +177,19 @@ export class UserFormComponent {
   }
 
   private loadUser(userId: UUID) {
-    this.userService.getUserById(userId).subscribe({
-      next: (user) => {
-        this.userEdited.set(user);
-        this.userForm.patchValue(toUserFormValue(user));
-        this.userForm.controls.password.disable();
-        this.userForm.controls.passwordConfirmation.disable();
-        this.changes.reset();
-        this.loading.set(false);
-      },
-      error: () => this.ref.close(),
-    });
+    this.userService
+      .getUserById(userId)
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (user) => {
+          this.userEdited.set(user);
+          this.userForm.patchValue(toUserFormValue(user));
+          this.userForm.controls.password.disable();
+          this.userForm.controls.passwordConfirmation.disable();
+          this.changes.reset();
+          this.loading.set(false);
+        },
+        error: () => this.ref.close(),
+      });
   }
 }
