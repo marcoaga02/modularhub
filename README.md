@@ -4,8 +4,8 @@
 </picture>
 
 [![Coverage Status](https://coveralls.io/repos/github/marcoaga02/modularhub/badge.svg?branch=develop)](https://coveralls.io/github/marcoaga02/modularhub?branch=develop)
-
 [![Java CI with Maven on Linux - PR](https://github.com/marcoaga02/modularhub/actions/workflows/pr.yml/badge.svg)](https://github.com/marcoaga02/modularhub/actions/workflows/pr.yml)
+![Jenkins and SonarQube](https://img.shields.io/github/checks-status/marcoaga02/modularhub/develop?label=Jenkins%20%2B%20Sonar)
 
 # modularhub
 
