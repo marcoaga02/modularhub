@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
@@ -12,6 +11,7 @@ import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
   ProjectResponse,
@@ -57,7 +57,7 @@ describe('ProjectMembersComponent', () => {
     open: Mock<(component: unknown, config: { data: unknown }) => { onClose: Observable<unknown> }>;
   };
   let projectMemberService: { getMembers: Mock };
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
 
   beforeEach(() => {
     route = { data: new BehaviorSubject({ project }) };
@@ -65,14 +65,14 @@ describe('ProjectMembersComponent', () => {
     dialogClose = new Subject();
     dialogService = { open: vi.fn(() => ({ onClose: dialogClose })) };
     projectMemberService = { getMembers: vi.fn().mockReturnValue(of([me, bruno, carla])) };
-    messages = [];
+    notifications = { success: vi.fn() };
   });
 
   function createComponent() {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: ActivatedRoute, useValue: route },
         { provide: Router, useValue: router },
         { provide: DialogService, useValue: dialogService },
@@ -85,9 +85,6 @@ describe('ProjectMembersComponent', () => {
         },
       ],
     });
-    TestBed.inject(MessageService).messageObserver.subscribe((message) =>
-      messages.push(...[message].flat()),
-    );
     fixture = TestBed.createComponent(ProjectMembersComponent);
   }
 
@@ -183,7 +180,10 @@ describe('ProjectMembersComponent', () => {
 
       await closeWith([bruno, carla]);
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
-      expect(messages).toEqual([{ severity: 'success', detail: `${PAGE}.messages.added.other` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        `${PAGE}.messages.added.other`,
+        { count: 2 },
+      );
     });
   });
 
@@ -220,7 +220,7 @@ describe('ProjectMembersComponent', () => {
 
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
       expect(router.navigate).not.toHaveBeenCalled();
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
     });
   });
 
@@ -260,7 +260,7 @@ describe('ProjectMembersComponent', () => {
 
       expect(router.navigateByUrl).not.toHaveBeenCalled();
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
     });
   });
 });

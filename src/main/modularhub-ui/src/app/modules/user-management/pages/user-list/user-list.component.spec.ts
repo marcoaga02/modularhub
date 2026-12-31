@@ -4,7 +4,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Table } from 'primeng/table';
@@ -16,6 +15,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
@@ -97,9 +97,10 @@ describe('UserListComponent', () => {
   let confirmDialog: {
     confirm: Mock<(title: string, message: string, accept: () => void) => void>;
   };
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
 
   beforeEach(() => {
+    notifications = { success: vi.fn() };
     granted = Object.values(UserManagementPermissions);
     userService = {
       getUsers: vi.fn().mockReturnValue(page([mario, luigi])),
@@ -129,18 +130,13 @@ describe('UserListComponent', () => {
       imports: [UserListComponent],
       providers: [
         provideTranslateService({ lang: 'en' }),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: UserService, useValue: userService },
         { provide: AccountService, useValue: accountService },
         { provide: DialogService, useValue: dialogService },
       ],
     }).compileComponents();
-
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((m) =>
-      messages.push(...(Array.isArray(m) ? m : [m])),
-    );
 
     fixture = TestBed.createComponent(UserListComponent);
   }
@@ -325,7 +321,7 @@ describe('UserListComponent', () => {
       formDialogClose.next(luigi);
       await fixture.whenStable();
 
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.creation-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.creation-message`);
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().offset).toBe(0);
       expect(table().first).toBe(0);
@@ -361,7 +357,7 @@ describe('UserListComponent', () => {
 
       formDialogClose.next(undefined);
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore);
     });
   });
@@ -416,7 +412,7 @@ describe('UserListComponent', () => {
       formDialogClose.next(updated);
       await fixture.whenStable();
 
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.edit-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.edit-message`);
       expect(detail()!.user()).toEqual(updated);
       expect(accountService.reload).not.toHaveBeenCalled();
     });
@@ -455,7 +451,7 @@ describe('UserListComponent', () => {
       formDialogClose.next(luigi);
       await fixture.whenStable();
 
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.roles-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.roles-message`);
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(accountService.reload).not.toHaveBeenCalled();
     });
@@ -479,7 +475,7 @@ describe('UserListComponent', () => {
 
       formDialogClose.next(undefined);
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore);
     });
   });
@@ -509,7 +505,7 @@ describe('UserListComponent', () => {
       await fixture.whenStable();
 
       expect(userService.deleteUser).toHaveBeenCalledWith(luigi.id);
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.delete-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.delete-message`);
       expect(table().value).toEqual([mario]);
       expect(detail()).toBeUndefined();
     });
@@ -524,7 +520,7 @@ describe('UserListComponent', () => {
       confirmDialog.confirm.mock.lastCall![2]();
       await fixture.whenStable();
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
     });
 

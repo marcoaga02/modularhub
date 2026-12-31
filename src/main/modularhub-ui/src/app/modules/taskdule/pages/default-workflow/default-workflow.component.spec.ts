@@ -9,6 +9,7 @@ import { Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   DefaultWorkflowResponse,
@@ -58,6 +59,7 @@ describe('DefaultWorkflowComponent', () => {
   let fixture: ComponentFixture<DefaultWorkflowComponent>;
   let granted: string[];
   let confirmDialog: ReturnType<typeof mockConfirmDialog>;
+  let notifications: { success: Mock };
   let defaultWorkflowService: {
     getWorkflow: Mock;
     createState: Mock;
@@ -70,6 +72,7 @@ describe('DefaultWorkflowComponent', () => {
   beforeEach(() => {
     granted = [TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE];
     confirmDialog = mockConfirmDialog();
+    notifications = { success: vi.fn() };
     confirmDialog.confirm.mockImplementation(
       (_header: string, _message: string, accept: () => void) => accept(),
     );
@@ -92,6 +95,7 @@ describe('DefaultWorkflowComponent', () => {
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
         },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: notifications },
         { provide: DefaultWorkflowService, useValue: defaultWorkflowService },
       ],
     });
@@ -207,6 +211,9 @@ describe('DefaultWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(defaultWorkflowService.deleteState).toHaveBeenCalledWith(doing.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.delete-message',
+      );
       expect(editorPanel().state()).toBe(todo);
     });
 
@@ -283,6 +290,9 @@ describe('DefaultWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(defaultWorkflowService.createState).toHaveBeenCalledWith(request);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.creation-message',
+      );
       expect(statesPanel().draftName()).toBeNull();
       expect(editorPanel().state()).toBe(review);
     });
@@ -299,6 +309,7 @@ describe('DefaultWorkflowComponent', () => {
       creation.error(new Error('conflict'));
       await fixture.whenStable();
 
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(createPanel().saving()).toBe(false);
     });
 

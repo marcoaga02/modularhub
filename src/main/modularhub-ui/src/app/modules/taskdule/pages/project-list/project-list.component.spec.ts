@@ -17,6 +17,7 @@ import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   JoinableProjectResponse,
   ProjectPermission,
@@ -81,6 +82,7 @@ describe('ProjectListComponent', () => {
   let granted: string[];
   let confirmed: Subject<ProjectResponse>;
   let projectDialogs: { create: Mock; edit: Mock; delete: Mock };
+  let notifications: { success: Mock };
 
   beforeEach(() => {
     projectService = {
@@ -90,6 +92,7 @@ describe('ProjectListComponent', () => {
     projectMemberService = { joinProject: vi.fn().mockReturnValue(of(null)) };
     granted = Object.values(TaskdulePermissions);
     confirmed = new Subject();
+    notifications = { success: vi.fn() };
     projectDialogs = {
       create: vi.fn().mockReturnValue(confirmed),
       edit: vi.fn().mockReturnValue(confirmed),
@@ -114,6 +117,7 @@ describe('ProjectListComponent', () => {
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
         },
         { provide: ProjectDialogsService, useValue: projectDialogs },
+        { provide: NotificationService, useValue: notifications },
       ],
     }).compileComponents();
 
@@ -295,6 +299,9 @@ describe('ProjectListComponent', () => {
       await join();
 
       expect(projectMemberService.joinProject).toHaveBeenCalledExactlyOnceWith(website.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-list.join-message',
+      );
       expect(navigate).toHaveBeenCalledWith(['/taskdule', 'projects', website.id, 'tasks']);
     });
 
@@ -312,6 +319,7 @@ describe('ProjectListComponent', () => {
 
       expect(joinableCards()[0].joining()).toBe(false);
       expect(joinableCards()[0].disabled()).toBe(false);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
 

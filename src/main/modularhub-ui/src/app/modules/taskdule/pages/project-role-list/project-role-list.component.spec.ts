@@ -8,6 +8,7 @@ import { Tree } from 'primeng/tree';
 import { Observable, of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import { ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
@@ -34,6 +35,7 @@ describe('ProjectRoleListComponent', () => {
         provideTranslateService({ lang: 'en' }),
         { provide: ProjectRoleService, useValue: { getRoles: () => roles } },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: { success: vi.fn() } },
       ],
     });
     fixture = TestBed.createComponent(ProjectRoleListComponent);

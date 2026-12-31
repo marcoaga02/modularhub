@@ -12,6 +12,7 @@ import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated'
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 
 describe('RoleListComponent', () => {
@@ -83,6 +84,7 @@ describe('RoleListComponent', () => {
         { provide: RoleService, useValue: roleService },
         { provide: PermissionService, useValue: permissionService },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: { success: vi.fn() } },
       ],
     });
     fixture = TestBed.createComponent(RoleListComponent);

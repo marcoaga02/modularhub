@@ -11,8 +11,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { SelectButton } from 'primeng/selectbutton';
@@ -34,6 +33,7 @@ import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -99,8 +99,7 @@ export class TaskListComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialogService = inject(DialogService);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
+  private readonly notifications = inject(NotificationService);
   private readonly accountService = inject(AccountService);
   private readonly taskService = inject(TaskService);
   private readonly workflowService = inject(WorkflowService);
@@ -179,12 +178,7 @@ export class TaskListComponent {
       })
       ?.onClose.subscribe((task: TaskResponse | undefined) => {
         if (task) {
-          this.messageService.add({
-            severity: 'success',
-            detail: this.translateService.instant(
-              'modules.taskdule.pages.task-list.creation-message',
-            ),
-          });
+          this.notifications.success('modules.taskdule.pages.task-list.creation-message');
           this.reloadSubject.next();
         }
       });

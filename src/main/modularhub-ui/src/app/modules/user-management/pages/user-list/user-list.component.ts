@@ -1,8 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -24,6 +23,7 @@ import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
@@ -61,9 +61,8 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
 })
 export class UserListComponent {
   private readonly dialogService = inject(DialogService);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly notifications = inject(NotificationService);
   private readonly userService = inject(UserService);
   private readonly accountService = inject(AccountService);
 
@@ -117,7 +116,7 @@ export class UserListComponent {
           return;
         }
 
-        this.showSuccess('modules.user-management.pages.user-list.creation-message');
+        this.notifications.success('modules.user-management.pages.user-list.creation-message');
         this.loadFirstPage();
         if (this.canAssignRoles()) {
           this.openRolesDialog(created);
@@ -185,7 +184,7 @@ export class UserListComponent {
       void this.accountService.reload();
     }
 
-    this.showSuccess(messageKey);
+    this.notifications.success(messageKey);
     this.loadPage();
   }
 
@@ -224,14 +223,10 @@ export class UserListComponent {
   private deleteUser(user: UserResponse) {
     this.userService.deleteUser(user.id).subscribe({
       next: () => {
-        this.showSuccess('modules.user-management.pages.user-list.delete-message');
+        this.notifications.success('modules.user-management.pages.user-list.delete-message');
         this.loadPageAfterRemoval();
       },
       error: () => this.loadPage(),
     });
-  }
-
-  private showSuccess(key: string) {
-    this.messageService.add({ severity: 'success', detail: this.translateService.instant(key) });
   }
 }

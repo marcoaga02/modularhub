@@ -6,27 +6,30 @@ import {
   withInterceptors,
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { MessageService } from 'primeng/api';
+import { Mock } from 'vitest';
 import { errorHandlerInterceptor } from 'app/core/api/interceptors/error-handler.interceptor';
 import { retryInterceptor } from 'app/core/api/interceptors/retry.interceptor';
 import { AuthService } from 'app/core/auth/auth.service';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 
 describe('retryInterceptor', () => {
   const url = 'http://test/api/resource';
 
   let http: HttpClient;
   let httpTesting: HttpTestingController;
+  let notifications: { error: Mock };
   let received: unknown[];
   let errors: HttpErrorResponse[];
 
   beforeEach(() => {
     vi.useFakeTimers();
+    notifications = { error: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([errorHandlerInterceptor, retryInterceptor])),
         provideHttpClientTesting(),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: AuthService, useValue: { login: vi.fn() } },
       ],
     });
@@ -70,7 +73,6 @@ describe('retryInterceptor', () => {
   });
 
   it('should give up after the last attempt and show the error once', () => {
-    const addMessage = vi.spyOn(TestBed.inject(MessageService), 'add');
     send('GET');
     failWith(503);
 
@@ -81,7 +83,7 @@ describe('retryInterceptor', () => {
     }
 
     expect(errors.map(({ status }) => status)).toEqual([503]);
-    expect(addMessage).toHaveBeenCalledOnce();
+    expect(notifications.error).toHaveBeenCalledOnce();
   });
 
   it.each([400, 401, 403, 404, 409, 500])('should not repeat a GET with status %i', (status) => {

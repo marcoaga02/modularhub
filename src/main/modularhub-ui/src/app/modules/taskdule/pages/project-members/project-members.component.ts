@@ -1,8 +1,8 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MenuItem, MessageService } from 'primeng/api';
+import { TranslatePipe } from '@ngx-translate/core';
+import { MenuItem } from 'primeng/api';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -19,6 +19,7 @@ import { TemplateItemDirective } from 'app/core/utils/directives/template-item.d
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { ProjectMemberResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import {
@@ -62,8 +63,7 @@ export class ProjectMembersComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialogService = inject(DialogService);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
+  private readonly notifications = inject(NotificationService);
   private readonly accountService = inject(AccountService);
   private readonly projectMemberService = inject(ProjectMemberService);
 
@@ -186,12 +186,8 @@ export class ProjectMembersComponent {
   }
 
   private showSuccess(messageKey: string, count?: number) {
-    this.messageService.add({
-      severity: 'success',
-      detail: this.translateService.instant(
-        `modules.taskdule.pages.project-members.messages.${messageKey}`,
-        { count },
-      ),
+    this.notifications.success(`modules.taskdule.pages.project-members.messages.${messageKey}`, {
+      count,
     });
   }
 }

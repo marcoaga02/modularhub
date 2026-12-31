@@ -7,9 +7,9 @@ import {
   HttpStatusCode,
 } from '@angular/common/http';
 import { catchError, Observable, throwError } from 'rxjs';
-import { MessageService } from 'primeng/api';
 import { ApiError } from 'app/core/api/generated';
 import { AuthService } from 'app/core/auth/auth.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 
 export const DEFAULT_ERROR_CODE = 'exception.internal.error';
 
@@ -21,7 +21,7 @@ export function errorHandlerInterceptor(
   req: HttpRequest<unknown>,
   next: HttpHandlerFn,
 ): Observable<HttpEvent<unknown>> {
-  const messageService = inject(MessageService);
+  const notifications = inject(NotificationService);
   const authService = inject(AuthService);
 
   return next(req).pipe(
@@ -37,12 +37,7 @@ export function errorHandlerInterceptor(
       const fields =
         Array.isArray(invalidFields) && invalidFields.length ? invalidFields.join(', ') : undefined;
 
-      messageService.add({
-        severity: 'error',
-        summary: 'general.error',
-        detail: errorCode,
-        data: { ...error?.params, fields },
-      });
+      notifications.error(errorCode, { ...error?.params, fields });
       return throwError(() => e);
     }),
   );

@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
@@ -11,6 +10,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   ProjectPermission,
@@ -67,7 +67,7 @@ describe('TaskDetailComponent', () => {
   let fixture: ComponentFixture<TaskDetailComponent>;
   let permissions: ProjectPermission[];
   let navigate: Mock;
-  let addMessage: Mock;
+  let notifications: { success: Mock };
   let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let taskService: Record<
     | 'getTask'
@@ -81,6 +81,7 @@ describe('TaskDetailComponent', () => {
   >;
 
   beforeEach(() => {
+    notifications = { success: vi.fn() };
     permissions = ADMIN_PERMISSIONS;
     confirmDialog = mockConfirmDialog();
     taskService = {
@@ -99,7 +100,7 @@ describe('TaskDetailComponent', () => {
       providers: [
         provideTranslateService({ lang: 'en' }),
         provideRouter([]),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { data: { project: { ...project, permissions }, task } } },
@@ -112,7 +113,6 @@ describe('TaskDetailComponent', () => {
       ],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    addMessage = vi.spyOn(TestBed.inject(MessageService), 'add');
     fixture = TestBed.createComponent(TaskDetailComponent);
     await fixture.whenStable();
   }
@@ -337,10 +337,9 @@ describe('TaskDetailComponent', () => {
       confirmDialog.confirm.mock.lastCall![2]();
 
       expect(taskService.deleteTask).toHaveBeenCalledWith(project.id, task.id);
-      expect(addMessage).toHaveBeenCalledWith({
-        severity: 'success',
-        detail: 'modules.taskdule.pages.task-detail.deletion-message',
-      });
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.task-detail.deletion-message',
+      );
       expect(navigate).toHaveBeenCalledWith(['/taskdule', 'projects', project.id, 'tasks'], {
         queryParamsHandling: 'preserve',
       });

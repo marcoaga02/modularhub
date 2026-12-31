@@ -5,12 +5,13 @@ import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
-import { finalize, Observable, switchMap, tap } from 'rxjs';
+import { finalize, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectPermission,
   ProjectResponse,
@@ -56,6 +57,7 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
 export class ProjectWorkflowComponent implements HasUnsavedChanges {
   private readonly workflowService = inject(WorkflowService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly notifications = inject(NotificationService);
   private readonly dialogService = inject(DialogService);
   private readonly project: ProjectResponse = inject(ActivatedRoute).snapshot.data['project'];
   private readonly enqueue = injectWriteQueue(() => this.fetchWorkflow());
@@ -105,6 +107,9 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
     this.saving.set(true);
     this.enqueue(
       this.workflowService.createState(this.project.id, request).pipe(
+        tap(() =>
+          this.notifications.success('modules.taskdule.pages.project-workflow.creation-message'),
+        ),
         switchMap((created) =>
           this.fetchWorkflow().pipe(
             tap(() => {
@@ -120,7 +125,11 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   }
 
   protected onUpdate({ id, request }: WorkflowStateUpdate) {
-    this.enqueue(this.thenReload(this.workflowService.updateState(this.project.id, id, request)));
+    this.enqueue(
+      this.workflowService
+        .updateState(this.project.id, id, request)
+        .pipe(switchMap(() => this.fetchWorkflow())),
+    );
   }
 
   protected onRemove(state: WorkflowStateResponse) {
@@ -168,12 +177,13 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
 
   private deleteState(stateId: UUID, targetId?: UUID) {
     this.enqueue(
-      this.thenReload(this.workflowService.deleteState(this.project.id, stateId, targetId)),
+      this.workflowService.deleteState(this.project.id, stateId, targetId).pipe(
+        tap(() =>
+          this.notifications.success('modules.taskdule.pages.project-workflow.delete-message'),
+        ),
+        switchMap(() => this.fetchWorkflow()),
+      ),
     );
-  }
-
-  private thenReload(write: Observable<unknown>) {
-    return write.pipe(switchMap(() => this.fetchWorkflow()));
   }
 
   private fetchWorkflow() {

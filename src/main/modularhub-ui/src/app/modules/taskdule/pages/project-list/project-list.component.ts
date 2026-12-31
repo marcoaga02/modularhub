@@ -18,6 +18,7 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { JoinableProjectResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
@@ -58,6 +59,7 @@ export class ProjectListComponent {
   private readonly projectService = inject(ProjectService);
   private readonly projectMemberService = inject(ProjectMemberService);
   private readonly accountService = inject(AccountService);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly views = PROJECT_VIEWS;
 
@@ -138,7 +140,10 @@ export class ProjectListComponent {
   protected onJoin({ id }: JoinableProjectResponse) {
     this.joiningId.set(id);
     this.projectMemberService.joinProject(id).subscribe({
-      next: () => this.router.navigate(projectTasksUrl(id)),
+      next: () => {
+        this.notifications.success('modules.taskdule.pages.project-list.join-message');
+        void this.router.navigate(projectTasksUrl(id));
+      },
       error: () => this.joiningId.set(null),
     });
   }

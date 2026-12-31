@@ -9,6 +9,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   ProjectPermission,
@@ -54,6 +55,7 @@ describe('ProjectWorkflowComponent', () => {
   let permissions: ProjectPermission[];
   let confirmAccepted: boolean;
   let confirmDialog: ReturnType<typeof mockConfirmDialog>;
+  let notifications: { success: Mock };
   let dialogService: {
     open: Mock<
       (
@@ -76,6 +78,7 @@ describe('ProjectWorkflowComponent', () => {
     permissions = [ProjectPermission.WorkflowManage];
     confirmAccepted = true;
     confirmDialog = mockConfirmDialog();
+    notifications = { success: vi.fn() };
     confirmDialog.confirm.mockImplementation(
       (_header: string, _message: string, accept: () => void) => {
         if (confirmAccepted) {
@@ -108,6 +111,7 @@ describe('ProjectWorkflowComponent', () => {
           useValue: { snapshot: { data: { project: { ...project, permissions } } } },
         },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: notifications },
         { provide: DialogService, useValue: dialogService },
         { provide: WorkflowService, useValue: workflowService },
       ],
@@ -247,6 +251,9 @@ describe('ProjectWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(workflowService.deleteState).toHaveBeenCalledWith(projectId, doing.id, undefined);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.delete-message',
+      );
       expect(statesPanel().states()).toEqual(reloaded.states);
       expect(editorPanel().state()).toBe(todo);
       expect(dialogService.open).not.toHaveBeenCalled();
@@ -281,6 +288,9 @@ describe('ProjectWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(workflowService.deleteState).toHaveBeenCalledWith(projectId, busy.id, done.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.delete-message',
+      );
       expect(statesPanel().states()).toEqual(reloaded.states);
     });
 
@@ -332,6 +342,9 @@ describe('ProjectWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(workflowService.createState).toHaveBeenCalledWith(projectId, request);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.creation-message',
+      );
       expect(statesPanel().states()).toEqual(withReview.states);
       expect(statesPanel().draftName()).toBeNull();
       expect(editorPanel().state()).toBe(review);
@@ -360,6 +373,7 @@ describe('ProjectWorkflowComponent', () => {
       createPanel().create.emit(request);
       await fixture.whenStable();
 
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(createPanel().saving()).toBe(false);
       expect(statesPanel().states()).toEqual(reloaded.states);
     });

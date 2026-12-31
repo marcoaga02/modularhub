@@ -2,11 +2,11 @@ import { Location, NgClass } from '@angular/common';
 import { afterNextRender, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Toast, ToastPassThroughOptions } from 'primeng/toast';
 import { takePasswordUpdateStatus } from 'app/core/auth/password-update';
 import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 
 @Component({
   selector: 'app-root',
@@ -15,7 +15,7 @@ import { TopbarComponent } from 'app/core/components/topbar/topbar.component';
   styleUrl: './app.css',
 })
 export class App {
-  private readonly messageService = inject(MessageService);
+  private readonly notifications = inject(NotificationService);
   private readonly location = inject(Location);
 
   protected readonly toastPT: ToastPassThroughOptions = {
@@ -29,7 +29,7 @@ export class App {
   constructor() {
     afterNextRender(() => {
       if (this.passwordUpdated) {
-        this.messageService.add({ severity: 'success', detail: 'core.auth.password-updated' });
+        this.notifications.success('core.auth.password-updated');
       }
     });
   }

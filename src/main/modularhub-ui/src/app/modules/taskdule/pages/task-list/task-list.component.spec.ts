@@ -4,7 +4,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Params, provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { SelectButton } from 'primeng/selectbutton';
@@ -15,6 +14,7 @@ import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -118,9 +118,10 @@ describe('TaskListComponent', () => {
   let formDialogClose: Subject<TaskResponse | undefined>;
   let permissions: ProjectPermission[];
   let queryParams: BehaviorSubject<Params>;
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
 
   beforeEach(() => {
+    notifications = { success: vi.fn() };
     permissions = MEMBER_PERMISSIONS;
     queryParams = new BehaviorSubject<Params>({});
     taskService = {
@@ -148,7 +149,7 @@ describe('TaskListComponent', () => {
       providers: [
         provideTranslateService({ lang: 'en' }),
         provideRouter([]),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -166,11 +167,6 @@ describe('TaskListComponent', () => {
         { provide: DialogService, useValue: dialogService },
       ],
     }).compileComponents();
-
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((m) =>
-      messages.push(...(Array.isArray(m) ? m : [m])),
-    );
 
     fixture = TestBed.createComponent(TaskListComponent);
   }
@@ -539,9 +535,9 @@ describe('TaskListComponent', () => {
       formDialogClose.next(created);
       await fixture.whenStable();
 
-      expect(messages).toEqual([
-        { severity: 'success', detail: 'modules.taskdule.pages.task-list.creation-message' },
-      ]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.task-list.creation-message',
+      );
       expect(shownTasks()).toEqual([banner, footer, created]);
     });
 
@@ -552,7 +548,7 @@ describe('TaskListComponent', () => {
       formDialogClose.next(undefined);
       await fixture.whenStable();
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(taskService.getTasks).toHaveBeenCalledTimes(1);
     });
   });

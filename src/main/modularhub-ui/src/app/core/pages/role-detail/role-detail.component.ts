@@ -35,6 +35,7 @@ import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { getNameInitials } from 'app/core/utils/functions/text.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 
 @Component({
   selector: 'app-role-detail',
@@ -59,6 +60,7 @@ export class RoleDetailComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly roleService = inject(RoleService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly notifications = inject(NotificationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly translateService = inject(TranslateService);
   private readonly currentLang = injectCurrentLang();
@@ -147,6 +149,7 @@ export class RoleDetailComponent {
     save$.subscribe({
       next: (saved) => {
         this.saving.set(false);
+        this.notifications.success(`core.pages.role-detail.${role ? 'edit' : 'creation'}-message`);
         this.saved.emit(saved);
       },
       error: () => this.saving.set(false),
@@ -162,6 +165,7 @@ export class RoleDetailComponent {
         this.roleService.deleteRole(role.id).subscribe({
           next: () => {
             this.deleting.set(false);
+            this.notifications.success('core.pages.role-detail.delete-message');
             this.deleted.emit(role);
           },
           error: () => this.deleting.set(false),
