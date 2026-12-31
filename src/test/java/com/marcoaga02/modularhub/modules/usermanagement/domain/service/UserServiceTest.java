@@ -77,6 +77,7 @@ class UserServiceTest {
     private static final String IDENTITY_ID = "identity-id";
     private static final String CURRENT_IDENTITY_ID = "current-identity-id";
     private static final String NEW_TAX_ID = "NEW-TAX";
+    private static final String UNFORMATTED_NEW_TAX_ID = " new-tax ";
     private static final String NEW_USERNAME = "new.username";
     private static final String NEW_EMAIL = "new@test.com";
     private static final OffsetDateTime CREATED_ON = OffsetDateTime.parse("2026-01-01T10:00:00+01:00");
@@ -294,6 +295,16 @@ class UserServiceTest {
         }
 
         @Test
+        void createUser_shouldTrimAndUppercaseTheTaxIdNumber() {
+            mockValidCreation();
+
+            userService.createUser(createRequest().taxIdNumber(UNFORMATTED_NEW_TAX_ID));
+
+            verify(userMapper).updateEntity(eq(createRequest()), any());
+            verify(userRepository).findByTaxIdNumberAndDeletedOnIsNull(NEW_TAX_ID);
+        }
+
+        @Test
         void createUser_shouldThrowUserAlreadyExistsException_whenUsernameIsTaken() {
             when(userRepository.findByUsernameAndDeletedOnIsNull(NEW_USERNAME)).thenReturn(Optional.of(existingUser));
             UserCreateRequestDTO request = createRequest();
@@ -405,6 +416,17 @@ class UserServiceTest {
             verify(userRepository).findByUsernameAndDeletedOnIsNull(NEW_USERNAME);
             verify(userRepository).findByEmailAndDeletedOnIsNull(NEW_EMAIL);
             verify(userRepository).flush();
+        }
+
+        @Test
+        void updateUser_shouldTrimAndUppercaseTheTaxIdNumber() {
+            mockExistingUser();
+
+            userService.updateUser(existingUser.getUuid(),
+                    updateRequestChangingUniqueFields().taxIdNumber(UNFORMATTED_NEW_TAX_ID));
+
+            verify(userMapper).updateEntity(updateRequestChangingUniqueFields(), existingUser);
+            verify(userRepository).findByTaxIdNumberAndDeletedOnIsNull(NEW_TAX_ID);
         }
 
         @Test

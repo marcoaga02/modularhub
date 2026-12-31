@@ -94,8 +94,7 @@ public class WorkflowService {
 
     @Transactional
     public void deleteState(String projectUuid, String stateUuid, String targetStateUuid) {
-        List<WorkflowState> states = findStates(
-                projectAccessService.getAuthorizedProjectWithLock(projectUuid, ProjectPermission.WORKFLOW_MANAGE));
+        List<WorkflowState> states = findStates(getManageableProject(projectUuid));
         WorkflowState state = WorkflowRules.findStateOrElseThrow(states, stateUuid);
 
         WorkflowRules.detach(states, state);
@@ -135,7 +134,7 @@ public class WorkflowService {
     }
 
     private Project getManageableProject(String projectUuid) {
-        return projectAccessService.getAuthorizedProject(projectUuid, ProjectPermission.WORKFLOW_MANAGE);
+        return projectAccessService.getAuthorizedProjectWithLock(projectUuid, ProjectPermission.WORKFLOW_MANAGE);
     }
 
     private List<WorkflowState> findStates(Project project) {

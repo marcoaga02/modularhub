@@ -32,6 +32,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -99,8 +100,11 @@ public class UserService {
 
     @Transactional
     public UserResponseDTO createUser(UserCreateRequestDTO dto) {
-        if (existsActiveUserWithSameTaxIdNumber(dto.getTaxIdNumber())) {
-            throw UserAlreadyExistsException.taxIdNumber(dto.getTaxIdNumber());
+        String taxIdNumber = normalizeTaxIdNumber(dto.getTaxIdNumber());
+        dto.setTaxIdNumber(taxIdNumber);
+
+        if (existsActiveUserWithSameTaxIdNumber(taxIdNumber)) {
+            throw UserAlreadyExistsException.taxIdNumber(taxIdNumber);
         }
 
         if (existsActiveUserWithSameUsername(dto.getUsername())) {
@@ -138,10 +142,13 @@ public class UserService {
         User user = findUserOrElseThrow(uuid);
         adminGuard.requireCanManage(user);
 
-        if (!Objects.equals(user.getTaxIdNumber(), dto.getTaxIdNumber())
-                && existsActiveUserWithSameTaxIdNumber(dto.getTaxIdNumber())
+        String taxIdNumber = normalizeTaxIdNumber(dto.getTaxIdNumber());
+        dto.setTaxIdNumber(taxIdNumber);
+
+        if (!Objects.equals(user.getTaxIdNumber(), taxIdNumber)
+                && existsActiveUserWithSameTaxIdNumber(taxIdNumber)
         ) {
-            throw UserAlreadyExistsException.taxIdNumber(dto.getTaxIdNumber());
+            throw UserAlreadyExistsException.taxIdNumber(taxIdNumber);
         }
 
         if (!Objects.equals(user.getUsername(), dto.getUsername())
@@ -247,6 +254,10 @@ public class UserService {
         if (wasActiveAdmin && !user.isActiveAdmin()) {
             adminGuard.requireAnotherActiveAdmin(user);
         }
+    }
+
+    private static String normalizeTaxIdNumber(String taxIdNumber) {
+        return taxIdNumber.strip().toUpperCase(Locale.ROOT);
     }
 
     private boolean existsActiveUserWithSameTaxIdNumber(String taxIdNumber) {

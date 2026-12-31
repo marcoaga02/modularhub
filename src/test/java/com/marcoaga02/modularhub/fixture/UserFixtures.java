@@ -12,6 +12,7 @@ import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManage
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -31,7 +32,7 @@ public final class UserFixtures {
         user.setLastname("lastname-" + key);
         user.setGender(Gender.M);
         user.setMobileNumber("000-" + key);
-        user.setTaxIdNumber("TAX-" + key);
+        user.setTaxIdNumber("TAX-" + key.toUpperCase(Locale.ROOT));
         user.setEmail(key + "@test.com");
         user.setUsername("username-" + key);
         user.setEnabled(true);

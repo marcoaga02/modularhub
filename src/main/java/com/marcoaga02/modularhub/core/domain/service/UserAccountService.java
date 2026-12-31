@@ -41,10 +41,12 @@ public class UserAccountService {
         User user = userRepository.findByIdentityId(jwt.getSubject())
                 .orElseGet(() -> newUser(jwt.getSubject()));
 
-        user.setUsername(jwt.getClaimAsString(KeycloakClaims.USERNAME));
-        user.setEmail(jwt.getClaimAsString(KeycloakClaims.EMAIL));
-        user.setFirstname(jwt.getClaimAsString(KeycloakClaims.FIRST_NAME));
-        user.setLastname(jwt.getClaimAsString(KeycloakClaims.LAST_NAME));
+        if (isNewerThanStoredData(jwt, user)) {
+            user.setUsername(jwt.getClaimAsString(KeycloakClaims.USERNAME));
+            user.setEmail(jwt.getClaimAsString(KeycloakClaims.EMAIL));
+            user.setFirstname(jwt.getClaimAsString(KeycloakClaims.FIRST_NAME));
+            user.setLastname(jwt.getClaimAsString(KeycloakClaims.LAST_NAME));
+        }
 
         grantAdminToInitialAdministrator(user);
 
@@ -80,6 +82,10 @@ public class UserAccountService {
     public boolean isActiveAdmin(String identityId) {
         return userRepository.existsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull(
                 identityId, SecurityConstants.ADMIN_ROLE_CODE);
+    }
+
+    private static boolean isNewerThanStoredData(Jwt jwt, User user) {
+        return user.getUpdatedOn() == null || jwt.getIssuedAt().isAfter(user.getUpdatedOn().toInstant());
     }
 
     private void grantAdminToInitialAdministrator(User user) {
