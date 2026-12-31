@@ -3,6 +3,7 @@ package com.marcoaga02.modularhub.core.domain.service;
 import com.marcoaga02.modularhub.core.api.dto.RoleCreateRequestDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleResponseDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleSummaryDTO;
+import com.marcoaga02.modularhub.core.api.dto.RoleTranslationDTO;
 import com.marcoaga02.modularhub.core.api.dto.RoleUpdateRequestDTO;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleInUseException;
 import com.marcoaga02.modularhub.core.api.exception.role.RoleNotFoundException;
@@ -82,12 +83,13 @@ public class RoleService {
     public RoleResponseDTO createRole(RoleCreateRequestDTO request) {
         validateNamespaceExists(request.getNamespace());
 
-        RoleTranslationRules.normalizeTexts(request.getTranslations());
+        List<RoleTranslationDTO> translations = request.getTranslations();
+        RoleTranslationRules.normalizeTexts(translations);
 
-        RoleTranslationRules.checkEveryLanguageOnce(request.getTranslations());
+        RoleTranslationRules.checkEveryLanguageOnce(translations);
         validatePermissionsAreInCatalog(request.getPermissions());
         validatePermissionsAreInNamespace(request.getNamespace(), request.getPermissions());
-        RoleTranslationRules.checkNamesAreFree(request.getTranslations(), roleRepository::findByTranslatedName, null);
+        RoleTranslationRules.checkNamesAreFree(translations, roleRepository::findByTranslatedName, null);
 
         Role role = new Role();
         roleMapper.updateEntity(request, role);
@@ -101,12 +103,13 @@ public class RoleService {
 
         validateRoleIsEditable(role);
 
-        RoleTranslationRules.normalizeTexts(request.getTranslations());
+        List<RoleTranslationDTO> translations = request.getTranslations();
+        RoleTranslationRules.normalizeTexts(translations);
 
-        RoleTranslationRules.checkEveryLanguageOnce(request.getTranslations());
+        RoleTranslationRules.checkEveryLanguageOnce(translations);
         validatePermissionsAreInCatalog(request.getPermissions());
         validatePermissionsAreInNamespace(role.getNamespace(), request.getPermissions());
-        RoleTranslationRules.checkNamesAreFree(request.getTranslations(), roleRepository::findByTranslatedName, uuid);
+        RoleTranslationRules.checkNamesAreFree(translations, roleRepository::findByTranslatedName, uuid);
 
         roleMapper.updateEntity(request, role);
 

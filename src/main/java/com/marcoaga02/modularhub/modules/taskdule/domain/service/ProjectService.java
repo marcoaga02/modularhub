@@ -70,10 +70,11 @@ public class ProjectService {
 
     @Transactional
     public ProjectResponseDTO createProject(ProjectCreateRequestDTO dto) {
-        dto.setName(dto.getName().strip());
+        String name = dto.getName().strip();
+        dto.setName(name);
 
-        if (projectRepository.existsByNameIgnoreCaseAndDeletedOnIsNull(dto.getName())) {
-            throw ProjectAlreadyExistsException.name(dto.getName());
+        if (projectRepository.existsByNameIgnoreCaseAndDeletedOnIsNull(name)) {
+            throw ProjectAlreadyExistsException.name(name);
         }
 
         if (projectRepository.existsByCode(dto.getCode())) {
@@ -92,10 +93,11 @@ public class ProjectService {
     @Transactional
     public ProjectResponseDTO updateProject(String uuid, ProjectUpdateRequestDTO dto) {
         Project project = projectAccessService.getAuthorizedProject(uuid, ProjectPermission.PROJECT_UPDATE);
-        dto.setName(dto.getName().strip());
+        String name = dto.getName().strip();
+        dto.setName(name);
 
-        if (projectRepository.existsByNameIgnoreCaseAndDeletedOnIsNullAndUuidNot(dto.getName(), uuid)) {
-            throw ProjectAlreadyExistsException.name(dto.getName());
+        if (projectRepository.existsByNameIgnoreCaseAndDeletedOnIsNullAndUuidNot(name, uuid)) {
+            throw ProjectAlreadyExistsException.name(name);
         }
 
         projectMapper.updateEntity(dto, project);

@@ -102,17 +102,19 @@ public class UserService {
     public UserResponseDTO createUser(UserCreateRequestDTO dto) {
         String taxIdNumber = normalizeTaxIdNumber(dto.getTaxIdNumber());
         dto.setTaxIdNumber(taxIdNumber);
+        String username = dto.getUsername();
+        String email = dto.getEmail();
 
         if (existsActiveUserWithSameTaxIdNumber(taxIdNumber)) {
             throw UserAlreadyExistsException.taxIdNumber(taxIdNumber);
         }
 
-        if (existsActiveUserWithSameUsername(dto.getUsername())) {
-            throw UserAlreadyExistsException.username(dto.getUsername());
+        if (existsActiveUserWithSameUsername(username)) {
+            throw UserAlreadyExistsException.username(username);
         }
 
-        if (existsActiveUserWithSameEmail(dto.getEmail())) {
-            throw UserAlreadyExistsException.email(dto.getEmail());
+        if (existsActiveUserWithSameEmail(email)) {
+            throw UserAlreadyExistsException.email(email);
         }
 
         User user = new User();
@@ -120,8 +122,8 @@ public class UserService {
         userMapper.updateEntity(dto, user);
 
         IdentityUserCreateRequestDTO userRequestDTO = new IdentityUserCreateRequestDTO(
-                dto.getUsername(),
-                dto.getEmail(),
+                username,
+                email,
                 dto.getFirstname(),
                 dto.getLastname(),
                 dto.getEnabled(),
@@ -144,6 +146,8 @@ public class UserService {
 
         String taxIdNumber = normalizeTaxIdNumber(dto.getTaxIdNumber());
         dto.setTaxIdNumber(taxIdNumber);
+        String username = dto.getUsername();
+        String email = dto.getEmail();
 
         if (!Objects.equals(user.getTaxIdNumber(), taxIdNumber)
                 && existsActiveUserWithSameTaxIdNumber(taxIdNumber)
@@ -151,16 +155,16 @@ public class UserService {
             throw UserAlreadyExistsException.taxIdNumber(taxIdNumber);
         }
 
-        if (!Objects.equals(user.getUsername(), dto.getUsername())
-                && existsActiveUserWithSameUsername(dto.getUsername())
+        if (!Objects.equals(user.getUsername(), username)
+                && existsActiveUserWithSameUsername(username)
         ) {
-            throw UserAlreadyExistsException.username(dto.getUsername());
+            throw UserAlreadyExistsException.username(username);
         }
 
-        if (!Objects.equals(user.getEmail(), dto.getEmail())
-                && existsActiveUserWithSameEmail(dto.getEmail())
+        if (!Objects.equals(user.getEmail(), email)
+                && existsActiveUserWithSameEmail(email)
         ) {
-            throw UserAlreadyExistsException.email(dto.getEmail());
+            throw UserAlreadyExistsException.email(email);
         }
 
         boolean wasActiveAdmin = user.isActiveAdmin();
@@ -171,8 +175,8 @@ public class UserService {
         userRepository.flush();
 
         IdentityUserUpdateRequestDTO userRequestDTO = new IdentityUserUpdateRequestDTO(
-                dto.getUsername(),
-                dto.getEmail(),
+                username,
+                email,
                 dto.getFirstname(),
                 dto.getLastname(),
                 dto.getEnabled()
