@@ -9,10 +9,10 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { ToggleSwitch } from 'primeng/toggleswitch';
+import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
@@ -50,7 +50,7 @@ const PATTERN_ERRORS: Record<string, string> = {
     InputText,
     Message,
     Password,
-    ProgressSpinner,
+    LoadingSpinnerComponent,
     Select,
     SelectButton,
     ToggleSwitch,

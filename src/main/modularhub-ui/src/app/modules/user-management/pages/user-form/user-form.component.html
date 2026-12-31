@@ -40,9 +40,7 @@
 
 <div class="min-h-0 flex-1 overflow-y-auto">
   @if (loading()) {
-    <div class="flex justify-center p-10">
-      <p-progress-spinner />
-    </div>
+    <app-loading-spinner />
   } @else {
     <form class="flex flex-col gap-2 px-6 py-4" [formGroup]="userForm">
       <p-divider align="left">

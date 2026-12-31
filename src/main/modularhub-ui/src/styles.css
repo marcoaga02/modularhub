@@ -20,6 +20,7 @@
   --color-success: var(--p-green-500);
   --color-danger: var(--p-red-500);
   --animate-flash: flash 1.5s ease-out;
+  --animate-appear: appear 300ms ease-out 200ms backwards;
 
   @keyframes flash {
     from {
@@ -27,6 +28,17 @@
       background: var(--p-primary-100);
     }
   }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@utility refreshing {
+  opacity: 60%;
+  transition-delay: 200ms;
 }
 
 @layer base {
@@ -44,6 +56,11 @@
 }
 
 @layer primeng {
+  .p-skeleton,
+  .p-progressspinner {
+    @apply animate-appear;
+  }
+
   .p-button-outlined.p-button-secondary {
     background: var(--p-content-background);
   }

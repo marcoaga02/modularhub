@@ -16,9 +16,7 @@
   </div>
 
   @if (loading()) {
-    <div class="flex justify-center py-12">
-      <p-progress-spinner />
-    </div>
+    <app-role-list-skeleton />
   } @else {
     <div class="flex min-h-0 flex-1 gap-6">
       <p-tree

@@ -7,7 +7,7 @@ import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
@@ -17,6 +17,7 @@ import { ItemCountComponent } from 'app/core/components/item-count/item-count.co
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
+import { range } from 'app/core/utils/functions/collection.utils';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
@@ -41,6 +42,8 @@ import {
 } from 'app/modules/taskdule/pages/project-members/project-members.utils';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
 
+const SKELETON_ROWS = 4;
+
 @Component({
   selector: 'app-project-members',
   imports: [
@@ -48,7 +51,7 @@ import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
     Avatar,
     Button,
     Menu,
-    ProgressSpinner,
+    Skeleton,
     TableModule,
     Tag,
     Tooltip,
@@ -73,6 +76,8 @@ export class ProjectMembersComponent {
     this.route.data.pipe(map((data): ProjectResponse => data['project'])),
     { requireSync: true },
   );
+
+  protected readonly skeletonRows = range(SKELETON_ROWS);
 
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);

@@ -1,0 +1,22 @@
+<div class="flex w-88 shrink-0 flex-col gap-5 overflow-hidden rounded-xl border bg-content p-4">
+  @for (role of roles; track role) {
+    <div class="flex items-center justify-between">
+      <p-skeleton width="10rem" />
+      <p-skeleton width="2rem" />
+    </div>
+  }
+</div>
+<div class="flex min-w-128 flex-1 flex-col overflow-hidden rounded-xl border bg-content">
+  <div class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
+    <p-skeleton shape="circle" size="3rem" />
+    <div class="flex flex-col gap-2">
+      <p-skeleton width="6rem" />
+      <p-skeleton width="12rem" height="1.5rem" />
+    </div>
+  </div>
+  <div class="flex flex-col gap-4 px-6 py-4">
+    @for (permission of permissions; track permission) {
+      <p-skeleton height="4rem" />
+    }
+  </div>
+</div>

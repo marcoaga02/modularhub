@@ -10,7 +10,7 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { UUID } from 'app/core/api/models/uuid';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import {
@@ -38,7 +38,7 @@ export interface ProjectMemberAddConfig {
     InputIcon,
     InputText,
     Message,
-    ProgressSpinner,
+    LoadingSpinnerComponent,
     ProjectRoleOptionsComponent,
   ],
   templateUrl: './project-member-add.component.html',

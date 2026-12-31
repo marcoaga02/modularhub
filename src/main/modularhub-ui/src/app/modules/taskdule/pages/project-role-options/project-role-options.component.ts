@@ -1,8 +1,8 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { RadioButton } from 'primeng/radiobutton';
+import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { UUID } from 'app/core/api/models/uuid';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
@@ -11,7 +11,7 @@ import { toRoleOptions } from 'app/modules/taskdule/pages/project-role-options/p
 
 @Component({
   selector: 'app-project-role-options',
-  imports: [ReactiveFormsModule, ProgressSpinner, RadioButton],
+  imports: [ReactiveFormsModule, LoadingSpinnerComponent, RadioButton],
   templateUrl: './project-role-options.component.html',
   host: { class: 'flex flex-col divide-y overflow-hidden rounded-lg border bg-content' },
 })

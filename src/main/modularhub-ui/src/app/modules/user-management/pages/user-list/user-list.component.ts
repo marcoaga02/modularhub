@@ -8,6 +8,7 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
+import { Skeleton } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { catchError, debounceTime, EMPTY, Subject, switchMap } from 'rxjs';
@@ -20,6 +21,7 @@ import { LoadErrorComponent } from 'app/core/components/load-error/load-error.co
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { range } from 'app/core/utils/functions/collection.utils';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
@@ -39,6 +41,8 @@ import {
 } from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
+const SKELETON_ROWS = 8;
+
 @Component({
   selector: 'app-user-list',
   imports: [
@@ -49,6 +53,7 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
     IconField,
     InputIcon,
     InputText,
+    Skeleton,
     TableModule,
     Tag,
     TemplateItemDirective,
@@ -70,6 +75,7 @@ export class UserListComponent {
 
   protected readonly getFullName = getFullName;
   protected readonly getInitials = getInitials;
+  protected readonly skeletonRows = range(SKELETON_ROWS);
 
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -84,6 +90,7 @@ export class UserListComponent {
   protected readonly selectedUser = computed(
     () => this.users().find((user) => user.id === this.selectedUserId()) ?? null,
   );
+  protected readonly showSkeleton = computed(() => this.loading() && !this.users().length);
   protected readonly isEmpty = computed(
     () => !this.loading() && !this.loadFailed() && this.totalRecords() === 0,
   );

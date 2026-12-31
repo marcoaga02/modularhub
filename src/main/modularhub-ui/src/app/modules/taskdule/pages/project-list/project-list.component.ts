@@ -9,8 +9,8 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Paginator, PaginatorState } from 'primeng/paginator';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { SelectButton } from 'primeng/selectbutton';
+import { Skeleton } from 'primeng/skeleton';
 import { catchError, debounceTime, EMPTY, Observable, Subject, switchMap, tap } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
@@ -18,6 +18,7 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { range } from 'app/core/utils/functions/collection.utils';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { JoinableProjectResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
@@ -33,6 +34,7 @@ import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/proje
 type ProjectView = 'mine' | 'others';
 
 const PROJECT_VIEWS: ProjectView[] = ['mine', 'others'];
+const SKELETON_CARDS = 6;
 
 @Component({
   selector: 'app-project-list',
@@ -44,8 +46,8 @@ const PROJECT_VIEWS: ProjectView[] = ['mine', 'others'];
     InputIcon,
     InputText,
     Paginator,
-    ProgressSpinner,
     SelectButton,
+    Skeleton,
     ItemCountComponent,
     LoadErrorComponent,
     JoinableProjectCardComponent,
@@ -64,6 +66,7 @@ export class ProjectListComponent {
   private readonly notifications = inject(NotificationService);
 
   protected readonly views = PROJECT_VIEWS;
+  protected readonly skeletonCards = range(SKELETON_CARDS);
 
   protected readonly view = signal<ProjectView>('mine');
   protected readonly loading = signal(true);
@@ -77,6 +80,9 @@ export class ProjectListComponent {
   protected readonly filterSubject = new Subject<void>();
   private readonly loadSubject = new Subject<void>();
 
+  protected readonly showSkeleton = computed(
+    () => this.loading() && !this.projects().length && !this.joinableProjects().length,
+  );
   protected readonly isEmpty = computed(
     () => !this.loading() && !this.loadFailed() && this.totalRecords() === 0,
   );

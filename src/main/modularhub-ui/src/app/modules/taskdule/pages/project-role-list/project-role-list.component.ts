@@ -2,11 +2,11 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PrimeTemplate } from 'primeng/api';
 import { Button } from 'primeng/button';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tooltip } from 'primeng/tooltip';
 import { Tree } from 'primeng/tree';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { RoleListSkeletonComponent } from 'app/core/components/role-list-skeleton/role-list-skeleton.component';
 import { injectRoleSelection, RoleNode } from 'app/core/components/role-selection/role-selection';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
@@ -28,12 +28,12 @@ function toRoleNode(role: ProjectRoleItem): RoleNode<ProjectRoleItem> {
     TranslatePipe,
     Button,
     PrimeTemplate,
-    ProgressSpinner,
     Tooltip,
     Tree,
     TemplateItemDirective,
     ItemCountComponent,
     LoadErrorComponent,
+    RoleListSkeletonComponent,
     ProjectRoleDetailComponent,
   ],
   templateUrl: './project-role-list.component.html',

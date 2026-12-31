@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
+import { Skeleton } from 'primeng/skeleton';
 import { Table } from 'primeng/table';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
@@ -156,6 +157,10 @@ describe('UserListComponent', () => {
     await fixture.whenStable();
   }
 
+  function isSkeletonShown(): boolean {
+    return fixture.debugElement.query(By.directive(Skeleton)) !== null;
+  }
+
   function table(): Table {
     return fixture.debugElement.query(By.directive(Table)).componentInstance;
   }
@@ -205,7 +210,21 @@ describe('UserListComponent', () => {
       expect(lastCriteria().size).toBe(PAGE_SIZE);
       expect(table().value).toEqual([mario, luigi]);
       expect(table().totalRecords).toBe(42);
-      expect(table().loading).toBe(false);
+      expect(isSkeletonShown()).toBe(false);
+    });
+
+    it('should show the skeleton only until the first users arrive', async () => {
+      const firstPage = new Subject<HttpResponse<UserResponse[] | null>>();
+      userService.getUsers.mockReturnValue(firstPage);
+      await setUp();
+      expect(isSkeletonShown()).toBe(true);
+      firstPage.next(new HttpResponse({ body: [mario, luigi], headers: new HttpHeaders() }));
+      userService.getUsers.mockReturnValue(new Subject());
+
+      await goToPage(20);
+
+      expect(isSkeletonShown()).toBe(false);
+      expect(table().value).toEqual([mario, luigi]);
     });
 
     it('should load the page and the page size requested by the paginator', async () => {
@@ -220,7 +239,7 @@ describe('UserListComponent', () => {
     it('should load the users again on retry when they cannot be loaded', async () => {
       userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
       await setUp();
-      expect(table().loading).toBe(false);
+      expect(isSkeletonShown()).toBe(false);
       userService.getUsers.mockReturnValue(page([mario, luigi]));
 
       await retry();

@@ -12,7 +12,7 @@
         </ng-template>
       </p-selectbutton>
     }
-    @if (!loadFailed()) {
+    @if (!showSkeleton() && !loadFailed()) {
       <app-item-count
         labelKey="modules.taskdule.pages.project-list.count"
         [count]="totalRecords()"
@@ -75,15 +75,20 @@
       />
     }
   </app-empty-state>
-} @else if (loading() && !projects().length && !joinableProjects().length) {
-  <div class="flex justify-center py-12">
-    <p-progress-spinner />
-  </div>
 } @else {
   <div
     class="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4 transition-opacity"
-    [class.opacity-60]="loading()"
+    [class.refreshing]="loading() && !showSkeleton()"
   >
+    @if (showSkeleton()) {
+      @for (card of skeletonCards; track card) {
+        <div class="flex animate-appear flex-col gap-3 rounded-xl border bg-content p-5">
+          <p-skeleton width="4rem" height="1.5rem" />
+          <p-skeleton width="10rem" height="1.5rem" />
+          <p-skeleton />
+        </div>
+      }
+    }
     @for (project of projects(); track project.id) {
       <app-project-card [project]="project" (edit)="onEdit($event)" (remove)="onRemove($event)" />
     }

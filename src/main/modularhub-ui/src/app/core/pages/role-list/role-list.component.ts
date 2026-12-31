@@ -10,6 +10,7 @@ import { PermissionService } from 'app/core/api/services/permission.service';
 import { RoleService } from 'app/core/api/services/role.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { RoleListSkeletonComponent } from 'app/core/components/role-list-skeleton/role-list-skeleton.component';
 import { injectRoleSelection, RoleNode } from 'app/core/components/role-selection/role-selection';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { groupRolesByScope, RoleGroup } from 'app/core/pages/role-list/role-list.utils';
@@ -54,6 +55,7 @@ function toScopeNode(group: RoleGroup, expanded: boolean): ScopeNode {
     TemplateItemDirective,
     ItemCountComponent,
     LoadErrorComponent,
+    RoleListSkeletonComponent,
     RoleDetailComponent,
   ],
   templateUrl: './role-list.component.html',
@@ -70,6 +72,7 @@ export class RoleListComponent implements HasUnsavedChanges {
   private readonly tree = viewChild(Tree);
   private readonly detail = viewChild(RoleDetailComponent);
 
+  protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
   protected readonly roles = signal<RoleResponse[]>([]);
   protected readonly catalog = signal<PermissionGroup[]>([]);
@@ -98,6 +101,7 @@ export class RoleListComponent implements HasUnsavedChanges {
   }
 
   protected loadData() {
+    this.loading.set(true);
     this.loadFailed.set(false);
     forkJoin({
       roles: this.roleService.getAllRoles(),
@@ -106,8 +110,12 @@ export class RoleListComponent implements HasUnsavedChanges {
       next: ({ roles, catalog }) => {
         this.roles.set(roles);
         this.catalog.set(catalog);
+        this.loading.set(false);
       },
-      error: () => this.loadFailed.set(true),
+      error: () => {
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
     });
   }
 

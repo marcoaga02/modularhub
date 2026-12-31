@@ -34,9 +34,7 @@
     </p-iconfield>
     <div class="flex h-80 flex-col overflow-y-auto">
       @if (loading()) {
-        <div class="flex justify-center p-10">
-          <p-progress-spinner />
-        </div>
+        <app-loading-spinner />
       } @else if (candidates(); as candidates) {
         @for (candidate of shownCandidates(); track candidate.userId) {
           <label

@@ -6,8 +6,8 @@ import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
+import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { RoleSummary } from 'app/core/api/generated';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
@@ -23,7 +23,15 @@ export type UserRolesFormConfig = { user: UserResponse };
 
 @Component({
   selector: 'app-user-roles-form',
-  imports: [ReactiveFormsModule, TranslatePipe, Avatar, Button, Checkbox, ProgressSpinner, Tag],
+  imports: [
+    ReactiveFormsModule,
+    TranslatePipe,
+    Avatar,
+    Button,
+    Checkbox,
+    LoadingSpinnerComponent,
+    Tag,
+  ],
   templateUrl: './user-roles-form.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })

@@ -15,87 +15,98 @@
     />
   </div>
 
-  @if (loading()) {
-    <div class="flex justify-center py-12">
-      <p-progress-spinner />
-    </div>
-  } @else {
-    <div class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content">
-      <p-table
-        class="min-h-0"
-        [value]="rows()"
-        dataKey="userId"
-        [scrollable]="true"
-        scrollHeight="flex"
-      >
-        <ng-template #header>
-          <tr>
-            <th scope="col">{{ 'model.project-member.name' | translate }}</th>
-            <th scope="col">{{ 'model.project-member.username' | translate }}</th>
-            <th scope="col" class="w-44">{{ 'model.project-member.role' | translate }}</th>
-            <th scope="col" class="w-0"></th>
-          </tr>
-        </ng-template>
-        <ng-template #body [appTemplateItem]="rows()" let-member>
-          <tr>
-            <td>
-              <div class="flex items-center gap-3">
-                <p-avatar
-                  shape="circle"
-                  class="shrink-0"
-                  [class]="member.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
-                  [label]="member.initials"
-                />
-                <span class="font-medium">{{ member.fullName }}</span>
-                @if (member.isCurrentUser) {
-                  <p-tag
-                    severity="secondary"
-                    [value]="'modules.taskdule.pages.project-members.you' | translate"
-                  />
-                }
-              </div>
-            </td>
-            <td class="text-muted">{{ member.username }}</td>
-            <td>
-              <p-tag
-                severity="secondary"
-                class="border bg-content"
-                [value]="member.role | roleName"
+  <div
+    class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-content"
+    [class.animate-appear]="loading()"
+  >
+    <p-table
+      class="min-h-0"
+      [value]="rows()"
+      dataKey="userId"
+      [scrollable]="true"
+      scrollHeight="flex"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col">{{ 'model.project-member.name' | translate }}</th>
+          <th scope="col">{{ 'model.project-member.username' | translate }}</th>
+          <th scope="col" class="w-44">{{ 'model.project-member.role' | translate }}</th>
+          <th scope="col" class="w-0"></th>
+        </tr>
+      </ng-template>
+      <ng-template #body [appTemplateItem]="rows()" let-member>
+        <tr>
+          <td>
+            <div class="flex items-center gap-3">
+              <p-avatar
+                shape="circle"
+                class="shrink-0"
+                [class]="member.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
+                [label]="member.initials"
               />
-            </td>
-            <td>
-              @if (member.canManage) {
-                <span
-                  [pTooltip]="'modules.taskdule.pages.project-members.only-admin' | translate"
-                  [tooltipDisabled]="!member.isOnlyAdmin"
-                  tooltipPosition="left"
-                >
-                  <p-button
-                    icon="pi pi-ellipsis-h"
-                    size="small"
-                    severity="secondary"
-                    [text]="true"
-                    [disabled]="member.isOnlyAdmin"
-                    [ariaLabel]="'general.button.label.more' | translate"
-                    (onClick)="menu.toggle($event)"
-                  />
-                </span>
-                <p-menu #menu [model]="member.menuItems" [popup]="true" appendTo="body">
-                  <ng-template #item let-item>
-                    <span
-                      class="flex items-center gap-2 px-3 py-2"
-                      [class.text-danger]="item.danger"
-                    >
-                      <i [class]="item.icon"></i>
-                      {{ item.label | translate }}
-                    </span>
-                  </ng-template>
-                </p-menu>
+              <span class="font-medium">{{ member.fullName }}</span>
+              @if (member.isCurrentUser) {
+                <p-tag
+                  severity="secondary"
+                  [value]="'modules.taskdule.pages.project-members.you' | translate"
+                />
               }
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </div>
-  }
+            </div>
+          </td>
+          <td class="text-muted">{{ member.username }}</td>
+          <td>
+            <p-tag
+              severity="secondary"
+              class="border bg-content"
+              [value]="member.role | roleName"
+            />
+          </td>
+          <td>
+            @if (member.canManage) {
+              <span
+                [pTooltip]="'modules.taskdule.pages.project-members.only-admin' | translate"
+                [tooltipDisabled]="!member.isOnlyAdmin"
+                tooltipPosition="left"
+              >
+                <p-button
+                  icon="pi pi-ellipsis-h"
+                  size="small"
+                  severity="secondary"
+                  [text]="true"
+                  [disabled]="member.isOnlyAdmin"
+                  [ariaLabel]="'general.button.label.more' | translate"
+                  (onClick)="menu.toggle($event)"
+                />
+              </span>
+              <p-menu #menu [model]="member.menuItems" [popup]="true" appendTo="body">
+                <ng-template #item let-item>
+                  <span class="flex items-center gap-2 px-3 py-2" [class.text-danger]="item.danger">
+                    <i [class]="item.icon"></i>
+                    {{ item.label | translate }}
+                  </span>
+                </ng-template>
+              </p-menu>
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        @if (loading()) {
+          @for (row of skeletonRows; track row) {
+            <tr>
+              <td>
+                <div class="flex items-center gap-3">
+                  <p-skeleton shape="circle" size="2rem" />
+                  <p-skeleton width="10rem" />
+                </div>
+              </td>
+              <td><p-skeleton width="6rem" /></td>
+              <td><p-skeleton width="7rem" height="1.5rem" /></td>
+              <td></td>
+            </tr>
+          }
+        }
+      </ng-template>
+    </p-table>
+  </div>
 }

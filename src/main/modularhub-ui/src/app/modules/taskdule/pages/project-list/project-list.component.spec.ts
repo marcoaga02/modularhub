@@ -10,6 +10,7 @@ import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { Paginator } from 'primeng/paginator';
 import { SelectButton } from 'primeng/selectbutton';
+import { Skeleton } from 'primeng/skeleton';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { HttpHeader } from 'app/core/api/http-header';
@@ -173,6 +174,10 @@ describe('ProjectListComponent', () => {
     return projectService.getProjects.mock.lastCall![0];
   }
 
+  function isSkeletonShown(): boolean {
+    return fixture.debugElement.query(By.directive(Skeleton)) !== null;
+  }
+
   describe('loading', () => {
     it('should load the first page and show the projects with their total', async () => {
       projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
@@ -183,6 +188,27 @@ describe('ProjectListComponent', () => {
       expect(lastCriteria().size).toBe(PAGE_SIZE);
       expect(shownProjects()).toEqual([modularHub, homelab]);
       expect(paginator().totalRecords).toBe(42);
+    });
+
+    it('should show the skeleton only until the first projects arrive', async () => {
+      const firstPage = new Subject<HttpResponse<ProjectResponse[] | null>>();
+      projectService.getProjects.mockReturnValue(firstPage);
+      await setUp();
+      expect(isSkeletonShown()).toBe(true);
+      firstPage.next(
+        new HttpResponse({
+          body: [modularHub, homelab],
+          headers: new HttpHeaders({ [HttpHeader.TotalCount]: '42' }),
+        }),
+      );
+      await fixture.whenStable();
+      projectService.getProjects.mockReturnValue(new Subject());
+
+      paginator().onPageChange.emit({ first: PAGE_SIZE, rows: PAGE_SIZE });
+      await fixture.whenStable();
+
+      expect(isSkeletonShown()).toBe(false);
+      expect(shownProjects()).toEqual([modularHub, homelab]);
     });
 
     it('should load the page requested by the paginator', async () => {

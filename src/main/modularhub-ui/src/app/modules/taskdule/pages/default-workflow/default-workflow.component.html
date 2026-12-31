@@ -31,9 +31,7 @@
   </p-message>
 
   @if (loading()) {
-    <div class="flex justify-center py-12">
-      <p-progress-spinner />
-    </div>
+    <app-workflow-skeleton />
   } @else {
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <app-workflow-states

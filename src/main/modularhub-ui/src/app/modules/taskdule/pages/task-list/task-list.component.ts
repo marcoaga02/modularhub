@@ -35,6 +35,7 @@ import { ItemCountComponent } from 'app/core/components/item-count/item-count.co
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { NotificationService } from 'app/core/utils/services/notification.service';
+import { range } from 'app/core/utils/functions/collection.utils';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -118,7 +119,7 @@ export class TaskListComponent {
   protected readonly canCreate = this.project.permissions.includes(ProjectPermission.TaskCreate);
   protected readonly canUpdate = this.project.permissions.includes(ProjectPermission.TaskUpdate);
   protected readonly views = TASK_VIEWS;
-  protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
+  protected readonly skeletonRows = range(SKELETON_ROWS);
   protected readonly noCriteria = NO_TASK_CRITERIA;
   protected readonly trackById = (_: number, { id }: TaskResponse) => id;
 

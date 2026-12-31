@@ -3,7 +3,6 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
 import { finalize, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
@@ -32,6 +31,7 @@ import {
   WorkflowStateEditorComponent,
   WorkflowStateUpdate,
 } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.component';
+import { WorkflowSkeletonComponent } from 'app/modules/taskdule/pages/workflow-skeleton/workflow-skeleton.component';
 import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
 import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-queue.utils';
@@ -41,12 +41,12 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
   imports: [
     TranslatePipe,
     Button,
-    ProgressSpinner,
     Tag,
     ItemCountComponent,
     LoadErrorComponent,
     WorkflowStateCreateComponent,
     WorkflowStateEditorComponent,
+    WorkflowSkeletonComponent,
     WorkflowStateViewComponent,
     WorkflowStatesComponent,
   ],

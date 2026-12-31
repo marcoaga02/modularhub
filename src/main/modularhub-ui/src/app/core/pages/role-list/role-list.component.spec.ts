@@ -1,13 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { Button } from 'primeng/button';
 import { TreeNode } from 'primeng/api';
 import { Tree } from 'primeng/tree';
 import { RoleListComponent } from 'app/core/pages/role-list/role-list.component';
 import { RoleService } from 'app/core/api/services/role.service';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { RoleListSkeletonComponent } from 'app/core/components/role-list-skeleton/role-list-skeleton.component';
 import { PermissionService } from 'app/core/api/services/permission.service';
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
@@ -150,6 +151,10 @@ describe('RoleListComponent', () => {
     await fixture.whenStable();
   }
 
+  function isSkeletonShown(): boolean {
+    return fixture.debugElement.query(By.directive(RoleListSkeletonComponent)) !== null;
+  }
+
   function loadError(): LoadErrorComponent | undefined {
     return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
   }
@@ -164,6 +169,20 @@ describe('RoleListComponent', () => {
 
     expect(roleService.getAllRoles).toHaveBeenCalledOnce();
     expect(permissionService.getPermissionCatalog).toHaveBeenCalledOnce();
+  });
+
+  it('should show the skeleton instead of an empty tree until the roles arrive', async () => {
+    const roles = new Subject<RoleResponse[]>();
+    await render(roles);
+    expect(isSkeletonShown()).toBe(true);
+    expect(tree()).toBeUndefined();
+
+    roles.next([admin]);
+    roles.complete();
+    await fixture.whenStable();
+
+    expect(isSkeletonShown()).toBe(false);
+    expect(tree()).toBeDefined();
   });
 
   it('should pass the roles grouped by scope to the tree', async () => {
