@@ -770,7 +770,7 @@
       "TASK_UPDATE": "Modifica nome, descrizione, priorità, stato, assegnatario e ordine dei task (include la consultazione)",
       "TASK_DELETE": "Elimina qualsiasi task (include la consultazione)",
       "WORKFLOW_MANAGE": "Configura stati e transizioni del progetto (include la consultazione)",
-      "MEMBER_MANAGE": "Aggiunge e toglie membri e ne cambia il ruolo, anche in Amministratore (include la consultazione)",
+      "MEMBER_MANAGE": "Aggiunge e toglie membri e ne cambia il ruolo, esclusi gli Amministratori (include la consultazione)",
       "PROJECT_UPDATE": "Modifica nome e descrizione del progetto (include la consultazione)"
     },
     "provider-descriptions": {

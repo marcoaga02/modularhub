@@ -31,6 +31,7 @@ describe('ProjectRoleOptionsComponent', () => {
     });
     fixture = TestBed.createComponent(ProjectRoleOptionsComponent);
     fixture.componentRef.setInput('control', new FormControl<UUID | null>(null));
+    fixture.componentRef.setInput('canAssignAdmin', true);
   }
 
   function offeredIds(): UUID[] {

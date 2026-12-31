@@ -21,11 +21,14 @@ export class ProjectRoleOptionsComponent {
   private readonly currentLang = injectCurrentLang();
 
   readonly control = input.required<FormControl<UUID> | FormControl<UUID | null>>();
+  readonly canAssignAdmin = input.required<boolean>();
 
   protected readonly loading = signal(true);
   private readonly roles = signal<ProjectRoleResponse[]>([]);
 
-  protected readonly options = computed(() => toRoleOptions(this.roles(), this.currentLang()));
+  protected readonly options = computed(() =>
+    toRoleOptions(this.roles(), this.currentLang(), this.canAssignAdmin()),
+  );
 
   constructor() {
     inject(ProjectRoleService)

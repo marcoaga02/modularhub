@@ -34,6 +34,7 @@ import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectAdminRole
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -224,6 +225,32 @@ class ProjectAccessServiceTest {
             givenRole(null);
 
             assertNotFound(() -> projectAccessService.getAdministeredProjectWithLock(projectUuid));
+        }
+    }
+
+    @Nested
+    class RequireAdmin {
+
+        @Test
+        void requireAdmin_shouldAcceptAnAdminOfTheProject() {
+            givenRole(ADMIN);
+
+            assertThatCode(() -> projectAccessService.requireAdmin(project)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void requireAdmin_shouldThrowForbidden_whenUserHasEveryPermissionButIsNotAdmin() {
+            givenRole(projectRole("almost-admin", ProjectPermission.values()));
+
+            assertError(() -> projectAccessService.requireAdmin(project),
+                    ProjectAdminRequiredException.class, TaskduleExceptionCodes.Model.Project.ADMIN_REQUIRED);
+        }
+
+        @Test
+        void requireAdmin_shouldThrowNotFound_whenUserIsNotAMember() {
+            givenRole(null);
+
+            assertNotFound(() -> projectAccessService.requireAdmin(project));
         }
     }
 

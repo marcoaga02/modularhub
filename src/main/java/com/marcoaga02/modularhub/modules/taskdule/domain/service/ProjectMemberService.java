@@ -115,6 +115,10 @@ public class ProjectMemberService {
         }
 
         ProjectRole role = projectRoleService.getRole(dto.getRoleId());
+        if (role.isAdmin()) {
+            projectAccessService.requireAdmin(project);
+        }
+
         List<ProjectMember> members = users.stream().map(user -> newMember(project, user, role)).toList();
 
         return projectMemberRepository.saveAll(members).stream()
@@ -128,6 +132,9 @@ public class ProjectMemberService {
         ProjectMember member = findMemberForChange(projectUuid, userUuid);
         ProjectRole role = projectRoleService.getRole(dto.getRoleId());
 
+        if (role.isAdmin() || member.getRole().isAdmin()) {
+            projectAccessService.requireAdmin(member.getProject());
+        }
         if (!role.isAdmin()) {
             requireAnotherActiveAdminIfAdmin(member);
         }
@@ -141,6 +148,9 @@ public class ProjectMemberService {
     public void removeMember(String projectUuid, String userUuid) {
         ProjectMember member = findMemberForChange(projectUuid, userUuid);
 
+        if (member.getRole().isAdmin()) {
+            projectAccessService.requireAdmin(member.getProject());
+        }
         requireAnotherActiveAdminIfAdmin(member);
 
         taskRepository.unassign(member.getProject(), member.getUser());

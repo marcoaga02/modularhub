@@ -9,16 +9,29 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { ProjectMemberCandidateResponse } from 'app/modules/taskdule/api/generated';
+import {
+  ProjectMemberCandidateResponse,
+  ProjectResponse,
+} from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectMemberAddComponent } from 'app/modules/taskdule/pages/project-member-add/project-member-add.component';
-import { ADMIN_ROLE, MEMBER_ROLE } from 'app/modules/taskdule/utils/testing/project-role.fixtures';
+import {
+  ADMIN_PERMISSIONS,
+  ADMIN_ROLE,
+  MEMBER_ROLE,
+} from 'app/modules/taskdule/utils/testing/project-role.fixtures';
 
 describe('ProjectMemberAddComponent', () => {
   const ADD = 'modules.taskdule.pages.project-member-add.add';
   const CANCEL = 'general.button.label.cancel';
-  const projectId = 'project-id' as UUID;
+  const project: ProjectResponse = {
+    id: 'project-id' as UUID,
+    name: 'ModularHub',
+    code: 'MH',
+    role: ADMIN_ROLE,
+    permissions: ADMIN_PERMISSIONS,
+  };
   const mario = candidate('Mario', 'Rossi');
   const luisa = candidate('Luisa', 'Bianchi');
   const added = [{ ...mario, role: MEMBER_ROLE }];
@@ -53,7 +66,7 @@ describe('ProjectMemberAddComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        { provide: DynamicDialogConfig, useValue: { data: { projectId } } },
+        { provide: DynamicDialogConfig, useValue: { data: { project } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: ProjectMemberService, useValue: projectMemberService },
         { provide: ProjectRoleService, useValue: { getRoles: () => of([]) } },
@@ -99,7 +112,7 @@ describe('ProjectMemberAddComponent', () => {
   it('should start with nobody and no role selected', async () => {
     await setUp();
 
-    expect(projectMemberService.getCandidates).toHaveBeenCalledWith(projectId);
+    expect(projectMemberService.getCandidates).toHaveBeenCalledWith(project.id);
     expect(shownIds()).toEqual([luisa.userId, mario.userId]);
     expect(form().value).toEqual({ userIds: [], roleId: null });
   });
@@ -121,7 +134,7 @@ describe('ProjectMemberAddComponent', () => {
 
     await click(ADD);
 
-    expect(projectMemberService.addMembers).toHaveBeenCalledWith(projectId, value);
+    expect(projectMemberService.addMembers).toHaveBeenCalledWith(project.id, value);
     expect(closedWith).toEqual([added]);
   });
 

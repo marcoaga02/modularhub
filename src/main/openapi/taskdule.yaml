@@ -340,7 +340,7 @@ paths:
       tags:
         - ProjectMember
       operationId: addProjectMembers
-      description: Adds active users with at least one Taskdule permission, all with the same role; when one of them cannot be added nobody is. Requires the MEMBER_MANAGE permission in the project
+      description: Adds active users with at least one Taskdule permission, all with the same role; when one of them cannot be added nobody is. Requires the MEMBER_MANAGE permission in the project; only an admin of the project can assign the admin role
       requestBody:
         required: true
         content:
@@ -376,7 +376,7 @@ paths:
       tags:
         - ProjectMember
       operationId: updateProjectMember
-      description: Changes the role of the member; requires the MEMBER_MANAGE permission in the project, which must keep an active admin
+      description: Changes the role of the member; requires the MEMBER_MANAGE permission in the project, which must keep an active admin. Only an admin of the project can change the role of an admin or assign the admin role
       requestBody:
         required: true
         content:
@@ -404,7 +404,7 @@ paths:
       tags:
         - ProjectMember
       operationId: removeProjectMember
-      description: Removes the member; requires the MEMBER_MANAGE permission in the project, which must keep an active admin
+      description: Removes the member; requires the MEMBER_MANAGE permission in the project, which must keep an active admin. Only an admin of the project can remove an admin
       responses:
         '204':
           description: Member removed

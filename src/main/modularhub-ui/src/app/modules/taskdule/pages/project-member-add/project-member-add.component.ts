@@ -15,13 +15,16 @@ import { retry } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
-import { ProjectMemberCandidateResponse } from 'app/modules/taskdule/api/generated';
+import {
+  ProjectMemberCandidateResponse,
+  ProjectResponse,
+} from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
 import { filterPeople } from 'app/modules/taskdule/utils/functions/people.utils';
 
 export interface ProjectMemberAddConfig {
-  projectId: UUID;
+  project: ProjectResponse;
 }
 
 @Component({
@@ -49,7 +52,7 @@ export class ProjectMemberAddComponent {
   private readonly ref = inject(DynamicDialogRef);
   private readonly projectMemberService = inject(ProjectMemberService);
 
-  private readonly projectId = this.config.data!.projectId;
+  protected readonly project = this.config.data!.project;
   protected readonly getFullName = getFullName;
   protected readonly getInitials = getInitials;
   protected readonly membersForm = inject(FormBuilder).nonNullable.group({
@@ -68,7 +71,7 @@ export class ProjectMemberAddComponent {
 
   constructor() {
     this.projectMemberService
-      .getCandidates(this.projectId)
+      .getCandidates(this.project.id)
       .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
       .subscribe({
         next: (candidates) => {
@@ -91,7 +94,7 @@ export class ProjectMemberAddComponent {
 
     const { userIds, roleId } = this.membersForm.getRawValue();
     this.saving.set(true);
-    this.projectMemberService.addMembers(this.projectId, { userIds, roleId: roleId! }).subscribe({
+    this.projectMemberService.addMembers(this.project.id, { userIds, roleId: roleId! }).subscribe({
       next: (added) => this.ref.close(added),
       error: () => this.saving.set(false),
     });

@@ -770,7 +770,7 @@
       "TASK_UPDATE": "Edit the name, description, priority, state, assignee and order of tasks (includes viewing)",
       "TASK_DELETE": "Delete any task (includes viewing)",
       "WORKFLOW_MANAGE": "Configure the states and transitions of the project (includes viewing)",
-      "MEMBER_MANAGE": "Add and remove members and change their role, even to Administrator (includes viewing)",
+      "MEMBER_MANAGE": "Add and remove members and change their role, except for Administrators (includes viewing)",
       "PROJECT_UPDATE": "Edit the name and description of the project (includes viewing)"
     },
     "provider-descriptions": {

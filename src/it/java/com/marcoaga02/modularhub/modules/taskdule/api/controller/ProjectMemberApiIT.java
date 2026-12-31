@@ -8,6 +8,7 @@ import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
 import com.marcoaga02.modularhub.core.domain.repository.UserRepository;
 import com.marcoaga02.modularhub.modules.taskdule.api.exception.TaskduleExceptionCodes;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
+import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectPermission;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Task;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.WorkflowState;
@@ -38,6 +39,7 @@ import java.util.stream.Stream;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
+import static com.marcoaga02.modularhub.fixture.ProjectFixtures.projectRole;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.assigned;
 import static com.marcoaga02.modularhub.fixture.TaskFixtures.task;
 import static com.marcoaga02.modularhub.fixture.UserFixtures.user;
@@ -110,6 +112,9 @@ class ProjectMemberApiIT extends BaseApiIT {
         projectMemberRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
+        projectRoleRepository.deleteAll(projectRoleRepository.findAll().stream()
+                .filter(role -> !role.equals(admin) && !role.equals(memberRole))
+                .toList());
     }
 
     @Nested
@@ -180,11 +185,34 @@ class ProjectMemberApiIT extends BaseApiIT {
             assertThat(roleOf(dario)).isNull();
         }
 
+        @Test
+        void addProjectMembers_shouldReturnForbiddenAndAddNobody_whenANonAdminAssignsTheAdminRole() throws Exception {
+            User manager = saveMemberManager();
+
+            assertAdminRequired(add(admin, carla).with(as(manager)));
+
+            assertThat(roleOf(carla)).isNull();
+        }
+
+        @Test
+        void addProjectMembers_shouldAddTheMember_whenANonAdminAssignsAnotherRole() throws Exception {
+            User manager = saveMemberManager();
+
+            mockMvc.perform(add(carla).with(as(manager)))
+                    .andExpect(status().isCreated());
+
+            assertThat(roleOf(carla)).isEqualTo(memberRole);
+        }
+
         private MockHttpServletRequestBuilder add(User... users) {
+            return add(memberRole, users);
+        }
+
+        private MockHttpServletRequestBuilder add(ProjectRole role, User... users) {
             String userIds = Stream.of(users).map(user -> "\"%s\"".formatted(user.getUuid()))
                     .collect(Collectors.joining(", "));
             return post(MEMBERS, alpha.getUuid()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"userIds\": [%s], \"roleId\": \"%s\"}".formatted(userIds, memberRole.getUuid()));
+                    .content("{\"userIds\": [%s], \"roleId\": \"%s\"}".formatted(userIds, role.getUuid()));
         }
     }
 
@@ -207,6 +235,49 @@ class ProjectMemberApiIT extends BaseApiIT {
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.ProjectMember.LAST_ADMIN));
 
             assertThat(roleOf(anna)).isEqualTo(admin);
+        }
+    }
+
+    @Nested
+    class ManageAdmins {
+
+        private User manager;
+
+        @BeforeEach
+        void setUp() {
+            manager = saveMemberManager();
+            projectMemberRepository.save(member(alpha, carla, admin));
+        }
+
+        @Test
+        void updateProjectMember_shouldReturnForbiddenAndKeepTheRole_whenANonAdminPromotesThemselves() throws Exception {
+            ProjectRole managerRole = roleOf(manager);
+
+            assertAdminRequired(changeRole(manager, admin).with(as(manager)));
+
+            assertThat(roleOf(manager)).isEqualTo(managerRole);
+        }
+
+        @Test
+        void updateProjectMember_shouldReturnForbiddenAndKeepTheRole_whenANonAdminDemotesAnAdmin() throws Exception {
+            assertAdminRequired(changeRole(anna, memberRole).with(as(manager)));
+
+            assertThat(roleOf(anna)).isEqualTo(admin);
+        }
+
+        @Test
+        void removeProjectMember_shouldReturnForbiddenAndKeepTheMember_whenANonAdminRemovesAnAdmin() throws Exception {
+            assertAdminRequired(delete(MEMBER, alpha.getUuid(), anna.getUuid()).with(as(manager)));
+
+            assertThat(roleOf(anna)).isEqualTo(admin);
+        }
+
+        @Test
+        void removeProjectMember_shouldRemoveTheMember_whenANonAdminRemovesANonAdmin() throws Exception {
+            mockMvc.perform(delete(MEMBER, alpha.getUuid(), bruno.getUuid()).with(as(manager)))
+                    .andExpect(status().isNoContent());
+
+            assertThat(roleOf(bruno)).isNull();
         }
     }
 
@@ -302,6 +373,12 @@ class ProjectMemberApiIT extends BaseApiIT {
         }
     }
 
+    private void assertAdminRequired(MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.Project.ADMIN_REQUIRED));
+    }
+
     private MockHttpServletRequestBuilder changeRole(User user, ProjectRole role) {
         return put(MEMBER, alpha.getUuid(), user.getUuid()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"roleId\": \"%s\"}".formatted(role.getUuid()));
@@ -309,6 +386,13 @@ class ProjectMemberApiIT extends BaseApiIT {
 
     private ProjectRole roleOf(User user) {
         return projectMemberRepository.findRole(alpha, user.getIdentityId()).orElse(null);
+    }
+
+    private User saveMemberManager() {
+        User user = saveUser("dario");
+        ProjectRole role = projectRoleRepository.save(projectRole("manager", ProjectPermission.MEMBER_MANAGE));
+        projectMemberRepository.save(member(alpha, user, role));
+        return user;
     }
 
     private User saveUser(String key) {

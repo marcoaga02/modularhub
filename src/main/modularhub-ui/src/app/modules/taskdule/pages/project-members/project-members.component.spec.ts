@@ -8,7 +8,7 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Table } from 'primeng/table';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
@@ -51,7 +51,7 @@ describe('ProjectMembersComponent', () => {
   }
 
   let fixture: ComponentFixture<ProjectMembersComponent>;
-  let route: { snapshot: { data: { project: ProjectResponse } } };
+  let route: { data: BehaviorSubject<{ project: ProjectResponse }> };
   let router: { navigate: Mock; navigateByUrl: Mock };
   let dialogClose: Subject<unknown>;
   let dialogService: {
@@ -61,7 +61,7 @@ describe('ProjectMembersComponent', () => {
   let messages: ToastMessageOptions[];
 
   beforeEach(() => {
-    route = { snapshot: { data: { project } } };
+    route = { data: new BehaviorSubject({ project }) };
     router = { navigate: vi.fn(), navigateByUrl: vi.fn() };
     dialogClose = new Subject();
     dialogService = { open: vi.fn(() => ({ onClose: dialogClose })) };
@@ -104,6 +104,14 @@ describe('ProjectMembersComponent', () => {
   function shownIds(): UUID[] {
     const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
     return table.value.map((row: ProjectMemberResponse) => row.userId);
+  }
+
+  function manageableIds(): UUID[] {
+    const menus = fixture.debugElement
+      .queryAll(By.directive(Menu))
+      .map((debug) => (debug.componentInstance as Menu).model);
+    const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    return table.value.filter((row) => menus.includes(row.menuItems)).map((row) => row.userId);
   }
 
   function buttons(): Button[] {
@@ -160,6 +168,16 @@ describe('ProjectMembersComponent', () => {
         .map((button) => button.disabled);
       expect(disabled).toEqual([true, false]);
     });
+
+    it('should offer the actions on an admin only to an admin', async () => {
+      await setUp();
+      expect(manageableIds()).toEqual([me.userId, bruno.userId, carla.userId]);
+
+      route.data.next({ project: { ...project, role: MEMBER_ROLE } });
+      await fixture.whenStable();
+
+      expect(manageableIds()).toEqual([bruno.userId]);
+    });
   });
 
   describe('add', () => {
@@ -167,7 +185,7 @@ describe('ProjectMembersComponent', () => {
       await setUp();
       addClick();
       expect(dialogService.open.mock.lastCall![0]).toBe(ProjectMemberAddComponent);
-      expect(dialogService.open.mock.lastCall![1].data).toEqual({ projectId: project.id });
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({ project });
 
       await closeWith(undefined);
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);

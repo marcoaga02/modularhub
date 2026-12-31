@@ -1,5 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MenuItem, MessageService } from 'primeng/api';
@@ -11,7 +11,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
-import { retry } from 'rxjs';
+import { map, retry } from 'rxjs';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
@@ -34,7 +34,10 @@ import {
   ProjectMemberRoleComponent,
   ProjectMemberRoleConfig,
 } from 'app/modules/taskdule/pages/project-member-role/project-member-role.component';
-import { isOnlyAdmin } from 'app/modules/taskdule/pages/project-members/project-members.utils';
+import {
+  canManageMember,
+  isOnlyAdmin,
+} from 'app/modules/taskdule/pages/project-members/project-members.utils';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
 
 @Component({
@@ -65,7 +68,10 @@ export class ProjectMembersComponent {
   private readonly accountService = inject(AccountService);
   private readonly projectMemberService = inject(ProjectMemberService);
 
-  private readonly project: ProjectResponse = this.route.snapshot.data['project'];
+  private readonly project = toSignal(
+    this.route.data.pipe(map((data): ProjectResponse => data['project'])),
+    { requireSync: true },
+  );
 
   protected readonly loading = signal(true);
   private readonly members = signal<ProjectMemberResponse[]>([]);
@@ -76,6 +82,7 @@ export class ProjectMembersComponent {
       fullName: getFullName(member.firstname, member.lastname),
       initials: getInitials(member.firstname, member.lastname),
       isCurrentUser: this.isCurrentUser(member),
+      canManage: canManageMember(member, this.project()),
       isOnlyAdmin: isOnlyAdmin(member, this.members()),
       menuItems: this.menuItemsOf(member),
     })),
@@ -89,7 +96,7 @@ export class ProjectMembersComponent {
     this.dialogService
       .open<ProjectMemberAddComponent, ProjectMemberAddConfig>(ProjectMemberAddComponent, {
         ...FORM_DIALOG_CONFIG,
-        data: { projectId: this.project.id },
+        data: { project: this.project() },
       })
       ?.onClose.subscribe((added: ProjectMemberResponse[] | undefined) => {
         if (added) {
@@ -104,7 +111,7 @@ export class ProjectMembersComponent {
       .open<ProjectMemberRoleComponent, ProjectMemberRoleConfig>(ProjectMemberRoleComponent, {
         ...FORM_DIALOG_CONFIG,
         width: '32rem',
-        data: { project: this.project, member },
+        data: { project: this.project(), member },
       })
       ?.onClose.subscribe((updated: ProjectMemberResponse | undefined) => {
         if (!updated) {
@@ -129,7 +136,7 @@ export class ProjectMembersComponent {
       .open<ProjectMemberRemoveComponent, ProjectMemberRemoveConfig>(ProjectMemberRemoveComponent, {
         ...FORM_DIALOG_CONFIG,
         width: '24rem',
-        data: { projectId: this.project.id, member, isCurrentUser },
+        data: { projectId: this.project().id, member, isCurrentUser },
       })
       ?.onClose.subscribe((removed: ProjectMemberResponse | undefined) => {
         if (!removed) {
@@ -168,7 +175,7 @@ export class ProjectMembersComponent {
 
   private loadMembers() {
     this.projectMemberService
-      .getMembers(this.project.id)
+      .getMembers(this.project().id)
       .pipe(
         retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
         takeUntilDestroyed(this.destroyRef),
