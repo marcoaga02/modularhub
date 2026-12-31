@@ -73,6 +73,10 @@ docker compose up -d
 This starts Postgres (port 5432), Keycloak (port 8090, admin console at `/admin`) and Mailpit (web UI on port 8025, SMTP
 on port 1025), with the development credentials already in place.
 
+To start again from scratch, for example after a change to the database schema, run `docker compose down -v` and then
+`docker compose up -d`. The `-v` flag deletes the Postgres volume, which holds both the application database and the
+Keycloak one: users, roles, projects and tasks are lost, and Keycloak imports the realm again.
+
 ### Keycloak realm
 
 On startup Keycloak imports the `modularhub` realm from `keycloak/import/modularhub-realm.json`, with:
@@ -120,12 +124,11 @@ The frontend responds on `http://localhost:4200`.
 ```
 
 This builds both the backend and the frontend and produces a single executable jar in `target/`, with the Angular app
-already compiled and served as a static resource by the backend. To run it, just have Postgres and Keycloak already up
-with `docker compose up -d` and then:
+already compiled and served as a static resource by the backend.
 
-```
-java -jar target/modularhub-0.0.1-SNAPSHOT.jar
-```
+The jar can't be used as a complete application yet: the production configuration of the frontend
+(`src/main/modularhub-ui/src/environments/environment.ts`) has no API and Keycloak addresses. Until then run the backend
+and `npm start` as described in [Running locally](#running-locally).
 
 If you want to skip the frontend build (for example to speed up a backend-only test cycle), pass `-Dskip.ui=true`:
 
@@ -161,5 +164,5 @@ npm run test:coverage
 ## Continuous integration
 
 - Jenkins (multibranch pipeline, `Jenkinsfile`) builds every push: `verify` with JaCoCo, coverage sent to Coveralls,
-  SonarQube analysis of backend and frontend on `develop`
+  SonarQube analysis of backend and frontend
 - GitHub Actions (`.github/workflows/pr.yml`) runs `verify` with mutation testing on pull requests

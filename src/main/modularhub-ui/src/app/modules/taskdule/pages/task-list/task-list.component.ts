@@ -26,7 +26,6 @@ import {
   map,
   merge,
   Observable,
-  retry,
   Subject,
   switchMap,
 } from 'rxjs';
@@ -35,7 +34,6 @@ import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -248,14 +246,14 @@ export class TaskListComponent {
   private loadWorkflow() {
     this.workflowService
       .getWorkflow(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe((workflow) => this.workflow.set(workflow));
   }
 
   private loadMembers() {
     this.projectMemberService
       .getMembers(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe((members) => this.members.set(members));
   }
 
@@ -263,7 +261,6 @@ export class TaskListComponent {
     this.loading.set(true);
 
     return this.taskService.getTasks(this.project.id, this.criteria()).pipe(
-      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
       catchError(() => {
         this.loading.set(false);
         return EMPTY;

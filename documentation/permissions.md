@@ -24,9 +24,9 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### Core (`CORE`)
 
-| Permission             | Allows                                                   | Endpoints                                 |
-|------------------------|----------------------------------------------------------|-------------------------------------------|
-| `CORE:ROLE_MANAGEMENT` | Viewing, creating and editing roles; reading the catalog | `/roles`, `/roles/{uuid}`, `/permissions` |
+| Permission             | Allows                                                             | Endpoints                                 |
+|------------------------|--------------------------------------------------------------------|-------------------------------------------|
+| `CORE:ROLE_MANAGEMENT` | Viewing, creating, editing and deleting roles; reading the catalog | `/roles`, `/roles/{uuid}`, `/permissions` |
 
 ### Taskdule (`TASKDULE`)
 

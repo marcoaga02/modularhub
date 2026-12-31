@@ -8,7 +8,6 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   ProjectMemberCandidateResponse,
   ProjectResponse,
@@ -56,10 +55,6 @@ describe('ProjectMemberAddComponent', () => {
       getCandidates: vi.fn().mockReturnValue(of([luisa, mario])),
       addMembers: vi.fn().mockReturnValue(of(added)),
     };
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   function createComponent() {
@@ -172,15 +167,10 @@ describe('ProjectMemberAddComponent', () => {
     expect(form().value.userIds).toEqual([mario.userId]);
   });
 
-  it('should stop loading when the candidates cannot be loaded', () => {
-    vi.useFakeTimers();
+  it('should stop loading when the candidates cannot be loaded', async () => {
     projectMemberService.getCandidates.mockReturnValue(throwError(() => new Error('unavailable')));
-    createComponent();
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.directive(ProgressSpinner))).not.toBeNull();
 
-    vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-    fixture.detectChanges();
+    await setUp();
 
     expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
     expect(shownIds()).toEqual([]);

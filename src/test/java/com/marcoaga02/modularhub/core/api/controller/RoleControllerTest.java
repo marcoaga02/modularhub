@@ -90,32 +90,6 @@ class RoleControllerTest extends BaseControllerTest {
     }
 
     @Nested
-    class GetRoleByUuid {
-
-        @Test
-        void getRoleByUuid_shouldReturnOkWithTheRole_whenRoleExists() throws Exception {
-            when(roleService.getRoleByUuid(ROLE_ID)).thenReturn(response());
-
-            perform(get(ROLE, ROLE_ID))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").value(ROLE_ID))
-                    .andExpect(jsonPath("$.translations[0].name").value(ROLE_NAME))
-                    .andExpect(jsonPath("$.userCount").value(3));
-
-            verify(roleService).getRoleByUuid(ROLE_ID);
-        }
-
-        @Test
-        void getRoleByUuid_shouldReturnNotFound_whenRoleDoesNotExist() throws Exception {
-            when(roleService.getRoleByUuid(ROLE_ID)).thenThrow(new RoleNotFoundException(ROLE_ID));
-
-            perform(get(ROLE, ROLE_ID))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.NOT_FOUND));
-        }
-    }
-
-    @Nested
     class CreateRole {
 
         @Test

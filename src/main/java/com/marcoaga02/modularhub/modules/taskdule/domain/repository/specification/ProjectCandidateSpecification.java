@@ -15,7 +15,7 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.Collection;
 import java.util.List;
 
-public class ProjectCandidateSpecification {
+public final class ProjectCandidateSpecification {
 
     private ProjectCandidateSpecification() {
     }

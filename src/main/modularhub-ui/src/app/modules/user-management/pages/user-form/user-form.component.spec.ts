@@ -7,8 +7,8 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserFormComponent } from 'app/modules/user-management/pages/user-form/user-form.component';
@@ -63,7 +63,7 @@ describe('UserFormComponent', () => {
     createUser: ReturnType<typeof vi.fn>;
     updateUser: ReturnType<typeof vi.fn>;
   };
-  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
 
   beforeEach(() => {
     ref = new DynamicDialogRef();
@@ -74,7 +74,7 @@ describe('UserFormComponent', () => {
       createUser: vi.fn().mockReturnValue(of(user)),
       updateUser: vi.fn().mockReturnValue(of(user)),
     };
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
   });
 
   function createComponent(userId?: UUID) {
@@ -152,15 +152,9 @@ describe('UserFormComponent', () => {
     });
 
     it('should close when the edited user cannot be loaded', async () => {
-      vi.useFakeTimers();
       userService.getUserById.mockReturnValue(throwError(() => new Error('unavailable')));
-      createComponent(user.id);
-      fixture.detectChanges();
-      expect(closedWith).toEqual([]);
 
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
-      vi.useRealTimers();
+      await setUp(user.id);
 
       expect(closedWith).toEqual([undefined]);
     });

@@ -15,7 +15,6 @@ import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -219,12 +218,8 @@ describe('TaskListComponent', () => {
 
     it('should stop loading when the tasks cannot be loaded', async () => {
       taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
-      vi.useFakeTimers();
-      await createComponent();
 
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await setUp();
 
       expect(fixture.debugElement.query(By.directive(Skeleton))).toBeNull();
       expect(shownTasks()).toBeUndefined();
@@ -274,7 +269,6 @@ describe('TaskListComponent', () => {
     it('should keep the filters working after a failed load', () => {
       taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
       filterBy(loginCriteria);
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
 
       taskService.getTasks.mockReturnValue(of(listOf([footer])));
       filterBy(footerCriteria);

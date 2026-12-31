@@ -9,6 +9,7 @@ import { Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   DefaultWorkflowResponse,
   DefaultWorkflowStateRequest,
@@ -56,7 +57,7 @@ describe('DefaultWorkflowComponent', () => {
 
   let fixture: ComponentFixture<DefaultWorkflowComponent>;
   let granted: string[];
-  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let defaultWorkflowService: {
     getWorkflow: Mock;
     createState: Mock;
@@ -68,10 +69,10 @@ describe('DefaultWorkflowComponent', () => {
 
   beforeEach(() => {
     granted = [TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE];
-    confirmDialog = {
-      confirm: vi.fn((_header: string, _message: string, accept: () => void) => accept()),
-      confirmDiscardChanges: vi.fn(),
-    };
+    confirmDialog = mockConfirmDialog();
+    confirmDialog.confirm.mockImplementation(
+      (_header: string, _message: string, accept: () => void) => accept(),
+    );
     defaultWorkflowService = {
       getWorkflow: vi.fn().mockReturnValueOnce(of(workflow)).mockReturnValue(of(reloaded)),
       createState: vi.fn().mockReturnValue(of(review)),

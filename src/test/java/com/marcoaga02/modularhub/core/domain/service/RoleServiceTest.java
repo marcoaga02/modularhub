@@ -199,48 +199,6 @@ class RoleServiceTest {
     }
 
     @Nested
-    class GetRoleByUuid {
-
-        @Test
-        void getRoleByUuid_shouldReturnTheRoleWithItsStoredPermissionsAndUserCount_whenCustomRoleExists() {
-            Role custom = role(ROLE_NAME, USERS);
-            mockExisting(custom);
-            mockToResponse(custom);
-            when(userRepository.countByRolesUuidAndDeletedOnIsNull(custom.getUuid())).thenReturn(2L);
-
-            RoleResponseDTO response = roleService.getRoleByUuid(custom.getUuid());
-
-            assertThat(response)
-                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getPermissions, RoleResponseDTO::getUserCount)
-                    .containsExactly(custom.getUuid(), Set.of(USERS), 2L);
-            verify(roleMapper).toResponse(custom);
-            verify(userRepository).countByRolesUuidAndDeletedOnIsNull(custom.getUuid());
-            verifyNoInteractions(permissionService);
-        }
-
-        @Test
-        void getRoleByUuid_shouldReturnThePermissionsOfTheProvider_whenRoleIsASystemRole() {
-            Role usersSystem = systemRole(USERS_NAMESPACE);
-            mockExisting(usersSystem);
-            mockToResponse(usersSystem);
-            when(permissionService.getSystemRolePermissions(USERS_NAMESPACE)).thenReturn(Set.of(USERS));
-
-            assertThat(roleService.getRoleByUuid(usersSystem.getUuid()).getPermissions()).containsExactly(USERS);
-            verify(permissionService).getSystemRolePermissions(USERS_NAMESPACE);
-        }
-
-        @Test
-        void getRoleByUuid_shouldThrowRoleNotFoundException_whenRoleDoesNotExist() {
-            when(roleRepository.findByUuid(UNKNOWN_UUID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> roleService.getRoleByUuid(UNKNOWN_UUID))
-                    .isInstanceOfSatisfying(RoleNotFoundException.class, ex ->
-                            assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Model.Role.NOT_FOUND));
-            verifyNoInteractions(roleMapper, permissionService, userRepository);
-        }
-    }
-
-    @Nested
     class CreateRole {
 
         @Test

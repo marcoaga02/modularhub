@@ -6,6 +6,7 @@ import { Button } from 'primeng/button';
 import { of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import { ProjectPermission, ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectRoleDetailComponent } from 'app/modules/taskdule/pages/project-role-detail/project-role-detail.component';
@@ -33,7 +34,7 @@ describe('ProjectRoleDetailComponent', () => {
 
   let fixture: ComponentFixture<ProjectRoleDetailComponent>;
   let projectRoleService: { createRole: Mock; updateRole: Mock; deleteRole: Mock };
-  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let saved: ProjectRoleResponse[];
   let deleted: ProjectRoleItem[];
   let cancelled: Mock<() => void>;
@@ -44,7 +45,7 @@ describe('ProjectRoleDetailComponent', () => {
       updateRole: vi.fn().mockReturnValue(of(MEMBER_ROLE_RESPONSE)),
       deleteRole: vi.fn().mockReturnValue(of(null)),
     };
-    confirmDialog = { confirm: vi.fn(), confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     saved = [];
     deleted = [];
     cancelled = vi.fn();

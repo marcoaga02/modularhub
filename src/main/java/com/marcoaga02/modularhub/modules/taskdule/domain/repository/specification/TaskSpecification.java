@@ -14,7 +14,7 @@ import java.util.List;
 
 import static com.marcoaga02.modularhub.core.util.SearchUtils.containsIgnoreCase;
 
-public class TaskSpecification {
+public final class TaskSpecification {
 
     private TaskSpecification() {
     }

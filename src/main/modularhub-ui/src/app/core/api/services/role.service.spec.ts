@@ -63,16 +63,6 @@ describe('RoleService', () => {
     expect(await result).toEqual([role]);
   });
 
-  it('should get a role by id', async () => {
-    const result = firstValueFrom(service.getRoleById(roleId));
-
-    const request = httpTesting.expectOne(`${apiUrl}/roles/${roleId}`);
-    expect(request.request.method).toBe('GET');
-    request.flush(role);
-
-    expect(await result).toEqual(role);
-  });
-
   it('should create a role', async () => {
     const result = firstValueFrom(service.createRole(createRequest));
 

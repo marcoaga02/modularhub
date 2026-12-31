@@ -6,7 +6,6 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { RadioButton } from 'primeng/radiobutton';
 import { Observable, of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
@@ -17,10 +16,6 @@ import {
 
 describe('ProjectRoleOptionsComponent', () => {
   let fixture: ComponentFixture<ProjectRoleOptionsComponent>;
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
 
   function createComponent(roles: Observable<ProjectRoleResponse[]>) {
     TestBed.configureTestingModule({
@@ -52,14 +47,9 @@ describe('ProjectRoleOptionsComponent', () => {
     expect(isLoading()).toBe(false);
   });
 
-  it('should stop loading when the roles cannot be loaded', () => {
-    vi.useFakeTimers();
+  it('should stop loading when the roles cannot be loaded', async () => {
     createComponent(throwError(() => new Error('unavailable')));
-    fixture.detectChanges();
-    expect(isLoading()).toBe(true);
-
-    vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(isLoading()).toBe(false);
   });

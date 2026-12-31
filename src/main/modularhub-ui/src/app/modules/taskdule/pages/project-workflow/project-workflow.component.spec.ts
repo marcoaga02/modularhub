@@ -9,6 +9,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   ProjectPermission,
   WorkflowResponse,
@@ -52,7 +53,7 @@ describe('ProjectWorkflowComponent', () => {
   let fixture: ComponentFixture<ProjectWorkflowComponent>;
   let permissions: ProjectPermission[];
   let confirmAccepted: boolean;
-  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let dialogService: {
     open: Mock<
       (
@@ -74,14 +75,14 @@ describe('ProjectWorkflowComponent', () => {
   beforeEach(() => {
     permissions = [ProjectPermission.WorkflowManage];
     confirmAccepted = true;
-    confirmDialog = {
-      confirm: vi.fn((_header: string, _message: string, accept: () => void) => {
+    confirmDialog = mockConfirmDialog();
+    confirmDialog.confirm.mockImplementation(
+      (_header: string, _message: string, accept: () => void) => {
         if (confirmAccepted) {
           accept();
         }
-      }),
-      confirmDiscardChanges: vi.fn(),
-    };
+      },
+    );
     dialogService = {
       open: vi.fn(() => {
         deleteDialogClose = new Subject();

@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { map, retry } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
@@ -18,8 +17,7 @@ import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { formSnapshot, requiredText } from 'app/core/utils/functions/form.utils';
+import { requiredText, trackFormChanges } from 'app/core/utils/functions/form.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserCreateRequest, UserResponse } from 'app/modules/user-management/api/generated';
@@ -98,11 +96,7 @@ export class UserFormComponent {
     },
     { validators: passwordsMatch },
   );
-  private readonly initialFormValue = signal(this.currentFormValue());
-  private readonly formValue = toSignal(
-    this.userForm.valueChanges.pipe(map(() => this.currentFormValue())),
-    { initialValue: this.initialFormValue() },
-  );
+  private readonly changes = trackFormChanges(this.userForm);
   protected readonly enabled = toSignal(this.userForm.controls.enabled.valueChanges, {
     initialValue: this.userForm.controls.enabled.value,
   });
@@ -115,19 +109,14 @@ export class UserFormComponent {
     const user = this.userEdited();
     return user ? getInitials(user.firstname, user.lastname) : '';
   });
-  protected readonly hasChanges = computed(() => this.formValue() !== this.initialFormValue());
+  protected readonly hasChanges = this.changes.hasChanges;
 
   constructor() {
     this.loadEditedUser();
   }
 
   protected onCancelClick() {
-    if (!this.hasChanges()) {
-      this.ref.close();
-      return;
-    }
-
-    this.confirmDialog.confirmDiscardChanges(() => this.ref.close());
+    this.confirmDialog.confirmLeave(this.hasChanges(), () => this.ref.close());
   }
 
   protected errorOf(field: keyof typeof this.userForm.controls): string | null {
@@ -188,23 +177,16 @@ export class UserFormComponent {
   }
 
   private loadUser(userId: UUID) {
-    this.userService
-      .getUserById(userId)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (user) => {
-          this.userEdited.set(user);
-          this.userForm.patchValue(toUserFormValue(user));
-          this.userForm.controls.password.disable();
-          this.userForm.controls.passwordConfirmation.disable();
-          this.initialFormValue.set(this.currentFormValue());
-          this.loading.set(false);
-        },
-        error: () => this.ref.close(),
-      });
-  }
-
-  private currentFormValue(): string {
-    return formSnapshot(this.userForm.getRawValue(), []);
+    this.userService.getUserById(userId).subscribe({
+      next: (user) => {
+        this.userEdited.set(user);
+        this.userForm.patchValue(toUserFormValue(user));
+        this.userForm.controls.password.disable();
+        this.userForm.controls.passwordConfirmation.disable();
+        this.changes.reset();
+        this.loading.set(false);
+      },
+      error: () => this.ref.close(),
+    });
   }
 }

@@ -12,7 +12,6 @@ import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   ProjectMemberResponse,
   ProjectResponse,
@@ -67,10 +66,6 @@ describe('ProjectMembersComponent', () => {
     dialogService = { open: vi.fn(() => ({ onClose: dialogClose })) };
     projectMemberService = { getMembers: vi.fn().mockReturnValue(of([me, bruno, carla])) };
     messages = [];
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   function createComponent() {
@@ -146,14 +141,10 @@ describe('ProjectMembersComponent', () => {
       expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
     });
 
-    it('should stop loading when the members cannot be loaded', () => {
-      vi.useFakeTimers();
+    it('should stop loading when the members cannot be loaded', async () => {
       projectMemberService.getMembers.mockReturnValue(throwError(() => new Error('unavailable')));
-      createComponent();
-      fixture.detectChanges();
 
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await setUp();
 
       expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
     });

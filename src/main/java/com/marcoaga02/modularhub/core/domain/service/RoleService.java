@@ -78,13 +78,6 @@ public class RoleService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
-    public RoleResponseDTO getRoleByUuid(String uuid) {
-        Role role = findRoleByUuid(uuid);
-
-        return toResponse(role, userRepository.countByRolesUuidAndDeletedOnIsNull(uuid));
-    }
-
     @Transactional
     public RoleResponseDTO createRole(RoleCreateRequestDTO request) {
         validateNamespaceExists(request.getNamespace());

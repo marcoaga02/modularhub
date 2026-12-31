@@ -11,11 +11,10 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
-import { map, retry } from 'rxjs';
+import { map } from 'rxjs';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
@@ -176,10 +175,7 @@ export class ProjectMembersComponent {
   private loadMembers() {
     this.projectMemberService
       .getMembers(this.project().id)
-      .pipe(
-        retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
-        takeUntilDestroyed(this.destroyRef),
-      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (members) => {
           this.members.set(members);

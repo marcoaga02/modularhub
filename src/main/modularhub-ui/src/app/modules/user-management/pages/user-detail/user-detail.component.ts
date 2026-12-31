@@ -6,13 +6,12 @@ import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
 import { Tag } from 'primeng/tag';
-import { catchError, map, Observable, of, retry, startWith, switchMap } from 'rxjs';
+import { catchError, map, Observable, of, startWith, switchMap } from 'rxjs';
 import { Audit } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { LocalizedDatePipe } from 'app/core/utils/pipes/localized-date-pipe';
@@ -111,7 +110,6 @@ export class UserDetailComponent {
 
   private loadAudit(id: UUID): Observable<Audit | undefined> {
     return this.userService.getUserById(id).pipe(
-      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
       map((user) => user.audit),
       catchError(() => of<Audit | undefined>(undefined)),
       startWith<Audit | undefined>(undefined),

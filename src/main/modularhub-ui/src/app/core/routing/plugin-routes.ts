@@ -1,6 +1,6 @@
 import { EnvironmentProviders, inject, provideAppInitializer } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { firstValueFrom, retry } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { Plugin } from 'app/core/api/generated';
 import { AccountService } from 'app/core/api/services/account.service';
 import { PluginService } from 'app/core/api/services/plugin.service';
@@ -10,7 +10,6 @@ import { DashboardComponent } from 'app/core/pages/dashboard/dashboard.component
 import { Breadcrumb, BREADCRUMB_KEY, RegisteredApp, ShellApp } from 'app/core/routing/app-nav';
 import { CORE_PAGES, CorePage, SETTINGS_APP, SETTINGS_PATH } from 'app/core/routing/core-pages';
 import { unsavedChangesGuard } from 'app/core/routing/unsaved-changes.guard';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { authorizedNavItems, registeredPlugins } from 'app/core/utils/functions/nav.utils';
 import { PLUGIN_REGISTRY } from 'app/plugin-registry';
 
@@ -28,9 +27,7 @@ export function providePluginRoutes(): EnvironmentProviders {
     await authService.whenAuthenticated();
     await accountService.whenLoaded();
 
-    const plugins = await firstValueFrom(
-      pluginService.getPlugins().pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS })),
-    );
+    const plugins = await firstValueFrom(pluginService.getPlugins());
 
     router.resetConfig(buildRoutes(plugins, accountService.account()?.permissions ?? []));
   });

@@ -17,7 +17,6 @@ import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import {
   JoinableProjectResponse,
   ProjectPermission,
@@ -186,12 +185,8 @@ describe('ProjectListComponent', () => {
 
     it('should stop loading when the projects cannot be loaded', async () => {
       projectService.getProjects.mockReturnValue(throwError(() => new Error('unavailable')));
-      vi.useFakeTimers();
-      await createComponent();
 
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await setUp();
 
       expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
       expect(shownProjects()).toEqual([]);

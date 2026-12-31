@@ -12,6 +12,7 @@ import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated'
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 
 describe('RoleListComponent', () => {
   const admin: RoleResponse = {
@@ -67,7 +68,7 @@ describe('RoleListComponent', () => {
   let fixture: ComponentFixture<RoleListComponent>;
   let roleService: { getAllRoles: ReturnType<typeof vi.fn> };
   let permissionService: { getPermissionCatalog: ReturnType<typeof vi.fn> };
-  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
 
   async function render(
     roles: Observable<RoleResponse[]>,
@@ -75,7 +76,7 @@ describe('RoleListComponent', () => {
   ) {
     roleService = { getAllRoles: vi.fn().mockReturnValue(roles) };
     permissionService = { getPermissionCatalog: vi.fn().mockReturnValue(permissionCatalog) };
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),

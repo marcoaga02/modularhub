@@ -7,7 +7,6 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserRolesFormComponent } from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
@@ -107,15 +106,9 @@ describe('UserRolesFormComponent', () => {
     });
 
     it('should stop loading when the roles cannot be loaded', async () => {
-      vi.useFakeTimers();
       userService.getAssignableRoles.mockReturnValue(throwError(() => new Error('unavailable')));
-      createComponent();
-      fixture.detectChanges();
-      expect(form()).toBeUndefined();
 
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
-      vi.useRealTimers();
+      await setUp();
 
       expect(form()).toBeDefined();
     });

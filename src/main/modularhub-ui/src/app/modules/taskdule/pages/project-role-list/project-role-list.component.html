@@ -8,7 +8,7 @@
   <p-button
     class="ml-auto"
     [label]="'modules.taskdule.pages.project-role-list.new-role' | translate"
-    (onClick)="onAddClick()"
+    (onClick)="selection.startCreation()"
   />
 </div>
 
@@ -22,8 +22,8 @@
       class="w-88 shrink-0 overflow-y-auto rounded-xl border [&_.p-tree-node-label]:min-w-0 [&_.p-tree-node-label]:flex-1 [&_.p-tree-node-toggle-button]:hidden"
       [value]="roleNodes()"
       selectionMode="single"
-      [selection]="treeSelection()"
-      (selectionChange)="onSelectionChange($event)"
+      [selection]="selection.treeSelection()"
+      (selectionChange)="selection.onTreeSelectionChange($event)"
     >
       <ng-template pTemplate="role" [appTemplateItem]="roleNodes()" let-node>
         <div class="flex w-full min-w-0 items-center gap-1.5">
@@ -48,13 +48,13 @@
       </ng-template>
     </p-tree>
 
-    @if (creating()) {
+    @if (selection.creating()) {
       <app-project-role-detail
         [role]="null"
         (saved)="onRoleSaved($event)"
-        (cancelled)="creating.set(false)"
+        (cancelled)="selection.cancelCreation()"
       />
-    } @else if (selectedRole(); as role) {
+    } @else if (selection.selectedRole(); as role) {
       <app-project-role-detail
         [role]="role"
         (saved)="onRoleSaved($event)"

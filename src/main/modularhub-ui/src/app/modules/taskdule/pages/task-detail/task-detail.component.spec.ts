@@ -11,6 +11,7 @@ import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   ProjectPermission,
   ProjectResponse,
@@ -67,7 +68,7 @@ describe('TaskDetailComponent', () => {
   let permissions: ProjectPermission[];
   let navigate: Mock;
   let addMessage: Mock;
-  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let taskService: Record<
     | 'getTask'
     | 'updateName'
@@ -81,7 +82,7 @@ describe('TaskDetailComponent', () => {
 
   beforeEach(() => {
     permissions = ADMIN_PERMISSIONS;
-    confirmDialog = { confirm: vi.fn(), confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     taskService = {
       getTask: vi.fn().mockReturnValue(of(task)),
       updateName: vi.fn(),

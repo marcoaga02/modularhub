@@ -15,7 +15,6 @@ import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
@@ -214,12 +213,8 @@ describe('UserListComponent', () => {
 
     it('should stop loading when the users cannot be loaded', async () => {
       userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
-      vi.useFakeTimers();
-      await createComponent();
 
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await setUp();
 
       expect(table().loading).toBe(false);
       expect(table().value).toEqual([]);
@@ -269,7 +264,7 @@ describe('UserListComponent', () => {
       vi.useFakeTimers();
       userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
       type('m');
-      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS + MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
       userService.getUsers.mockReturnValue(page([mario]));
 
       type('mario');

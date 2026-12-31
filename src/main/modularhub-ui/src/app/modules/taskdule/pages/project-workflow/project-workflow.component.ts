@@ -5,12 +5,11 @@ import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
-import { finalize, Observable, retry, switchMap, tap } from 'rxjs';
+import { finalize, Observable, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
   ProjectPermission,
@@ -80,12 +79,10 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   protected readonly draftName = computed(() => (this.creating() ? '' : null));
 
   constructor() {
-    this.fetchWorkflow()
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: () => this.loading.set(false),
-        error: () => this.loading.set(false),
-      });
+    this.fetchWorkflow().subscribe({
+      next: () => this.loading.set(false),
+      error: () => this.loading.set(false),
+    });
   }
 
   hasUnsavedChanges(): boolean {
@@ -98,7 +95,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   }
 
   protected onSelectState(id: UUID) {
-    this.confirmLeave(() => {
+    this.confirmDialog.confirmLeave(this.hasUnsavedChanges(), () => {
       this.creating.set(false);
       this.selectedId.set(id);
     });
@@ -177,14 +174,6 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
 
   private thenReload(write: Observable<unknown>) {
     return write.pipe(switchMap(() => this.fetchWorkflow()));
-  }
-
-  private confirmLeave(leave: () => void) {
-    if (this.hasUnsavedChanges()) {
-      this.confirmDialog.confirmDiscardChanges(leave);
-    } else {
-      leave();
-    }
   }
 
   private fetchWorkflow() {

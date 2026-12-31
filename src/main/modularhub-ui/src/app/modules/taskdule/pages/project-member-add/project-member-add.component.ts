@@ -11,9 +11,7 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
-import { retry } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import {
   ProjectMemberCandidateResponse,
@@ -72,7 +70,7 @@ export class ProjectMemberAddComponent {
   constructor() {
     this.projectMemberService
       .getCandidates(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe({
         next: (candidates) => {
           this.candidates.set(candidates);

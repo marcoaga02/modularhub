@@ -6,10 +6,9 @@ import { Button } from 'primeng/button';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tree } from 'primeng/tree';
 import { Observable, of, throwError } from 'rxjs';
-import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import { ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectRoleDetailComponent } from 'app/modules/taskdule/pages/project-role-detail/project-role-detail.component';
@@ -26,14 +25,10 @@ describe('ProjectRoleListComponent', () => {
   const reviewer: ProjectRoleResponse = { ...member, id: 'reviewer-role-id' as UUID };
 
   let fixture: ComponentFixture<ProjectRoleListComponent>;
-  let confirmDialog: { confirmDiscardChanges: Mock };
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
 
   function createComponent(roles: Observable<ProjectRoleResponse[]>) {
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService({ lang: 'en' }),
@@ -96,13 +91,9 @@ describe('ProjectRoleListComponent', () => {
     expect(detail().role()?.id).toBe(admin.id);
   });
 
-  it('should stop loading when the roles cannot be loaded', () => {
-    vi.useFakeTimers();
+  it('should stop loading when the roles cannot be loaded', async () => {
     createComponent(throwError(() => new Error('unavailable')));
-    fixture.detectChanges();
-
-    vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
   });

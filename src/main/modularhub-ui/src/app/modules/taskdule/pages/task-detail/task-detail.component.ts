@@ -5,10 +5,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
-import { finalize, Observable, retry, tap } from 'rxjs';
+import { finalize, Observable, tap } from 'rxjs';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
@@ -83,11 +82,11 @@ export class TaskDetailComponent implements HasUnsavedChanges {
   constructor() {
     this.workflowService
       .getWorkflow(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe((workflow) => this.workflow.set(workflow));
     this.projectMemberService
       .getMembers(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe((members) => this.members.set(members));
   }
 
@@ -99,11 +98,7 @@ export class TaskDetailComponent implements HasUnsavedChanges {
     if (this.saving()) {
       return;
     }
-    if (this.hasUnsavedChanges()) {
-      this.confirmDialog.confirmDiscardChanges(() => this.editing.set(field));
-    } else {
-      this.editing.set(field);
-    }
+    this.confirmDialog.confirmLeave(this.hasUnsavedChanges(), () => this.editing.set(field));
   }
 
   protected onDeleteClick() {

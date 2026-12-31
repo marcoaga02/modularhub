@@ -140,25 +140,6 @@ paths:
   /roles/{uuid}:
     parameters:
       - $ref: '#/components/parameters/RoleUuid'
-    get:
-      tags:
-        - Role
-      operationId: getRoleByUuid
-      responses:
-        '200':
-          description: Role with its permissions
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RoleResponse'
-        '401':
-          $ref: 'common.yaml#/components/responses/Unauthorized'
-        '403':
-          $ref: 'common.yaml#/components/responses/Forbidden'
-        '404':
-          $ref: 'common.yaml#/components/responses/NotFound'
-        '500':
-          $ref: 'common.yaml#/components/responses/InternalServerError'
     put:
       tags:
         - Role

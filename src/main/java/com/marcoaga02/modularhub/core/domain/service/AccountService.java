@@ -15,7 +15,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.RequestScope;
 
-import java.util.Arrays;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -64,15 +63,6 @@ public class AccountService {
                 .filter(a -> a.startsWith(SecurityConstants.PERMISSION_PREFIX))
                 .map(a -> a.substring(SecurityConstants.PERMISSION_PREFIX.length()))
                 .collect(Collectors.toUnmodifiableSet());
-    }
-
-    public boolean hasPermission(String permission) {
-        return getPermissions().contains(permission);
-    }
-
-    public boolean hasAnyPermission(String... permissions) {
-        Set<String> userPermissions = getPermissions();
-        return Arrays.stream(permissions).anyMatch(userPermissions::contains);
     }
 
     public AccountPreferencesResponseDTO updateCurrentAccountPreferences(AccountPreferencesUpdateDTO dto) {

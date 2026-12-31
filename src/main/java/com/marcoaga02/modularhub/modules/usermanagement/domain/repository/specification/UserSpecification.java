@@ -10,7 +10,7 @@ import org.springframework.util.StringUtils;
 
 import static com.marcoaga02.modularhub.core.util.SearchUtils.containsIgnoreCase;
 
-public class UserSpecification {
+public final class UserSpecification {
 
     private UserSpecification() {
     }

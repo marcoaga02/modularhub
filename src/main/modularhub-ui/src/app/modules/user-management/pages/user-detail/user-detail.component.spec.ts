@@ -11,7 +11,6 @@ import { Account, Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserDetailComponent } from 'app/modules/user-management/pages/user-detail/user-detail.component';
@@ -78,10 +77,6 @@ describe('UserDetailComponent', () => {
     passwordReset = { resetPassword: vi.fn() };
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   async function createComponent(signedIn: Account = account) {
     await TestBed.configureTestingModule({
       imports: [UserDetailComponent],
@@ -144,13 +139,8 @@ describe('UserDetailComponent', () => {
 
     it('should not show the audit when it cannot be loaded', async () => {
       userService.getUserById.mockReturnValue(throwError(() => new Error('not found')));
-      vi.useFakeTimers();
-      await createComponent();
 
-      fixture.componentRef.setInput('user', user);
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await setUp();
 
       expect(rowLabels()).not.toContain(CREATED_ON);
     });

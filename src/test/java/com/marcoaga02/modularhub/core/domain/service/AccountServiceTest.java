@@ -146,49 +146,6 @@ class AccountServiceTest {
     }
 
     @Nested
-    class HasPermission {
-
-        @Test
-        void hasPermission_shouldReturnTrue_whenUserHasThePermission() {
-            authenticate(IDENTITY_ID, ADMIN);
-
-            assertThat(accountService.hasPermission(ADMIN)).isTrue();
-        }
-
-        @Test
-        void hasPermission_shouldReturnFalse_whenUserDoesNotHaveThePermission() {
-            authenticate(IDENTITY_ID, USER);
-
-            assertThat(accountService.hasPermission(ADMIN)).isFalse();
-        }
-    }
-
-    @Nested
-    class HasAnyPermission {
-
-        @Test
-        void hasAnyPermission_shouldReturnTrue_whenUserHasAtLeastOneOfThePermissions() {
-            authenticate(IDENTITY_ID, USER);
-
-            assertThat(accountService.hasAnyPermission(ADMIN, USER)).isTrue();
-        }
-
-        @Test
-        void hasAnyPermission_shouldReturnFalse_whenUserHasNoneOfThePermissions() {
-            authenticate(IDENTITY_ID, USER);
-
-            assertThat(accountService.hasAnyPermission(ADMIN, "OTHER")).isFalse();
-        }
-
-        @Test
-        void hasAnyPermission_shouldReturnFalse_whenNoPermissionIsRequested() {
-            authenticate(IDENTITY_ID, USER);
-
-            assertThat(accountService.hasAnyPermission()).isFalse();
-        }
-    }
-
-    @Nested
     class UpdateCurrentAccountPreferences {
 
         @Test

@@ -11,13 +11,12 @@ import { InputText } from 'primeng/inputtext';
 import { Paginator, PaginatorState } from 'primeng/paginator';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { SelectButton } from 'primeng/selectbutton';
-import { catchError, debounceTime, EMPTY, Observable, retry, Subject, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, EMPTY, Observable, Subject, switchMap, tap } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { JoinableProjectResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
@@ -160,7 +159,6 @@ export class ProjectListComponent {
             .pipe(tap(({ body }) => this.joinableProjects.set(body ?? [])));
 
     return page.pipe(
-      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
       catchError(() => {
         this.loading.set(false);
         return EMPTY;

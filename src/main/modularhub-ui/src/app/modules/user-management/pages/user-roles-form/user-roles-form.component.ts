@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { retry } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
@@ -10,7 +9,6 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
 import { RoleSummary } from 'app/core/api/generated';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -60,16 +58,13 @@ export class UserRolesFormComponent {
   );
 
   constructor() {
-    this.userService
-      .getAssignableRoles()
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (roles) => {
-          this.roles.set(roles);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+    this.userService.getAssignableRoles().subscribe({
+      next: (roles) => {
+        this.roles.set(roles);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   protected onCancelClick() {

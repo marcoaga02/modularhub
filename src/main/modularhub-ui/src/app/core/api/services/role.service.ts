@@ -1,12 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import {
-  RoleApiService,
-  RoleCreateRequest,
-  RoleResponse,
-  RoleUpdateRequest,
-} from 'app/core/api/generated';
+import { RoleApiService, RoleCreateRequest, RoleUpdateRequest } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -16,10 +10,6 @@ export class RoleService {
 
   getAllRoles() {
     return this.roleApi.getAllRoles();
-  }
-
-  getRoleById(id: UUID): Observable<RoleResponse> {
-    return this.roleApi.getRoleByUuid(id);
   }
 
   createRole(role: RoleCreateRequest) {

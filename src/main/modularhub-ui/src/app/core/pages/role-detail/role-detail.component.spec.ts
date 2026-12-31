@@ -12,6 +12,7 @@ import { RoleService } from 'app/core/api/services/role.service';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 
 describe('RoleDetailComponent', () => {
   const CANCEL = 'general.button.label.cancel';
@@ -83,16 +84,13 @@ describe('RoleDetailComponent', () => {
     updateRole: ReturnType<typeof vi.fn>;
     deleteRole: ReturnType<typeof vi.fn>;
   };
-  let confirmDialog: {
-    confirm: ReturnType<typeof vi.fn>;
-    confirmDiscardChanges: ReturnType<typeof vi.fn>;
-  };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let saved: Mock<(role: RoleResponse) => void>;
   let cancelled: Mock<() => void>;
   let deleted: Mock<(role: RoleItem) => void>;
 
   beforeEach(async () => {
-    confirmDialog = { confirm: vi.fn(), confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     roleService = {
       createRole: vi.fn().mockReturnValue(of(savedRole)),
       updateRole: vi.fn().mockReturnValue(of(savedRole)),
