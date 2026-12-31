@@ -39,7 +39,10 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       theme: {
         preset: definePreset(Aura, theme),
-        options: { cssLayer: { name: 'primeng', order: 'theme, base, primeng' } },
+        options: {
+          darkModeSelector: false,
+          cssLayer: { name: 'primeng', order: 'theme, base, primeng' },
+        },
       },
     }),
     provideHttpClient(

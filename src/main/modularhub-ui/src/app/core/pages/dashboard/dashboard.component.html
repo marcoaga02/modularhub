@@ -28,7 +28,7 @@
         @for (app of apps(); track app.path) {
           <a
             [routerLink]="['/', app.path]"
-            class="flex items-center gap-4 rounded-xl border bg-content p-5 hover:bg-content-hover"
+            class="flex items-center gap-4 rounded-xl border bg-content p-5 transition-colors hover:border-primary/40 hover:bg-primary-faint"
           >
             <span
               class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-xl text-primary"
