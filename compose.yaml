@@ -39,6 +39,7 @@ services:
     command: start-dev --import-realm
     volumes:
       - ./keycloak/import:/opt/keycloak/data/import:ro
+      - ./keycloak/themes:/opt/keycloak/themes:ro
     ports:
       - '8090:8080'
     depends_on:
