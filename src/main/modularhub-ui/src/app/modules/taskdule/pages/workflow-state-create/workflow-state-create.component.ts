@@ -46,11 +46,7 @@ export class WorkflowStateCreateComponent {
   readonly hasChanges = computed(() => !!this.name() || this.initialState() || this.finalState());
 
   protected onCancelClick() {
-    if (this.hasChanges()) {
-      this.confirmDialog.confirmDiscardChanges(() => this.cancelled.emit());
-    } else {
-      this.cancelled.emit();
-    }
+    this.confirmDialog.confirmLeave(this.hasChanges(), () => this.cancelled.emit());
   }
 
   protected onCreateClick() {

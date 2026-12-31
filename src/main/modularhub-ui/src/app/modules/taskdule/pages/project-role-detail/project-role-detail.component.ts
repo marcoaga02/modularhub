@@ -8,21 +8,20 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { Tooltip } from 'primeng/tooltip';
-import { map } from 'rxjs';
 import { PermissionGroup } from 'app/core/api/generated';
 import { RolePermissionsComponent } from 'app/core/components/role-permissions/role-permissions.component';
 import { RoleTextsComponent } from 'app/core/components/role-texts/role-texts.component';
 import { createRoleTextsGroup } from 'app/core/components/role-texts/role-texts.utils';
-import { formSnapshot, scrollToFirstInvalid } from 'app/core/utils/functions/form.utils';
+import { scrollToFirstInvalid, trackFormChanges } from 'app/core/utils/functions/form.utils';
 import { getNameInitials } from 'app/core/utils/functions/text.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { ProjectPermission, ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import {
@@ -54,6 +53,7 @@ export class ProjectRoleDetailComponent {
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   private readonly projectRoleService = inject(ProjectRoleService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly notifications = inject(NotificationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly role = input.required<ProjectRoleItem | null>();
@@ -70,11 +70,7 @@ export class ProjectRoleDetailComponent {
     translations: createRoleTextsGroup(this.formBuilder),
     permissions: [[] as string[], Validators.required],
   });
-  private readonly initialValue = signal(this.currentValue());
-  private readonly formValue = toSignal(
-    this.roleForm.valueChanges.pipe(map(() => this.currentValue())),
-    { initialValue: this.initialValue() },
-  );
+  private readonly changes = trackFormChanges(this.roleForm, ['permissions']);
 
   protected readonly readOnly = computed(() => this.role()?.system ?? false);
 
@@ -82,7 +78,7 @@ export class ProjectRoleDetailComponent {
    * Whether the form differs from the role it was filled with. The order of the permissions does
    * not count.
    */
-  readonly hasChanges = computed(() => this.formValue() !== this.initialValue());
+  readonly hasChanges = this.changes.hasChanges;
 
   constructor() {
     effect(() => this.fillForm(this.role()));
@@ -97,6 +93,7 @@ export class ProjectRoleDetailComponent {
         this.projectRoleService.deleteRole(role.id).subscribe({
           next: () => {
             this.deleting.set(false);
+            this.notifications.success('modules.taskdule.pages.project-role-detail.delete-message');
             this.deleted.emit(role);
           },
           error: () => this.deleting.set(false),
@@ -106,11 +103,7 @@ export class ProjectRoleDetailComponent {
   }
 
   protected onCancelClick() {
-    if (this.hasChanges()) {
-      this.confirmDialog.confirmDiscardChanges(() => this.discardChanges());
-    } else {
-      this.discardChanges();
-    }
+    this.confirmDialog.confirmLeave(this.hasChanges(), () => this.discardChanges());
   }
 
   protected onSaveClick() {
@@ -130,6 +123,9 @@ export class ProjectRoleDetailComponent {
     save$.subscribe({
       next: (saved) => {
         this.saving.set(false);
+        this.notifications.success(
+          `modules.taskdule.pages.project-role-detail.${role ? 'edit' : 'creation'}-message`,
+        );
         this.saved.emit(saved);
       },
       error: () => this.saving.set(false),
@@ -152,10 +148,6 @@ export class ProjectRoleDetailComponent {
     } else {
       this.roleForm.enable();
     }
-    this.initialValue.set(this.currentValue());
-  }
-
-  private currentValue(): string {
-    return formSnapshot(this.roleForm.getRawValue(), ['permissions']);
+    this.changes.reset();
   }
 }

@@ -16,11 +16,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Optional;
 
@@ -50,6 +54,7 @@ class UserAccountServiceTest {
             KeycloakClaims.FIRST_NAME, FIRST_NAME,
             KeycloakClaims.LAST_NAME, LAST_NAME
     ));
+    private static final OffsetDateTime ISSUED_ON = JWT.getIssuedAt().atOffset(ZoneOffset.UTC);
 
     @Mock
     private UserRepository userRepository;
@@ -102,9 +107,40 @@ class UserAccountServiceTest {
             assertClaimsCopied(result);
             assertThat(result)
                     .extracting(User::getEnabled, User::getTaxIdNumber, User::getPreferences)
-                    .containsExactly(false, "TAX-existing", preferences);
+                    .containsExactly(false, "TAX-EXISTING", preferences);
             assertThat(preferences.getLanguage()).isEqualTo(Language.IT);
             verify(userRepository).save(existing);
+        }
+
+        @Test
+        void syncUser_shouldRefreshClaims_whenTokenIsIssuedAfterTheLastUpdate() {
+            User existing = mockExistingUserUpdatedOn(ISSUED_ON.minusSeconds(1));
+
+            User result = userAccountService.syncUser(JWT);
+
+            assertThat(result).isSameAs(existing);
+            assertClaimsCopied(result);
+        }
+
+        @Test
+        void syncUser_shouldKeepStoredData_whenTokenIsIssuedBeforeTheLastUpdate() {
+            User existing = mockExistingUserUpdatedOn(ISSUED_ON.plusSeconds(1));
+
+            User result = userAccountService.syncUser(JWT);
+
+            assertThat(result).isSameAs(existing);
+            assertThat(result)
+                    .extracting(User::getUsername, User::getEmail, User::getFirstname, User::getLastname)
+                    .containsExactly("username-existing", "existing@test.com", "firstname-existing",
+                            "lastname-existing");
+        }
+
+        private User mockExistingUserUpdatedOn(OffsetDateTime updatedOn) {
+            User existing = user("existing", Language.EN);
+            existing.setUpdatedOn(updatedOn);
+            when(userRepository.findByIdentityId(IDENTITY_ID)).thenReturn(Optional.of(existing));
+            when(userRepository.save(existing)).thenReturn(existing);
+            return existing;
         }
 
         private static void assertClaimsCopied(User user) {
@@ -236,6 +272,22 @@ class UserAccountServiceTest {
             assertThat(userAccountService.resolveFullName(IDENTITY_ID)).isEqualTo("Mario Rossi");
 
             verify(userRepository).findByIdentityId(IDENTITY_ID);
+        }
+    }
+
+    @Nested
+    class IsActiveAdmin {
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void isActiveAdmin_shouldLookForAnActiveUserWithTheAdminRole(boolean admin) {
+            when(userRepository.existsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull(
+                    IDENTITY_ID, SecurityConstants.ADMIN_ROLE_CODE)).thenReturn(admin);
+
+            assertThat(userAccountService.isActiveAdmin(IDENTITY_ID)).isEqualTo(admin);
+
+            verify(userRepository).existsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull(
+                    IDENTITY_ID, SecurityConstants.ADMIN_ROLE_CODE);
         }
     }
 

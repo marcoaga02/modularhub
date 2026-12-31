@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
+import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
 
@@ -14,25 +14,21 @@ describe('PasswordResetService', () => {
   let service: PasswordResetService;
   let confirmDialog: { confirm: ReturnType<typeof vi.fn> };
   let userService: { resetPassword: ReturnType<typeof vi.fn> };
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
 
   beforeEach(() => {
+    notifications = { success: vi.fn() };
     confirmDialog = { confirm: vi.fn() };
     userService = { resetPassword: vi.fn().mockReturnValue(of(undefined)) };
 
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: UserService, useValue: userService },
       ],
     });
 
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((m) =>
-      messages.push(...(Array.isArray(m) ? m : [m])),
-    );
     service = TestBed.inject(PasswordResetService);
   });
 
@@ -57,7 +53,7 @@ describe('PasswordResetService', () => {
     acceptConfirmation();
 
     expect(userService.resetPassword).toHaveBeenCalledWith(USER_ID);
-    expect(messages).toEqual([{ severity: 'success', summary: `${RESET_PASSWORD}.success` }]);
+    expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${RESET_PASSWORD}.success`);
   });
 
   it('should show no message when the reset fails', () => {
@@ -66,6 +62,6 @@ describe('PasswordResetService', () => {
 
     acceptConfirmation();
 
-    expect(messages).toEqual([]);
+    expect(notifications.success).not.toHaveBeenCalled();
   });
 });

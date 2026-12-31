@@ -4,11 +4,13 @@ import { ActivatedRoute } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   ProjectPermission,
   WorkflowResponse,
@@ -52,7 +54,8 @@ describe('ProjectWorkflowComponent', () => {
   let fixture: ComponentFixture<ProjectWorkflowComponent>;
   let permissions: ProjectPermission[];
   let confirmAccepted: boolean;
-  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
+  let notifications: { success: Mock };
   let dialogService: {
     open: Mock<
       (
@@ -74,14 +77,15 @@ describe('ProjectWorkflowComponent', () => {
   beforeEach(() => {
     permissions = [ProjectPermission.WorkflowManage];
     confirmAccepted = true;
-    confirmDialog = {
-      confirm: vi.fn((_header: string, _message: string, accept: () => void) => {
+    confirmDialog = mockConfirmDialog();
+    notifications = { success: vi.fn() };
+    confirmDialog.confirm.mockImplementation(
+      (_header: string, _message: string, accept: () => void) => {
         if (confirmAccepted) {
           accept();
         }
-      }),
-      confirmDiscardChanges: vi.fn(),
-    };
+      },
+    );
     dialogService = {
       open: vi.fn(() => {
         deleteDialogClose = new Subject();
@@ -107,11 +111,21 @@ describe('ProjectWorkflowComponent', () => {
           useValue: { snapshot: { data: { project: { ...project, permissions } } } },
         },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: notifications },
         { provide: DialogService, useValue: dialogService },
         { provide: WorkflowService, useValue: workflowService },
       ],
     });
     fixture = TestBed.createComponent(ProjectWorkflowComponent);
+    await fixture.whenStable();
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
     await fixture.whenStable();
   }
 
@@ -193,16 +207,17 @@ describe('ProjectWorkflowComponent', () => {
       expect(newStateButton()).toBeUndefined();
     });
 
-    it('should stop loading when the workflow cannot be loaded', async () => {
-      vi.useFakeTimers();
-      workflowService.getWorkflow.mockReset().mockReturnValue(throwError(() => new Error('down')));
+    it('should load the workflow again on retry when it cannot be loaded', async () => {
+      workflowService.getWorkflow
+        .mockReset()
+        .mockReturnValueOnce(throwError(() => new Error('down')))
+        .mockReturnValue(of(workflow));
+      await setUp();
 
-      const loaded = setUp();
-      await vi.runAllTimersAsync();
-      await loaded;
-      vi.useRealTimers();
+      await retry();
 
-      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+      expect(loadError()).toBeUndefined();
+      expect(statesPanel().states()).toEqual(workflow.states);
     });
 
     it('should show the selected state in both panels', async () => {
@@ -246,6 +261,9 @@ describe('ProjectWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(workflowService.deleteState).toHaveBeenCalledWith(projectId, doing.id, undefined);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.delete-message',
+      );
       expect(statesPanel().states()).toEqual(reloaded.states);
       expect(editorPanel().state()).toBe(todo);
       expect(dialogService.open).not.toHaveBeenCalled();
@@ -280,6 +298,9 @@ describe('ProjectWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(workflowService.deleteState).toHaveBeenCalledWith(projectId, busy.id, done.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.delete-message',
+      );
       expect(statesPanel().states()).toEqual(reloaded.states);
     });
 
@@ -331,6 +352,9 @@ describe('ProjectWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(workflowService.createState).toHaveBeenCalledWith(projectId, request);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.creation-message',
+      );
       expect(statesPanel().states()).toEqual(withReview.states);
       expect(statesPanel().draftName()).toBeNull();
       expect(editorPanel().state()).toBe(review);
@@ -359,6 +383,7 @@ describe('ProjectWorkflowComponent', () => {
       createPanel().create.emit(request);
       await fixture.whenStable();
 
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(createPanel().saving()).toBe(false);
       expect(statesPanel().states()).toEqual(reloaded.states);
     });

@@ -16,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Skeleton } from 'primeng/skeleton';
 import { Tooltip } from 'primeng/tooltip';
 import { UUID } from 'app/core/api/models/uuid';
+import { range } from 'app/core/utils/functions/collection.utils';
 import {
   TaskResponse,
   TaskStateResponse,
@@ -60,10 +61,7 @@ export class TaskBoardComponent {
   private readonly cards = viewChildren<CdkDrag<TaskResponse>>(CdkDrag);
 
   protected readonly priorityIcons = TASK_PRIORITY_ICONS;
-  protected readonly skeletonColumns = Array.from(
-    { length: SKELETON_COLUMNS },
-    (_, index) => index,
-  );
+  protected readonly skeletonColumns = range(SKELETON_COLUMNS);
 
   protected readonly dragged = signal<TaskResponse | null>(null);
   protected readonly movedTaskId = signal<UUID | null>(null);

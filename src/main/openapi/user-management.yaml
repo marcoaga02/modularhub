@@ -19,7 +19,7 @@ paths:
         - name: text
           in: query
           required: false
-          description: Free text searched in first name, last name and email
+          description: Free text searched in first name, last name, full name in either order, username and email
           schema:
             type: string
         - $ref: 'common.yaml#/components/parameters/Page'
@@ -209,7 +209,7 @@ paths:
       operationId: getAssignableRoles
       responses:
         '200':
-          description: Roles that can be assigned to a user, system roles first
+          description: Roles that can be assigned to a user, system roles first. ADMIN is included only if the caller has it
           content:
             application/json:
               schema:
@@ -257,9 +257,11 @@ components:
       properties:
         firstname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         lastname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         gender:
           $ref: 'core.yaml#/components/schemas/Gender'
@@ -267,15 +269,19 @@ components:
           $ref: 'core.yaml#/components/schemas/Language'
         mobileNumber:
           type: string
+          maxLength: 20
         taxIdNumber:
           type: string
+          maxLength: 16
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         email:
           type: string
           format: email
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         username:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         password:
           type: string
@@ -297,9 +303,11 @@ components:
       properties:
         firstname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         lastname:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         gender:
           $ref: 'core.yaml#/components/schemas/Gender'
@@ -307,15 +315,19 @@ components:
           $ref: 'core.yaml#/components/schemas/Language'
         mobileNumber:
           type: string
+          maxLength: 20
         taxIdNumber:
           type: string
+          maxLength: 16
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         email:
           type: string
           format: email
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         username:
           type: string
+          maxLength: 255
           x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
         enabled:
           type: boolean

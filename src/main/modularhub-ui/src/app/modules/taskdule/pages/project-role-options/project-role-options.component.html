@@ -1,9 +1,7 @@
 <ng-content />
 <div class="flex min-h-0 flex-col divide-y overflow-y-auto">
   @if (loading()) {
-    <div class="flex justify-center p-10">
-      <p-progress-spinner />
-    </div>
+    <app-loading-spinner />
   }
   @for (option of options(); track option.value) {
     <label

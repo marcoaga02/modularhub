@@ -1,16 +1,15 @@
 import { Component, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
-import { finalize, Observable, retry, tap } from 'rxjs';
+import { finalize, Observable, tap } from 'rxjs';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -55,9 +54,8 @@ type TextField = 'name' | 'description';
 export class TaskDetailComponent implements HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly notifications = inject(NotificationService);
   private readonly taskService = inject(TaskService);
   private readonly workflowService = inject(WorkflowService);
   private readonly projectMemberService = inject(ProjectMemberService);
@@ -83,11 +81,11 @@ export class TaskDetailComponent implements HasUnsavedChanges {
   constructor() {
     this.workflowService
       .getWorkflow(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe((workflow) => this.workflow.set(workflow));
     this.projectMemberService
       .getMembers(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe((members) => this.members.set(members));
   }
 
@@ -99,11 +97,7 @@ export class TaskDetailComponent implements HasUnsavedChanges {
     if (this.saving()) {
       return;
     }
-    if (this.hasUnsavedChanges()) {
-      this.confirmDialog.confirmDiscardChanges(() => this.editing.set(field));
-    } else {
-      this.editing.set(field);
-    }
+    this.confirmDialog.confirmLeave(this.hasUnsavedChanges(), () => this.editing.set(field));
   }
 
   protected onDeleteClick() {
@@ -188,12 +182,7 @@ export class TaskDetailComponent implements HasUnsavedChanges {
   private deleteTask() {
     this.taskService.deleteTask(this.project.id, this.task().id).subscribe(() => {
       this.editing.set(null);
-      this.messageService.add({
-        severity: 'success',
-        detail: this.translateService.instant(
-          'modules.taskdule.pages.task-detail.deletion-message',
-        ),
-      });
+      this.notifications.success('modules.taskdule.pages.task-detail.deletion-message');
       void this.router.navigate(this.tasksUrl, { queryParamsHandling: 'preserve' });
     });
   }

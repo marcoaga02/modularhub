@@ -9,6 +9,10 @@
         "collapse": "Collapse",
         "expand": "Expand"
       },
+      "load-error": {
+        "message": "Try again in a few moments.",
+        "title": "Unable to load the data"
+      },
       "top-bar": {
         "breadcrumbs": "Breadcrumbs",
         "profile": "My profile",
@@ -50,6 +54,9 @@
         "subtitle": "Pick an app to get started"
       },
       "role-detail": {
+        "creation-message": "Role created successfully",
+        "delete-message": "Role deleted successfully",
+        "edit-message": "Role updated successfully",
         "edit-role": "Edit role",
         "system-role": "System role",
         "system-hint": "System roles are managed by the application and cannot be edited.",
@@ -84,11 +91,6 @@
         "count": {
           "one": "{{count}} role",
           "other": "{{count}} roles"
-        },
-        "empty": {
-          "new-role": "New role",
-          "no-roles": "Get started by creating the first role.",
-          "title": "No roles found"
         },
         "new-role": "New role",
         "system": "System",
@@ -162,6 +164,7 @@
         "transition-not-allowed": "The task cannot move to this state: its state or the workflow may have changed"
       },
       "user": {
+        "admin-required": "Only an administrator can manage another administrator or assign that role",
         "already-exists": {
           "email": "A user with the same email already exists",
           "tax-id": "A user with the same tax ID already exists",
@@ -207,6 +210,7 @@
         "delete": "Delete",
         "edit": "Edit",
         "more": "More actions",
+        "retry": "Retry",
         "save": "Save"
       }
     },
@@ -372,6 +376,7 @@
             }
           },
           "filter-placeholder": "Search projects",
+          "join-message": "You are now a member of the project",
           "new-project": "New project",
           "title": "Projects",
           "views": {
@@ -430,7 +435,7 @@
             },
             "left": "You are no longer a member of the project",
             "removed": "Member removed from the project",
-            "role-changed": "Role changed successfully"
+            "role-changed": "Role updated successfully"
           },
           "only-admin": "This is the only administrator: appoint another one first",
           "remove": "Remove from project",
@@ -438,6 +443,9 @@
           "you": "you"
         },
         "project-role-detail": {
+          "creation-message": "Role created successfully",
+          "delete-message": "Role deleted successfully",
+          "edit-message": "Role updated successfully",
           "edit-role": "Edit role",
           "system-role": "System role",
           "admin-hint": "The Administrator has every permission, is the only one who can delete the project and cannot be edited.",
@@ -472,6 +480,8 @@
             "one": "{{count}} state",
             "other": "{{count}} states"
           },
+          "creation-message": "State created successfully",
+          "delete-message": "State deleted successfully",
           "delete-state": {
             "message": "The transitions from and to this state will be deleted too. Continue?",
             "title": "Delete state"
@@ -691,12 +701,11 @@
             "one": "{{count}} user",
             "other": "{{count}} users"
           },
-          "creation-message": "The user has been created successfully",
+          "creation-message": "User created successfully",
           "delete-message": "User deleted successfully",
-          "edit-message": "User has been updated successfully",
+          "edit-message": "User updated successfully",
           "empty": {
             "filtered": "No user matches your search.",
-            "no-users": "Get started by creating the first user.",
             "title": "No users found"
           },
           "filter-placeholder": "Filter users",
@@ -769,7 +778,7 @@
       "TASK_UPDATE": "Edit the name, description, priority, state, assignee and order of tasks (includes viewing)",
       "TASK_DELETE": "Delete any task (includes viewing)",
       "WORKFLOW_MANAGE": "Configure the states and transitions of the project (includes viewing)",
-      "MEMBER_MANAGE": "Add and remove members and change their role, even to Administrator (includes viewing)",
+      "MEMBER_MANAGE": "Add and remove members and change their role, except for Administrators (includes viewing)",
       "PROJECT_UPDATE": "Edit the name and description of the project (includes viewing)"
     },
     "provider-descriptions": {

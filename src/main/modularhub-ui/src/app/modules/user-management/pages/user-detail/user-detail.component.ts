@@ -6,13 +6,12 @@ import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
 import { Tag } from 'primeng/tag';
-import { catchError, map, Observable, of, retry, startWith, switchMap } from 'rxjs';
+import { catchError, map, Observable, of, startWith, switchMap } from 'rxjs';
 import { Audit } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { LocalizedDatePipe } from 'app/core/utils/pipes/localized-date-pipe';
@@ -20,6 +19,7 @@ import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
+  canManageUser,
   hasActions,
   menuActions,
   UserAction,
@@ -62,16 +62,14 @@ export class UserDetailComponent {
     getInitials(this.user().firstname, this.user().lastname),
   );
   private readonly rules = computed<UserActionRules>(() => ({
-    canUpdate: this.accountService.hasPermission(UserManagementPermissions.USER_UPDATE),
-    canResetPassword: this.accountService.hasPermission(
-      UserManagementPermissions.USER_PASSWORD_RESET,
-    ),
-    canDelete: this.accountService.hasPermission(UserManagementPermissions.USER_DELETE),
+    canUpdate: this.isAllowed(UserManagementPermissions.USER_UPDATE),
+    canResetPassword: this.isAllowed(UserManagementPermissions.USER_PASSWORD_RESET),
+    canDelete: this.isAllowed(UserManagementPermissions.USER_DELETE),
     isOwnAccount: isCurrentAccount(this.user().username, this.accountService.account()),
   }));
   protected readonly canUpdate = computed(() => this.rules().canUpdate);
   protected readonly canAssignRoles = computed(() =>
-    this.accountService.hasPermission(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
+    this.isAllowed(UserManagementPermissions.USER_ROLE_ASSIGNMENT),
   );
   protected readonly menuItems = computed<MenuItem[]>(() =>
     menuActions(this.rules()).flatMap((action, index) =>
@@ -83,6 +81,13 @@ export class UserDetailComponent {
     toObservable(this.user).pipe(switchMap((user) => this.loadAudit(user.id))),
     { initialValue: undefined },
   );
+
+  private isAllowed(permission: string): boolean {
+    return (
+      this.accountService.hasPermission(permission) &&
+      canManageUser(this.user(), this.accountService.account())
+    );
+  }
 
   private toMenuItem(action: UserAction): MenuItem {
     switch (action.kind) {
@@ -105,7 +110,6 @@ export class UserDetailComponent {
 
   private loadAudit(id: UUID): Observable<Audit | undefined> {
     return this.userService.getUserById(id).pipe(
-      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
       map((user) => user.audit),
       catchError(() => of<Audit | undefined>(undefined)),
       startWith<Audit | undefined>(undefined),

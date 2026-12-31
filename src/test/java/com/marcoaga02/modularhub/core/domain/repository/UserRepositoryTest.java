@@ -8,6 +8,8 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
@@ -213,6 +215,37 @@ class UserRepositoryTest extends BaseRepositoryTest {
         @Test
         void countByRolesCodeAndEnabledTrueAndDeletedOnIsNull_shouldReturnZero_whenNoUserHasTheRole() {
             assertThat(userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(UNKNOWN)).isZero();
+        }
+    }
+
+    @Nested
+    class ExistsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull {
+
+        @BeforeEach
+        void setUpRoles() {
+            Role admin = roleRepository.save(adminRole());
+            Role custom = roleRepository.save(role("custom"));
+            saveWithRoles("admin", false, false, admin, custom);
+            saveWithRoles("disabled-admin", true, false, admin);
+            saveWithRoles("deleted-admin", false, true, admin);
+            saveWithRoles("custom-only", false, false, custom);
+            entityManager.flush();
+        }
+
+        @Test
+        void existsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull_shouldReturnTrue_whenTheActiveUserHasTheRole() {
+            assertThat(hasActiveAdminRole("identity-admin")).isTrue();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"identity-disabled-admin", "identity-deleted-admin", "identity-custom-only", UNKNOWN})
+        void existsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull_shouldReturnFalse_whenTheUserIsNotActiveOrLacksTheRole(
+                String identityId) {
+            assertThat(hasActiveAdminRole(identityId)).isFalse();
+        }
+
+        private boolean hasActiveAdminRole(String identityId) {
+            return userRepository.existsByIdentityIdAndRolesCodeAndEnabledTrueAndDeletedOnIsNull(identityId, ADMIN);
         }
     }
 

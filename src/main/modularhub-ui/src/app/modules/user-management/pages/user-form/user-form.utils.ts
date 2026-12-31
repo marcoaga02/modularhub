@@ -2,6 +2,19 @@ import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { Gender, Language } from 'app/core/api/generated';
 import { UserResponse, UserUpdateRequest } from 'app/modules/user-management/api/generated';
 
+export const USER_MAX_LENGTHS = {
+  firstname: 255,
+  lastname: 255,
+  taxIdNumber: 16,
+  mobileNumber: 20,
+  email: 255,
+  username: 255,
+};
+
+/** Italian tax ID; any digit can be replaced by a letter to tell apart people with the same code. */
+export const TAX_ID_NUMBER_PATTERN =
+  /^[A-Z]{6}[\dL-NP-V]{2}[A-Z][\dL-NP-V]{2}[A-Z][\dL-NP-V]{3}[A-Z]$/i;
+
 export interface UserFormValue {
   firstname: string;
   lastname: string;

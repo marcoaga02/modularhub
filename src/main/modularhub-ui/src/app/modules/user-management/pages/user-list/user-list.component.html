@@ -1,9 +1,11 @@
 <div class="flex flex-wrap items-center justify-between gap-4">
-  <app-item-count
-    labelKey="modules.user-management.pages.user-list.count"
-    [count]="totalRecords()"
-  />
-  <div class="flex flex-wrap items-center gap-3">
+  @if (!showSkeleton() && !loadFailed()) {
+    <app-item-count
+      labelKey="modules.user-management.pages.user-list.count"
+      [count]="totalRecords()"
+    />
+  }
+  <div class="ml-auto flex flex-wrap items-center gap-3">
     <p-iconfield>
       <p-inputicon class="pi pi-search" />
       <input
@@ -24,31 +26,23 @@
 </div>
 
 <div class="flex min-h-0 flex-1 items-start">
-  @if (isEmpty()) {
+  @if (loadFailed()) {
+    <app-load-error class="flex-1" (retry)="loadPage()" />
+  } @else if (isEmpty()) {
     <app-empty-state
       class="flex-1"
       icon="pi pi-users"
       heading="modules.user-management.pages.user-list.empty.title"
-      [message]="
-        criteria.filter.text
-          ? 'modules.user-management.pages.user-list.empty.filtered'
-          : 'modules.user-management.pages.user-list.empty.no-users'
-      "
-      [filtered]="!!criteria.filter.text"
+      message="modules.user-management.pages.user-list.empty.filtered"
+      [filtered]="true"
       (clearFilters)="onClearFiltersClick()"
-    >
-      @if (canCreate()) {
-        <p-button
-          icon="pi pi-plus"
-          [label]="'modules.user-management.pages.user-list.new-user' | translate"
-          (onClick)="onAddClick()"
-        />
-      }
-    </app-empty-state>
+    />
   }
   <div
-    class="@container max-h-full min-w-68 flex-1 flex-col overflow-hidden rounded-xl border bg-content"
-    [class]="isEmpty() ? 'hidden' : 'flex'"
+    class="@container max-h-full min-w-68 flex-1 flex-col overflow-hidden rounded-xl border bg-content transition-opacity"
+    [class]="isEmpty() || loadFailed() ? 'hidden' : 'flex'"
+    [class.animate-appear]="showSkeleton()"
+    [class.refreshing]="loading() && !showSkeleton()"
   >
     <p-table
       class="min-h-0"
@@ -56,7 +50,6 @@
       scrollHeight="flex"
       [value]="users()"
       [lazy]="true"
-      [loading]="loading()"
       [totalRecords]="totalRecords()"
       [rows]="criteria.limit"
       (onLazyLoad)="onLazyLoad($event)"
@@ -127,6 +120,27 @@
             <i class="pi pi-chevron-right text-sm text-muted"></i>
           </td>
         </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        @if (showSkeleton()) {
+          @for (row of skeletonRows; track row) {
+            <tr>
+              <td>
+                <div class="flex min-w-56 items-center gap-3">
+                  <p-skeleton shape="circle" size="2rem" />
+                  <div class="flex flex-col gap-2">
+                    <p-skeleton width="9rem" />
+                    <p-skeleton width="6rem" />
+                  </div>
+                </div>
+              </td>
+              <td class="hidden @xl:table-cell"><p-skeleton width="12rem" /></td>
+              <td class="hidden @3xl:table-cell"><p-skeleton width="8rem" height="1.5rem" /></td>
+              <td class="hidden @sm:table-cell"><p-skeleton width="4rem" height="1.5rem" /></td>
+              <td></td>
+            </tr>
+          }
+        }
       </ng-template>
     </p-table>
   </div>

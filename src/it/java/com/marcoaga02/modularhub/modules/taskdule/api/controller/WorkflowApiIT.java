@@ -35,6 +35,11 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.member;
 import static com.marcoaga02.modularhub.fixture.ProjectFixtures.project;
@@ -59,6 +64,7 @@ class WorkflowApiIT extends BaseApiIT {
     private static final String STATE = STATES + "/{stateUuid}";
     private static final String ORDER = STATES + "/order";
     private static final String TRANSITIONS = WORKFLOW + "/transitions";
+    private static final int CONCURRENT_STATES = 10;
     private static final String MANAGER_IDENTITY_ID = "identity-workflow-manager";
 
     @Autowired
@@ -197,12 +203,33 @@ class WorkflowApiIT extends BaseApiIT {
         }
 
         @Test
+        void createWorkflowState_shouldGiveDistinctPositions_whenStatesAreCreatedConcurrently() throws Exception {
+            List<Callable<Integer>> creations = IntStream.range(0, CONCURRENT_STATES)
+                    .<Callable<Integer>>mapToObj(index -> () -> create("State " + index))
+                    .toList();
+
+            try (ExecutorService executor = Executors.newFixedThreadPool(CONCURRENT_STATES)) {
+                for (Future<Integer> result : executor.invokeAll(creations)) {
+                    assertThat(result.get()).isEqualTo(201);
+                }
+            }
+
+            assertThat(storedStates()).extracting(WorkflowState::getPosition)
+                    .containsExactlyElementsOf(IntStream.range(0, 3 + CONCURRENT_STATES).boxed().toList());
+        }
+
+        @Test
         void createWorkflowState_shouldReturnConflict_whenTheNameDiffersOnlyByCase() throws Exception {
             mockMvc.perform(json(post(STATES, alpha.getUuid()), stateRequest("DONE", false, false)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.errorCode").value(TaskduleExceptionCodes.Model.WorkflowState.ALREADY_EXISTS));
 
             assertThat(storedStates()).hasSize(3);
+        }
+
+        private int create(String name) throws Exception {
+            return mockMvc.perform(json(post(STATES, alpha.getUuid()), stateRequest(name, false, false)))
+                    .andReturn().getResponse().getStatus();
         }
     }
 

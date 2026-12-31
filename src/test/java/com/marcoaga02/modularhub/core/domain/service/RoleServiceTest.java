@@ -81,6 +81,9 @@ class RoleServiceTest {
     @Mock
     private PermissionService permissionService;
 
+    @Mock
+    private AccountService accountService;
+
     @InjectMocks
     private RoleService roleService;
 
@@ -92,6 +95,7 @@ class RoleServiceTest {
             Role zeta = role("zeta");
             Role admin = adminRole();
             Role alpha = role("Alpha");
+            when(accountService.isCurrentUserAdmin()).thenReturn(true);
             when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(zeta, admin, alpha));
             mockToSummary(zeta, admin, alpha);
 
@@ -102,6 +106,22 @@ class RoleServiceTest {
             verify(roleMapper).toSummary(zeta);
             verify(roleMapper).toSummary(admin);
             verify(roleMapper).toSummary(alpha);
+        }
+
+        @Test
+        void getAssignableRoles_shouldLeaveOutOnlyTheAdminRole_whenTheCurrentUserIsNotAdmin() {
+            Role admin = adminRole();
+            Role system = systemRole(USERS_NAMESPACE);
+            Role custom = role("custom");
+            when(accountService.isCurrentUserAdmin()).thenReturn(false);
+            when(roleRepository.findAll(CREATION_ORDER)).thenReturn(List.of(admin, system, custom));
+            mockToSummary(system, custom);
+
+            assertThat(roleService.getAssignableRoles())
+                    .extracting(RoleSummaryDTO::getId)
+                    .containsExactly(system.getUuid(), custom.getUuid());
+            verify(accountService).isCurrentUserAdmin();
+            verify(roleMapper, never()).toSummary(admin);
         }
 
         @Test
@@ -175,48 +195,6 @@ class RoleServiceTest {
 
             assertThat(roleService.getAllRoles()).isEmpty();
             verifyNoInteractions(roleMapper, permissionService);
-        }
-    }
-
-    @Nested
-    class GetRoleByUuid {
-
-        @Test
-        void getRoleByUuid_shouldReturnTheRoleWithItsStoredPermissionsAndUserCount_whenCustomRoleExists() {
-            Role custom = role(ROLE_NAME, USERS);
-            mockExisting(custom);
-            mockToResponse(custom);
-            when(userRepository.countByRolesUuidAndDeletedOnIsNull(custom.getUuid())).thenReturn(2L);
-
-            RoleResponseDTO response = roleService.getRoleByUuid(custom.getUuid());
-
-            assertThat(response)
-                    .extracting(RoleResponseDTO::getId, RoleResponseDTO::getPermissions, RoleResponseDTO::getUserCount)
-                    .containsExactly(custom.getUuid(), Set.of(USERS), 2L);
-            verify(roleMapper).toResponse(custom);
-            verify(userRepository).countByRolesUuidAndDeletedOnIsNull(custom.getUuid());
-            verifyNoInteractions(permissionService);
-        }
-
-        @Test
-        void getRoleByUuid_shouldReturnThePermissionsOfTheProvider_whenRoleIsASystemRole() {
-            Role usersSystem = systemRole(USERS_NAMESPACE);
-            mockExisting(usersSystem);
-            mockToResponse(usersSystem);
-            when(permissionService.getSystemRolePermissions(USERS_NAMESPACE)).thenReturn(Set.of(USERS));
-
-            assertThat(roleService.getRoleByUuid(usersSystem.getUuid()).getPermissions()).containsExactly(USERS);
-            verify(permissionService).getSystemRolePermissions(USERS_NAMESPACE);
-        }
-
-        @Test
-        void getRoleByUuid_shouldThrowRoleNotFoundException_whenRoleDoesNotExist() {
-            when(roleRepository.findByUuid(UNKNOWN_UUID)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> roleService.getRoleByUuid(UNKNOWN_UUID))
-                    .isInstanceOfSatisfying(RoleNotFoundException.class, ex ->
-                            assertThat(ex.getErrorCode()).isEqualTo(CoreExceptionCodes.Model.Role.NOT_FOUND));
-            verifyNoInteractions(roleMapper, permissionService, userRepository);
         }
     }
 

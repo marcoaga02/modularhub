@@ -73,6 +73,22 @@ class UserAccountServiceIT extends BaseITWithMockIdentity {
                     .containsExactly(existing.getUuid(), "renamed", "Renamed", existing.getTaxIdNumber());
             assertThat(synced.getPreferences().getLanguage()).isEqualTo(Language.EN);
         }
+
+        @Test
+        void syncUser_shouldKeepTheStoredData_whenUserIsUpdatedAfterTheTokenIsIssued() {
+            Jwt staleJwt = jwtWithClaims("old", "Old");
+            User existing = user("existing", Language.EN);
+            existing.setIdentityId(IDENTITY_ID);
+            userRepository.save(existing);
+            flushAndClear();
+
+            userAccountService.syncUser(staleJwt);
+            flushAndClear();
+
+            assertThat(userRepository.findByIdentityId(IDENTITY_ID).orElseThrow())
+                    .extracting(User::getUsername, User::getFirstname)
+                    .containsExactly("username-existing", "firstname-existing");
+        }
     }
 
     @Nested

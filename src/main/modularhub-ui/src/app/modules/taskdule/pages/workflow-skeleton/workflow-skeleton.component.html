@@ -1,0 +1,23 @@
+<div class="flex flex-col overflow-hidden rounded-xl border bg-content">
+  <div class="flex items-center justify-between border-b px-4 py-3">
+    <p-skeleton width="6rem" height="1.5rem" />
+    <p-skeleton width="1.5rem" height="1.5rem" />
+  </div>
+  @for (state of states; track state) {
+    <div class="flex min-h-12 items-center justify-between border-b px-4 py-2">
+      <p-skeleton width="8rem" />
+      <p-skeleton width="4rem" />
+    </div>
+  }
+</div>
+<div class="flex flex-col overflow-hidden rounded-xl border bg-content">
+  <div class="flex flex-col gap-2 border-b px-6 py-4">
+    <p-skeleton width="6rem" />
+    <p-skeleton width="12rem" height="1.5rem" />
+  </div>
+  <div class="flex flex-col gap-4 px-6 py-4">
+    @for (transition of transitions; track transition) {
+      <p-skeleton height="3rem" />
+    }
+  </div>
+</div>

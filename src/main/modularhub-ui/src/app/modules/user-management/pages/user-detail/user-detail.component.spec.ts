@@ -11,7 +11,6 @@ import { Account, Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserDetailComponent } from 'app/modules/user-management/pages/user-detail/user-detail.component';
@@ -41,6 +40,12 @@ describe('UserDetailComponent', () => {
     roles: [],
   };
   const luigi: UserResponse = { ...user, id: 'luigi-id' as UUID, username: 'luigi.verdi' };
+  const admin: UserResponse = {
+    ...user,
+    roles: [
+      { id: 'admin-id' as UUID, namespace: 'CORE', admin: true, system: true, translations: [] },
+    ],
+  };
   const loadedUser: UserResponse = {
     ...user,
     audit: {
@@ -56,6 +61,7 @@ describe('UserDetailComponent', () => {
     username: 'admin',
     firstName: 'Admin',
     lastName: 'Admin',
+    admin: false,
     permissions: [],
     preferences: { language: Language.En },
   };
@@ -69,10 +75,6 @@ describe('UserDetailComponent', () => {
     granted = Object.values(UserManagementPermissions);
     userService = { getUserById: vi.fn().mockReturnValue(of(loadedUser)) };
     passwordReset = { resetPassword: vi.fn() };
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   async function createComponent(signedIn: Account = account) {
@@ -137,13 +139,8 @@ describe('UserDetailComponent', () => {
 
     it('should not show the audit when it cannot be loaded', async () => {
       userService.getUserById.mockReturnValue(throwError(() => new Error('not found')));
-      vi.useFakeTimers();
-      await createComponent();
 
-      fixture.componentRef.setInput('user', user);
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await setUp();
 
       expect(rowLabels()).not.toContain(CREATED_ON);
     });
@@ -252,6 +249,23 @@ describe('UserDetailComponent', () => {
       expect(button(EDIT)).toBeUndefined();
       expect(button(ASSIGN_ROLES)).toBeUndefined();
       expect(menu()).toBeUndefined();
+    });
+
+    it('should not show any action on an admin to who is not admin', async () => {
+      await setUp(admin);
+
+      expect(button(EDIT)).toBeUndefined();
+      expect(button(ASSIGN_ROLES)).toBeUndefined();
+      expect(menu()).toBeUndefined();
+    });
+
+    it('should show the actions on an admin to another admin', async () => {
+      await setUp(admin, { ...account, admin: true });
+
+      expect(button(EDIT)).toBeDefined();
+      expect(button(ASSIGN_ROLES)).toBeDefined();
+      expect(menuItem(RESET_PASSWORD)).toBeDefined();
+      expect(menuItem(DELETE)).toBeDefined();
     });
   });
 });

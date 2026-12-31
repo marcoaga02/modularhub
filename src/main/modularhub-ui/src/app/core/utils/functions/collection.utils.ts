@@ -4,3 +4,7 @@ export function upsertById<T extends { id: string }>(items: T[], saved: T): T[] 
     ? items.map((item) => (item.id === saved.id ? saved : item))
     : [...items, saved];
 }
+
+export function range(length: number): number[] {
+  return Array.from({ length }, (_, index) => index);
+}

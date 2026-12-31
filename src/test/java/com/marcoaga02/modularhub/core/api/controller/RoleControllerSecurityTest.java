@@ -78,33 +78,6 @@ class RoleControllerSecurityTest extends BaseControllerSecurityTest {
     }
 
     @Nested
-    class GetRoleByUuid {
-
-        private MockHttpServletRequestBuilder request() {
-            return get(ROLE_URL);
-        }
-
-        @Test
-        void getRoleByUuid_shouldReturnOk_whenUserHasRoleManagementPermission() throws Exception {
-            performWithPermissions(request(), CorePermissions.ROLE_MANAGEMENT).andExpect(status().isOk());
-        }
-
-        @Test
-        void getRoleByUuid_shouldReturnForbidden_whenUserLacksRoleManagementPermission() throws Exception {
-            assertForbidden(request(), OTHER_PERMISSION);
-
-            verifyNoInteractions(roleService);
-        }
-
-        @Test
-        void getRoleByUuid_shouldReturnUnauthorized_whenNotAuthenticated() throws Exception {
-            assertUnauthorized(request());
-
-            verifyNoInteractions(roleService);
-        }
-    }
-
-    @Nested
     class CreateRole {
 
         private MockHttpServletRequestBuilder request() {

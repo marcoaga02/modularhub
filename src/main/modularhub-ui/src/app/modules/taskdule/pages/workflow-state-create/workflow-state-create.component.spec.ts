@@ -4,9 +4,9 @@ import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import { WorkflowStateRequest, WorkflowStateResponse } from 'app/modules/taskdule/api/generated';
 import { WorkflowStateCreateComponent } from 'app/modules/taskdule/pages/workflow-state-create/workflow-state-create.component';
 import { WorkflowStateCreateSwitchesComponent } from 'app/modules/taskdule/pages/workflow-state-create-switches/workflow-state-create-switches.component';
@@ -21,12 +21,12 @@ describe('WorkflowStateCreateComponent', () => {
   };
 
   let fixture: ComponentFixture<WorkflowStateCreateComponent>;
-  let confirmDialog: { confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let created: WorkflowStateRequest[];
   let cancelled: number;
 
   beforeEach(async () => {
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),

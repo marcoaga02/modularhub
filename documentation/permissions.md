@@ -24,9 +24,9 @@ Permissions are grouped by namespace: one for the core and one for each module. 
 
 ### Core (`CORE`)
 
-| Permission             | Allows                                                   | Endpoints                                 |
-|------------------------|----------------------------------------------------------|-------------------------------------------|
-| `CORE:ROLE_MANAGEMENT` | Viewing, creating and editing roles; reading the catalog | `/roles`, `/roles/{uuid}`, `/permissions` |
+| Permission             | Allows                                                             | Endpoints                                 |
+|------------------------|--------------------------------------------------------------------|-------------------------------------------|
+| `CORE:ROLE_MANAGEMENT` | Viewing, creating, editing and deleting roles; reading the catalog | `/roles`, `/roles/{uuid}`, `/permissions` |
 
 ### Taskdule (`TASKDULE`)
 
@@ -54,7 +54,7 @@ has exactly one, and they are made of these permissions:
 | `TASK_UPDATE`      | Editing name, description, priority, state, assignee and order of any task | yes    |
 | `TASK_DELETE`      | Deleting any task                                                          | no     |
 | `WORKFLOW_MANAGE`  | Configuring the states and transitions of the workflow of the project      | no     |
-| `MEMBER_MANAGE`    | Adding and removing members and changing their role, also to Administrator | no     |
+| `MEMBER_MANAGE`    | Adding, removing and changing the role of members, except Administrators   | no     |
 | `PROJECT_UPDATE`   | Editing name and description of the project                                | no     |
 
 - Two roles are created at the first startup. **Administrator** cannot be changed or deleted, has every permission and is
@@ -67,6 +67,10 @@ has exactly one, and they are made of these permissions:
 - Whoever creates a project becomes its Administrator, together with every active user with `TASKDULE:PROJECT_JOIN_ALL`
   (system roles `ADMIN` and `TASKDULE` included). From then on they are members like the others: they can be removed or get
   another role.
+- Only an Administrator of the project can assign the Administrator role, or change the role of an Administrator or
+  remove them: without that role, `MEMBER_MANAGE` answers 403.
+- `TASKDULE:PROJECT_ROLE_MANAGE` and `CORE:ROLE_MANAGEMENT` are for trusted people only: whoever defines the roles can
+  also add permissions to the ones they already have.
 - Adding, removing or demoting members always leaves at least one active admin (not disabled). If the only admin is
   disabled or deleted from User Management, a user with `TASKDULE:PROJECT_JOIN_ALL` can join the project and appoint
   another one.
@@ -102,6 +106,11 @@ another state of the project, chosen by the user. Taskdule has no sample roles y
 Roles are changed only through `PUT /user-management/users/{uuid}/roles`, so `USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` is
 enough on its own:
 the user create and update requests carry no roles, and a new user starts without any.
+
+**Only an `ADMIN` manages an `ADMIN`.** Editing, deleting, changing the roles or resetting the password of a user with the
+`ADMIN` role, even if disabled, and assigning that role to anyone, answer 403 to whoever does not have it, whatever their
+permissions. Viewing is still allowed. The rule protects only `ADMIN`: whoever has
+`USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` can assign every other role, also to themselves.
 
 ## Sample roles
 

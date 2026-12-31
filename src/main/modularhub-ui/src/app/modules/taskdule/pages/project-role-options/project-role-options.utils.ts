@@ -9,9 +9,15 @@ export interface ProjectRoleOption {
   description: string;
 }
 
-/** Options with the texts of the roles in the given language, the admin role first. */
-export function toRoleOptions(roles: ProjectRoleSummary[], language: string): ProjectRoleOption[] {
-  return toRoleItems(roles, language).map(({ id, label, translations }) => ({
+/** Options with the texts of the roles in the given language, the admin role first and only if it can be assigned. */
+export function toRoleOptions(
+  roles: ProjectRoleSummary[],
+  language: string,
+  canAssignAdmin: boolean,
+): ProjectRoleOption[] {
+  const assignable = roles.filter((role) => canAssignAdmin || !role.admin);
+
+  return toRoleItems(assignable, language).map(({ id, label, translations }) => ({
     value: id,
     label,
     description: getTranslation(translations, language)?.description ?? '',

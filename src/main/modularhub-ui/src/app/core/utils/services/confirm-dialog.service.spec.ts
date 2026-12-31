@@ -76,4 +76,29 @@ describe('ConfirmDialogService', () => {
       }),
     );
   });
+
+  it('should leave without asking when there are no changes', () => {
+    const leave = vi.fn();
+
+    service.confirmLeave(false, leave);
+
+    expect(leave).toHaveBeenCalledOnce();
+    expect(confirmations).toEqual([]);
+  });
+
+  it('should ask before leaving when there are changes', () => {
+    const leave = vi.fn();
+    const stay = vi.fn();
+
+    service.confirmLeave(true, leave, stay);
+
+    expect(leave).not.toHaveBeenCalled();
+    expect(confirmations).toEqual([
+      expect.objectContaining({
+        header: 'general.unsaved-changes-dialog.title',
+        accept: leave,
+        reject: stay,
+      }),
+    ]);
+  });
 });

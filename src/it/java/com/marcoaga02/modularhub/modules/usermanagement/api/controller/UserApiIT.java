@@ -174,6 +174,14 @@ class UserApiIT extends BaseApiIT {
                     .andExpect(jsonPath("$[4].translations[*].name", contains("custom", "custom")))
                     .andExpect(jsonPath("$[*].system", contains(true, true, true, true, false)));
         }
+
+        @Test
+        void getAssignableRoles_shouldNotListTheAdminRole_whenTheCurrentUserIsNotAdmin() throws Exception {
+            mockMvc.perform(get("/user-management/users/assignable-roles")
+                            .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_ROLE_ASSIGNMENT)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].admin", contains(false, false, false)));
+        }
     }
 
     @Nested
@@ -263,13 +271,14 @@ class UserApiIT extends BaseApiIT {
 
         @Test
         void createUser_shouldDeleteIdentityUserAndPersistNothing_whenSaveFails() throws Exception {
-            when(identityProvider.createUser(any())).thenReturn(NEW_IDENTITY_ID);
+            String tooLongIdentityId = "x".repeat(300);
+            when(identityProvider.createUser(any())).thenReturn(tooLongIdentityId);
 
-            mockMvc.perform(json(post(USERS), createRequest().taxIdNumber("X".repeat(300))))
+            mockMvc.perform(json(post(USERS), createRequest()))
                     .andExpect(status().isInternalServerError());
 
-            verify(identityProvider).deleteUser(NEW_IDENTITY_ID);
-            assertThat(userRepository.findByIdentityId(NEW_IDENTITY_ID)).isEmpty();
+            verify(identityProvider).deleteUser(tooLongIdentityId);
+            assertThat(userRepository.findByIdentityId(tooLongIdentityId)).isEmpty();
         }
     }
 
@@ -381,8 +390,7 @@ class UserApiIT extends BaseApiIT {
 
         @Test
         void deleteUserByUuid_shouldReturnForbiddenAndKeepUser_whenDeletingTheLastAdmin() throws Exception {
-            mockMvc.perform(delete(USER, admin.getUuid())
-                            .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_DELETE)))
+            mockMvc.perform(delete(USER, admin.getUuid()).with(asAdmin()))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.LAST_ADMIN));
 
@@ -400,6 +408,87 @@ class UserApiIT extends BaseApiIT {
                     .andExpect(status().isNoContent());
 
             verify(identityProvider).resetPassword(mario.getIdentityId());
+        }
+    }
+
+    @Nested
+    class AdminProtection {
+
+        @Test
+        void updateUser_shouldReturnForbiddenAndKeepTheEmail_whenANonAdminUpdatesAnAdmin() throws Exception {
+            assertAdminRequired(jsonAsMario(put(USER, admin.getUuid()), updateRequest(admin).email("mario@evil.com"),
+                    UserManagementPermissions.USER_UPDATE));
+
+            assertThat(userRepository.findByUuidAndDeletedOnIsNull(admin.getUuid()))
+                    .map(User::getEmail)
+                    .contains(admin.getEmail());
+        }
+
+        @Test
+        void resetPassword_shouldReturnForbidden_whenANonAdminResetsThePasswordOfAnAdmin() throws Exception {
+            assertAdminRequired(post(USER + "/reset-password", admin.getUuid())
+                    .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_PASSWORD_RESET)));
+        }
+
+        @Test
+        void deleteUserByUuid_shouldReturnForbiddenAndKeepTheUser_whenANonAdminDeletesAnAdmin() throws Exception {
+            assertAdminRequired(delete(USER, admin.getUuid())
+                    .with(jwtOf(mario.getIdentityId(), UserManagementPermissions.USER_DELETE)));
+
+            assertThat(userRepository.findByUuidAndDeletedOnIsNull(admin.getUuid())).isPresent();
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnForbidden_whenANonAdminAssignsTheAdminRoleToItself() throws Exception {
+            assertAdminRequired(jsonAsMario(put(USER_ROLES, mario.getUuid()), rolesRequest(adminRole.getUuid()),
+                    UserManagementPermissions.USER_ROLE_ASSIGNMENT));
+
+            assertThat(activeAdmins()).isEqualTo(1);
+        }
+
+        @Test
+        void updateUserRoles_shouldReturnForbidden_whenANonAdminRemovesTheRolesOfAnAdmin() throws Exception {
+            assertAdminRequired(jsonAsMario(put(USER_ROLES, admin.getUuid()), rolesRequest(),
+                    UserManagementPermissions.USER_ROLE_ASSIGNMENT));
+
+            assertThat(activeAdmins()).isEqualTo(1);
+        }
+
+        @Test
+        void updateUser_shouldReturnOk_whenANonAdminUpdatesANormalUser() throws Exception {
+            User luigi = userRepository.save(user("luigi", Language.IT));
+
+            mockMvc.perform(jsonAsMario(put(USER, luigi.getUuid()), updateRequest(luigi).firstname("Gino"),
+                            UserManagementPermissions.USER_UPDATE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.firstname").value("Gino"));
+        }
+
+        @Test
+        void resetPassword_shouldReturnNoContent_whenAnAdminResetsThePasswordOfAnAdmin() throws Exception {
+            mockMvc.perform(post(USER + "/reset-password", admin.getUuid()).with(asAdmin()))
+                    .andExpect(status().isNoContent());
+
+            verify(identityProvider).resetPassword(admin.getIdentityId());
+        }
+
+        private MockHttpServletRequestBuilder jsonAsMario(MockHttpServletRequestBuilder request, Object body,
+                                                         String permission) {
+            return request.with(jwtOf(mario.getIdentityId(), permission))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(body));
+        }
+
+        private void assertAdminRequired(MockHttpServletRequestBuilder request) throws Exception {
+            mockMvc.perform(request)
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value(UserManagementExceptionCodes.Model.User.ADMIN_REQUIRED));
+
+            verifyNoInteractions(identityProvider);
+        }
+
+        private long activeAdmins() {
+            return userRepository.countByRolesCodeAndEnabledTrueAndDeletedOnIsNull(SecurityConstants.ADMIN_ROLE_CODE);
         }
     }
 

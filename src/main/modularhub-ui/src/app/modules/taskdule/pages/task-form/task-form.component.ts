@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -8,10 +8,9 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
-import { retry } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { requiredText } from 'app/core/utils/functions/form.utils';
 import {
   ProjectMemberResponse,
   ProjectResponse,
@@ -69,7 +68,7 @@ export class TaskFormComponent {
   protected readonly saving = signal(false);
   private readonly members = signal<ProjectMemberResponse[]>([]);
   protected readonly taskForm = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]],
+    name: ['', requiredText],
     description: [''],
     priority: [TaskPriority.Medium],
     assigneeId: [null as UUID | null],
@@ -85,7 +84,7 @@ export class TaskFormComponent {
   constructor() {
     this.projectMemberService
       .getMembers(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed())
       .subscribe((members) => this.members.set(members));
   }
 

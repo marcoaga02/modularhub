@@ -65,11 +65,15 @@ public class ProjectAccessService {
     public Project getAdministeredProjectWithLock(String uuid) {
         Project project = findWithLockOrElseThrow(uuid);
 
-        if (!getCurrentUserRole(project).isAdmin()) {
-            throw new ProjectAdminRequiredException(uuid);
-        }
+        requireAdmin(project);
 
         return project;
+    }
+
+    public void requireAdmin(Project project) {
+        if (!getCurrentUserRole(project).isAdmin()) {
+            throw new ProjectAdminRequiredException(project.getUuid());
+        }
     }
 
     public Project getJoinableProjectWithLock(String uuid) {

@@ -9,15 +9,16 @@ import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { Paginator } from 'primeng/paginator';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { SelectButton } from 'primeng/selectbutton';
+import { Skeleton } from 'primeng/skeleton';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   JoinableProjectResponse,
   ProjectPermission,
@@ -82,6 +83,7 @@ describe('ProjectListComponent', () => {
   let granted: string[];
   let confirmed: Subject<ProjectResponse>;
   let projectDialogs: { create: Mock; edit: Mock; delete: Mock };
+  let notifications: { success: Mock };
 
   beforeEach(() => {
     projectService = {
@@ -91,6 +93,7 @@ describe('ProjectListComponent', () => {
     projectMemberService = { joinProject: vi.fn().mockReturnValue(of(null)) };
     granted = Object.values(TaskdulePermissions);
     confirmed = new Subject();
+    notifications = { success: vi.fn() };
     projectDialogs = {
       create: vi.fn().mockReturnValue(confirmed),
       edit: vi.fn().mockReturnValue(confirmed),
@@ -115,6 +118,7 @@ describe('ProjectListComponent', () => {
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
         },
         { provide: ProjectDialogsService, useValue: projectDialogs },
+        { provide: NotificationService, useValue: notifications },
       ],
     }).compileComponents();
 
@@ -123,6 +127,15 @@ describe('ProjectListComponent', () => {
 
   async function setUp() {
     await createComponent();
+    await fixture.whenStable();
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
     await fixture.whenStable();
   }
 
@@ -161,6 +174,10 @@ describe('ProjectListComponent', () => {
     return projectService.getProjects.mock.lastCall![0];
   }
 
+  function isSkeletonShown(): boolean {
+    return fixture.debugElement.query(By.directive(Skeleton)) !== null;
+  }
+
   describe('loading', () => {
     it('should load the first page and show the projects with their total', async () => {
       projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
@@ -171,6 +188,27 @@ describe('ProjectListComponent', () => {
       expect(lastCriteria().size).toBe(PAGE_SIZE);
       expect(shownProjects()).toEqual([modularHub, homelab]);
       expect(paginator().totalRecords).toBe(42);
+    });
+
+    it('should show the skeleton only until the first projects arrive', async () => {
+      const firstPage = new Subject<HttpResponse<ProjectResponse[] | null>>();
+      projectService.getProjects.mockReturnValue(firstPage);
+      await setUp();
+      expect(isSkeletonShown()).toBe(true);
+      firstPage.next(
+        new HttpResponse({
+          body: [modularHub, homelab],
+          headers: new HttpHeaders({ [HttpHeader.TotalCount]: '42' }),
+        }),
+      );
+      await fixture.whenStable();
+      projectService.getProjects.mockReturnValue(new Subject());
+
+      paginator().onPageChange.emit({ first: PAGE_SIZE, rows: PAGE_SIZE });
+      await fixture.whenStable();
+
+      expect(isSkeletonShown()).toBe(false);
+      expect(shownProjects()).toEqual([modularHub, homelab]);
     });
 
     it('should load the page requested by the paginator', async () => {
@@ -184,17 +222,27 @@ describe('ProjectListComponent', () => {
       expect(paginator().first).toBe(24);
     });
 
-    it('should stop loading when the projects cannot be loaded', async () => {
+    it('should load the projects again on retry when they cannot be loaded', async () => {
       projectService.getProjects.mockReturnValue(throwError(() => new Error('unavailable')));
-      vi.useFakeTimers();
-      await createComponent();
+      await setUp();
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab]));
 
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await retry();
 
-      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
-      expect(shownProjects()).toEqual([]);
+      expect(loadError()).toBeUndefined();
+      expect(shownProjects()).toEqual([modularHub, homelab]);
+    });
+
+    it('should keep the projects already shown when another page cannot be loaded', async () => {
+      projectService.getProjects.mockReturnValue(page([modularHub, homelab], 42));
+      await setUp();
+      projectService.getProjects.mockReturnValue(throwError(() => new Error('unavailable')));
+
+      paginator().onPageChange.emit({ first: 24, rows: PAGE_SIZE });
+      await fixture.whenStable();
+
+      expect(loadError()).toBeUndefined();
+      expect(shownProjects()).toEqual([modularHub, homelab]);
     });
   });
 
@@ -300,6 +348,9 @@ describe('ProjectListComponent', () => {
       await join();
 
       expect(projectMemberService.joinProject).toHaveBeenCalledExactlyOnceWith(website.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-list.join-message',
+      );
       expect(navigate).toHaveBeenCalledWith(['/taskdule', 'projects', website.id, 'tasks']);
     });
 
@@ -317,6 +368,7 @@ describe('ProjectListComponent', () => {
 
       expect(joinableCards()[0].joining()).toBe(false);
       expect(joinableCards()[0].disabled()).toBe(false);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
 

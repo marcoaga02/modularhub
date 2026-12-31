@@ -1,9 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
 import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { EMPTY, filter, Observable, tap } from 'rxjs';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import {
   ProjectDeleteComponent,
@@ -23,8 +22,7 @@ import {
 })
 export class ProjectDialogsService {
   private readonly dialogService = inject(DialogService);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
+  private readonly notifications = inject(NotificationService);
 
   create(): Observable<ProjectResponse> {
     return this.openForm({}, 'creation-message');
@@ -54,14 +52,7 @@ export class ProjectDialogsService {
     const closed: Observable<ProjectResponse | undefined> = ref?.onClose ?? EMPTY;
     return closed.pipe(
       filter((project) => !!project),
-      tap(() =>
-        this.messageService.add({
-          severity: 'success',
-          detail: this.translateService.instant(
-            `modules.taskdule.pages.project-list.${messageKey}`,
-          ),
-        }),
-      ),
+      tap(() => this.notifications.success(`modules.taskdule.pages.project-list.${messageKey}`)),
     );
   }
 }

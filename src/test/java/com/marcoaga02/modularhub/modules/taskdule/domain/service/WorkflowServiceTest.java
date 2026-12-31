@@ -224,7 +224,7 @@ class WorkflowServiceTest {
 
         @Test
         void createState_shouldThrowProjectPermissionRequiredException_whenTheUserLacksThePermission() {
-            when(projectAccessService.getAuthorizedProject(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE))
+            when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE))
                     .thenThrow(new ProjectPermissionRequiredException(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE));
 
             assertError(() -> workflowService.createState(PROJECT_UUID, request("Review", false, false)),
@@ -295,7 +295,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldDeleteTheStateWithItsTransitions() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
 
             workflowService.deleteState(PROJECT_UUID, progress.getUuid(), null);
 
@@ -305,7 +305,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldMoveTheDeletedTasksToTheInitialStateIgnoringTheTarget_whenTheStateHasNoOtherTasks() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
 
             workflowService.deleteState(PROJECT_UUID, progress.getUuid(), UNKNOWN_UUID);
 
@@ -316,7 +316,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldMoveTheTasksToTheTargetStateBeforeDeletingTheState_whenTheStateHasTasks() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
             when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             workflowService.deleteState(PROJECT_UUID, progress.getUuid(), done.getUuid());
@@ -328,7 +328,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowTargetStateException_whenTheStateHasTasksAndNoTargetIsGiven() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
             when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), null),
@@ -338,7 +338,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowTargetStateException_whenTheTargetIsNotInTheProject() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
             when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), UNKNOWN_UUID),
@@ -348,7 +348,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowTargetStateException_whenTheTargetIsTheDeletedState() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
             when(taskRepository.existsByStateAndDeletedOnIsNull(progress)).thenReturn(true);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, progress.getUuid(), progress.getUuid()),
@@ -358,7 +358,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowInitialStateException_whenTheStateIsInitial() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, todo.getUuid(), progress.getUuid()),
                     InitialStateException.class, TaskduleExceptionCodes.Model.WorkflowState.INITIAL_NOT_DELETABLE);
@@ -367,7 +367,7 @@ class WorkflowServiceTest {
 
         @Test
         void deleteState_shouldThrowWorkflowStateNotFoundException_whenTheStateIsNotInTheProject() {
-            givenLockedWorkflow(todo, progress, done);
+            givenWorkflow(todo, progress, done);
 
             assertError(() -> workflowService.deleteState(PROJECT_UUID, UNKNOWN_UUID, null),
                     WorkflowStateNotFoundException.class, TaskduleExceptionCodes.Model.WorkflowState.NOT_FOUND);
@@ -425,12 +425,6 @@ class WorkflowServiceTest {
     }
 
     private void givenWorkflow(WorkflowState... states) {
-        when(projectAccessService.getAuthorizedProject(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE))
-                .thenReturn(project);
-        givenStates(states);
-    }
-
-    private void givenLockedWorkflow(WorkflowState... states) {
         when(projectAccessService.getAuthorizedProjectWithLock(PROJECT_UUID, ProjectPermission.WORKFLOW_MANAGE))
                 .thenReturn(project);
         givenStates(states);

@@ -12,6 +12,8 @@ import { RoleService } from 'app/core/api/services/role.service';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 
 describe('RoleDetailComponent', () => {
   const CANCEL = 'general.button.label.cancel';
@@ -83,16 +85,15 @@ describe('RoleDetailComponent', () => {
     updateRole: ReturnType<typeof vi.fn>;
     deleteRole: ReturnType<typeof vi.fn>;
   };
-  let confirmDialog: {
-    confirm: ReturnType<typeof vi.fn>;
-    confirmDiscardChanges: ReturnType<typeof vi.fn>;
-  };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
+  let notifications: { success: Mock };
   let saved: Mock<(role: RoleResponse) => void>;
   let cancelled: Mock<() => void>;
   let deleted: Mock<(role: RoleItem) => void>;
 
   beforeEach(async () => {
-    confirmDialog = { confirm: vi.fn(), confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
+    notifications = { success: vi.fn() };
     roleService = {
       createRole: vi.fn().mockReturnValue(of(savedRole)),
       updateRole: vi.fn().mockReturnValue(of(savedRole)),
@@ -103,6 +104,7 @@ describe('RoleDetailComponent', () => {
         provideTranslateService(),
         { provide: RoleService, useValue: roleService },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: notifications },
       ],
     });
     fixture = TestBed.createComponent(RoleDetailComponent);
@@ -263,6 +265,9 @@ describe('RoleDetailComponent', () => {
         ],
         permissions: ['USER_MANAGEMENT:USER_DELETE'],
       });
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'core.pages.role-detail.edit-message',
+      );
       expect(saved).toHaveBeenCalledWith(savedRole);
       expect(button(SAVE)!.loading).toBe(false);
     });
@@ -288,6 +293,9 @@ describe('RoleDetailComponent', () => {
         permissions: ['USER_MANAGEMENT:USER_DELETE'],
       });
       expect(roleService.updateRole).not.toHaveBeenCalled();
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'core.pages.role-detail.creation-message',
+      );
       expect(saved).toHaveBeenCalledWith(savedRole);
     });
 
@@ -345,6 +353,7 @@ describe('RoleDetailComponent', () => {
       await fixture.whenStable();
 
       expect(button(SAVE)!.loading).toBe(false);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(saved).not.toHaveBeenCalled();
     });
 
@@ -443,6 +452,9 @@ describe('RoleDetailComponent', () => {
       await confirmDelete();
 
       expect(roleService.deleteRole).toHaveBeenCalledWith(operators.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'core.pages.role-detail.delete-message',
+      );
       expect(deleted).toHaveBeenCalledWith(operators);
     });
 
@@ -458,6 +470,7 @@ describe('RoleDetailComponent', () => {
       await fixture.whenStable();
 
       expect(button(DELETE)!.loading).toBe(false);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(deleted).not.toHaveBeenCalled();
     });
 

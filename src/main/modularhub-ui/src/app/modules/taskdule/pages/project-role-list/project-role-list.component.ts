@@ -1,31 +1,24 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { PrimeTemplate, TreeNode } from 'primeng/api';
+import { PrimeTemplate } from 'primeng/api';
 import { Button } from 'primeng/button';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tooltip } from 'primeng/tooltip';
 import { Tree } from 'primeng/tree';
-import { retry } from 'rxjs';
-import { UUID } from 'app/core/api/models/uuid';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { RoleListSkeletonComponent } from 'app/core/components/role-list-skeleton/role-list-skeleton.component';
+import { injectRoleSelection, RoleNode } from 'app/core/components/role-selection/role-selection';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { upsertById } from 'app/core/utils/functions/collection.utils';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { toRoleItems } from 'app/core/utils/functions/role-name.utils';
-import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectRoleDetailComponent } from 'app/modules/taskdule/pages/project-role-detail/project-role-detail.component';
 import { ProjectRoleItem } from 'app/modules/taskdule/pages/project-role-detail/project-role-detail.utils';
 
-interface RoleNode extends TreeNode<ProjectRoleItem> {
-  key: string;
-  data: ProjectRoleItem;
-}
-
-function toRoleNode(role: ProjectRoleItem): RoleNode {
+function toRoleNode(role: ProjectRoleItem): RoleNode<ProjectRoleItem> {
   return { key: role.id, type: 'role', label: role.label, leaf: true, data: role };
 }
 
@@ -35,11 +28,12 @@ function toRoleNode(role: ProjectRoleItem): RoleNode {
     TranslatePipe,
     Button,
     PrimeTemplate,
-    ProgressSpinner,
     Tooltip,
     Tree,
     TemplateItemDirective,
     ItemCountComponent,
+    LoadErrorComponent,
+    RoleListSkeletonComponent,
     ProjectRoleDetailComponent,
   ],
   templateUrl: './project-role-list.component.html',
@@ -50,74 +44,50 @@ function toRoleNode(role: ProjectRoleItem): RoleNode {
 })
 export class ProjectRoleListComponent implements HasUnsavedChanges {
   private readonly projectRoleService = inject(ProjectRoleService);
-  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly currentLang = injectCurrentLang();
 
   private readonly tree = viewChild(Tree);
   private readonly detail = viewChild(ProjectRoleDetailComponent);
 
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly roles = signal<ProjectRoleResponse[]>([]);
-  protected readonly creating = signal(false);
-  private readonly selectedRoleId = signal<UUID | null>(null);
 
   protected readonly roleNodes = computed(() =>
     toRoleItems(this.roles(), this.currentLang()).map(toRoleNode),
   );
-  private readonly selectedNode = computed(
-    () =>
-      this.roleNodes().find((node) => node.data.id === this.selectedRoleId()) ??
-      this.roleNodes().at(0) ??
-      null,
-  );
-  protected readonly treeSelection = computed(() => (this.creating() ? null : this.selectedNode()));
-  protected readonly selectedRole = computed(() => this.selectedNode()?.data ?? null);
+  protected readonly selection = injectRoleSelection({
+    nodes: this.roleNodes,
+    tree: this.tree,
+    hasUnsavedChanges: () => this.hasUnsavedChanges(),
+  });
 
   constructor() {
-    this.projectRoleService
-      .getRoles()
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (roles) => {
-          this.roles.set(roles);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+    this.loadRoles();
   }
 
   hasUnsavedChanges(): boolean {
     return this.detail()?.hasChanges() ?? false;
   }
 
-  protected onAddClick() {
-    if (this.creating()) {
-      return;
-    }
-
-    this.confirmLeave(() => this.creating.set(true));
-  }
-
-  protected onSelectionChange(selection: TreeNode | TreeNode[] | null | undefined) {
-    if (!selection || Array.isArray(selection)) {
-      this.restoreSelection();
-      return;
-    }
-
-    const role: ProjectRoleItem = selection.data;
-    this.confirmLeave(
-      () => {
-        this.creating.set(false);
-        this.selectedRoleId.set(role.id);
+  protected loadRoles() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.projectRoleService.getRoles().subscribe({
+      next: (roles) => {
+        this.roles.set(roles);
+        this.loading.set(false);
       },
-      () => this.restoreSelection(),
-    );
+      error: () => {
+        this.loading.set(false);
+        this.loadFailed.set(true);
+      },
+    });
   }
 
   protected onRoleSaved(saved: ProjectRoleResponse) {
     this.roles.update((roles) => upsertById(roles, saved));
-    this.creating.set(false);
-    this.selectedRoleId.set(saved.id);
+    this.selection.select(saved.id);
   }
 
   protected onRoleDeleted(deleted: ProjectRoleItem) {
@@ -127,18 +97,6 @@ export class ProjectRoleListComponent implements HasUnsavedChanges {
   protected onBeforeUnload(event: BeforeUnloadEvent) {
     if (this.hasUnsavedChanges()) {
       event.preventDefault();
-    }
-  }
-
-  private restoreSelection() {
-    this.tree()?.selection.set(this.treeSelection());
-  }
-
-  private confirmLeave(leave: () => void, stay?: () => void) {
-    if (this.hasUnsavedChanges()) {
-      this.confirmDialog.confirmDiscardChanges(leave, stay);
-    } else {
-      leave();
     }
   }
 }

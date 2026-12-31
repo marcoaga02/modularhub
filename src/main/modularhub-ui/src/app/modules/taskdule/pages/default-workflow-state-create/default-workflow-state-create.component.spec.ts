@@ -2,10 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
-import { Mock } from 'vitest';
 import { Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   DefaultWorkflowStateRequest,
   DefaultWorkflowStateResponse,
@@ -26,12 +26,12 @@ describe('DefaultWorkflowStateCreateComponent', () => {
   };
 
   let fixture: ComponentFixture<DefaultWorkflowStateCreateComponent>;
-  let confirmDialog: { confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let created: DefaultWorkflowStateRequest[];
   let cancelled: number;
 
   beforeEach(async () => {
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),

@@ -24,6 +24,7 @@ import { provideAuthInitializer } from 'app/core/auth/auth-initializer';
 import { providePluginRoutes } from 'app/core/routing/plugin-routes';
 import { oAuthInterceptor } from 'app/core/api/interceptors/oauth.interceptor';
 import { errorHandlerInterceptor } from 'app/core/api/interceptors/error-handler.interceptor';
+import { retryInterceptor } from 'app/core/api/interceptors/retry.interceptor';
 
 // TODO registrare i nuovi locale
 registerLocaleData(localeIt, 'it');
@@ -41,7 +42,9 @@ export const appConfig: ApplicationConfig = {
         options: { cssLayer: { name: 'primeng', order: 'theme, base, primeng' } },
       },
     }),
-    provideHttpClient(withInterceptors([oAuthInterceptor, errorHandlerInterceptor])),
+    provideHttpClient(
+      withInterceptors([oAuthInterceptor, errorHandlerInterceptor, retryInterceptor]),
+    ),
     provideOAuthClient(),
     provideApi(environment.apiUrl),
     provideUserManagementApi(environment.apiUrl),

@@ -3,6 +3,7 @@ import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import {
+  TAX_ID_NUMBER_PATTERN,
   passwordsMatch,
   toUserFormValue,
   toUserRequest,
@@ -35,6 +36,22 @@ describe('user form utils', () => {
     username: 'mario.rossi',
     enabled: true,
   };
+
+  describe('TAX_ID_NUMBER_PATTERN', () => {
+    it.each(['RSSMRA80A01H501U', 'rssmra80a01h501u', 'RSSMRA80A01H50MU', 'RSSMRALMANPQRSTU'])(
+      'should accept %s',
+      (taxIdNumber) => {
+        expect(taxIdNumber).toMatch(TAX_ID_NUMBER_PATTERN);
+      },
+    );
+
+    it.each(['RSSMRA80A01H501', 'RSSMRA80A01H501UX', 'RSSMRA80A01H50AU', 'RSSMRA80A01H50OU', ''])(
+      'should reject "%s"',
+      (taxIdNumber) => {
+        expect(taxIdNumber).not.toMatch(TAX_ID_NUMBER_PATTERN);
+      },
+    );
+  });
 
   describe('passwordsMatch', () => {
     function passwords(password: string, confirmation: string) {

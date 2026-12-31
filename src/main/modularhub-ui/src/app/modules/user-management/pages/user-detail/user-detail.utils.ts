@@ -1,3 +1,6 @@
+import { Account } from 'app/core/api/generated';
+import { UserResponse } from 'app/modules/user-management/api/generated';
+
 export type UserAction = { kind: 'reset-password' } | { kind: 'delete'; disabled: boolean };
 
 export interface UserActionRules {
@@ -5,6 +8,11 @@ export interface UserActionRules {
   canResetPassword: boolean;
   canDelete: boolean;
   isOwnAccount: boolean;
+}
+
+/** Whether the account can act on the user: only an admin can manage another admin. */
+export function canManageUser(user: UserResponse, account: Account | null): boolean {
+  return account?.admin || !user.roles.some((role) => role.admin);
 }
 
 /**

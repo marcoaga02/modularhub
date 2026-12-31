@@ -11,6 +11,7 @@ public interface AccountMapper {
 
     @Mapping(source = "firstname", target = "firstName")
     @Mapping(source = "lastname", target = "lastName")
+    @Mapping(target = "admin", ignore = true)
     @Mapping(target = "permissions", ignore = true)
     AccountDTO toDto(User user);
 

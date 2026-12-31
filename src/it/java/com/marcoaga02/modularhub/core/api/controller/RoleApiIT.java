@@ -148,42 +148,27 @@ class RoleApiIT extends BaseApiIT {
                             UserManagementPermissions.USER_ROLE_ASSIGNMENT,
                             UserManagementPermissions.USER_PASSWORD_RESET)));
         }
-    }
-
-    @Nested
-    class GetRoleByUuid {
 
         @Test
-        void getRoleByUuid_shouldReturnTheCustomRoleWithItsStoredPermissions() throws Exception {
+        void getAllRoles_shouldReturnTheTextsAndTheStoredPermissionsOfACustomRole() throws Exception {
             Role operators = roleRepository.save(role(OPERATORS, UserManagementPermissions.USER_READ));
 
-            mockMvc.perform(get(ROLE, operators.getUuid()).with(asRoleManager()))
+            mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").value(operators.getUuid()))
-                    .andExpect(jsonPath("$.translations[*].language", containsInAnyOrder("en", "it")))
-                    .andExpect(jsonPath("$.translations[*].name", contains(OPERATORS, OPERATORS)))
-                    .andExpect(jsonPath("$.translations[*].description",
+                    .andExpect(jsonPath("$[4].id").value(operators.getUuid()))
+                    .andExpect(jsonPath("$[4].translations[*].language", containsInAnyOrder("en", "it")))
+                    .andExpect(jsonPath("$[4].translations[*].name", contains(OPERATORS, OPERATORS)))
+                    .andExpect(jsonPath("$[4].translations[*].description",
                             contains("description-" + OPERATORS, "description-" + OPERATORS)))
-                    .andExpect(jsonPath("$.system").value(false))
-                    .andExpect(jsonPath("$.permissions", contains(UserManagementPermissions.USER_READ)))
-                    .andExpect(jsonPath("$.userCount").value(0));
+                    .andExpect(jsonPath("$[4].permissions", contains(UserManagementPermissions.USER_READ)));
         }
 
         @Test
-        void getRoleByUuid_shouldReturnTheTranslatedTextsOfASystemRole() throws Exception {
-            Role core = roleRepository.findByCode(CorePermissions.NAMESPACE).orElseThrow();
-
-            mockMvc.perform(get(ROLE, core.getUuid()).with(asRoleManager()))
+        void getAllRoles_shouldReturnTheTranslatedTextsOfASystemRole() throws Exception {
+            mockMvc.perform(get(ROLES).with(asRoleManager()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.translations[?(@.language == 'it')].name").value("Gestore ruoli"))
-                    .andExpect(jsonPath("$.translations[?(@.language == 'en')].name").value("Role manager"));
-        }
-
-        @Test
-        void getRoleByUuid_shouldReturnNotFound_whenRoleDoesNotExist() throws Exception {
-            mockMvc.perform(get(ROLE, "unknown").with(asRoleManager()))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.errorCode").value(CoreExceptionCodes.Model.Role.NOT_FOUND));
+                    .andExpect(jsonPath("$[1].translations[?(@.language == 'it')].name").value("Gestore ruoli"))
+                    .andExpect(jsonPath("$[1].translations[?(@.language == 'en')].name").value("Role manager"));
         }
     }
 

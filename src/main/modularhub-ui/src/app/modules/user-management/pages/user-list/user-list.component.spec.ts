@@ -4,9 +4,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
+import { Skeleton } from 'primeng/skeleton';
 import { Table } from 'primeng/table';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
@@ -15,8 +15,9 @@ import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
@@ -46,6 +47,7 @@ describe('UserListComponent', () => {
     username: 'mario',
     firstName: 'Mario',
     lastName: 'Rossi',
+    admin: false,
     permissions: [],
     preferences: { language: Language.It },
   };
@@ -97,9 +99,10 @@ describe('UserListComponent', () => {
   let confirmDialog: {
     confirm: Mock<(title: string, message: string, accept: () => void) => void>;
   };
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
 
   beforeEach(() => {
+    notifications = { success: vi.fn() };
     granted = Object.values(UserManagementPermissions);
     userService = {
       getUsers: vi.fn().mockReturnValue(page([mario, luigi])),
@@ -129,7 +132,7 @@ describe('UserListComponent', () => {
       imports: [UserListComponent],
       providers: [
         provideTranslateService({ lang: 'en' }),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: UserService, useValue: userService },
         { provide: AccountService, useValue: accountService },
@@ -137,17 +140,25 @@ describe('UserListComponent', () => {
       ],
     }).compileComponents();
 
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((m) =>
-      messages.push(...(Array.isArray(m) ? m : [m])),
-    );
-
     fixture = TestBed.createComponent(UserListComponent);
   }
 
   async function setUp() {
     await createComponent();
     await fixture.whenStable();
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
+  }
+
+  function isSkeletonShown(): boolean {
+    return fixture.debugElement.query(By.directive(Skeleton)) !== null;
   }
 
   function table(): Table {
@@ -199,7 +210,21 @@ describe('UserListComponent', () => {
       expect(lastCriteria().size).toBe(PAGE_SIZE);
       expect(table().value).toEqual([mario, luigi]);
       expect(table().totalRecords).toBe(42);
-      expect(table().loading).toBe(false);
+      expect(isSkeletonShown()).toBe(false);
+    });
+
+    it('should show the skeleton only until the first users arrive', async () => {
+      const firstPage = new Subject<HttpResponse<UserResponse[] | null>>();
+      userService.getUsers.mockReturnValue(firstPage);
+      await setUp();
+      expect(isSkeletonShown()).toBe(true);
+      firstPage.next(new HttpResponse({ body: [mario, luigi], headers: new HttpHeaders() }));
+      userService.getUsers.mockReturnValue(new Subject());
+
+      await goToPage(20);
+
+      expect(isSkeletonShown()).toBe(false);
+      expect(table().value).toEqual([mario, luigi]);
     });
 
     it('should load the page and the page size requested by the paginator', async () => {
@@ -211,23 +236,35 @@ describe('UserListComponent', () => {
       expect(lastCriteria().size).toBe(10);
     });
 
-    it('should stop loading when the users cannot be loaded', async () => {
+    it('should load the users again on retry when they cannot be loaded', async () => {
       userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
-      vi.useFakeTimers();
-      await createComponent();
+      await setUp();
+      expect(isSkeletonShown()).toBe(false);
+      userService.getUsers.mockReturnValue(page([mario, luigi]));
 
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      await retry();
 
-      expect(table().loading).toBe(false);
-      expect(table().value).toEqual([]);
+      expect(loadError()).toBeUndefined();
+      expect(table().value).toEqual([mario, luigi]);
+    });
+
+    it('should keep the users already shown when another page cannot be loaded', async () => {
+      userService.getUsers.mockReturnValue(page([mario, luigi], 42));
+      await setUp();
+      userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
+
+      await goToPage(20);
+
+      expect(loadError()).toBeUndefined();
+      expect(table().value).toEqual([mario, luigi]);
     });
   });
 
   describe('filter', () => {
-    it('should reload the users filtered by the typed text after a pause', async () => {
+    it('should reload the first page filtered by the typed text after a pause', async () => {
+      userService.getUsers.mockReturnValue(page([mario, luigi], 60));
       await setUp();
+      await goToPage(40);
       const loadsBefore = userService.getUsers.mock.calls.length;
       vi.useFakeTimers();
 
@@ -238,6 +275,42 @@ describe('UserListComponent', () => {
 
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().filter.text).toBe('mar');
+      expect(lastCriteria().offset).toBe(0);
+      fixture.detectChanges();
+      expect(table().first).toBe(0);
+    });
+
+    it('should ignore the users of the previous search when they arrive late', async () => {
+      await setUp();
+      const late = new Subject<HttpResponse<UserResponse[] | null>>();
+      vi.useFakeTimers();
+      userService.getUsers.mockReturnValue(late);
+      type('m');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+      userService.getUsers.mockReturnValue(page([mario]));
+      type('mario');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+
+      late.next(new HttpResponse({ body: [mario, luigi], headers: new HttpHeaders() }));
+      fixture.detectChanges();
+
+      expect(table().value).toEqual([mario]);
+      expect(table().totalRecords).toBe(1);
+    });
+
+    it('should still search after a load that failed', async () => {
+      await setUp();
+      vi.useFakeTimers();
+      userService.getUsers.mockReturnValue(throwError(() => new Error('unavailable')));
+      type('m');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+      userService.getUsers.mockReturnValue(page([mario]));
+
+      type('mario');
+      vi.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+      fixture.detectChanges();
+
+      expect(table().value).toEqual([mario]);
     });
 
     it('should clear the filter and go back to the first page', async () => {
@@ -291,7 +364,7 @@ describe('UserListComponent', () => {
       formDialogClose.next(luigi);
       await fixture.whenStable();
 
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.creation-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.creation-message`);
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(lastCriteria().offset).toBe(0);
       expect(table().first).toBe(0);
@@ -327,7 +400,7 @@ describe('UserListComponent', () => {
 
       formDialogClose.next(undefined);
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore);
     });
   });
@@ -382,7 +455,7 @@ describe('UserListComponent', () => {
       formDialogClose.next(updated);
       await fixture.whenStable();
 
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.edit-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.edit-message`);
       expect(detail()!.user()).toEqual(updated);
       expect(accountService.reload).not.toHaveBeenCalled();
     });
@@ -421,7 +494,7 @@ describe('UserListComponent', () => {
       formDialogClose.next(luigi);
       await fixture.whenStable();
 
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.roles-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.roles-message`);
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
       expect(accountService.reload).not.toHaveBeenCalled();
     });
@@ -445,7 +518,7 @@ describe('UserListComponent', () => {
 
       formDialogClose.next(undefined);
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore);
     });
   });
@@ -475,7 +548,7 @@ describe('UserListComponent', () => {
       await fixture.whenStable();
 
       expect(userService.deleteUser).toHaveBeenCalledWith(luigi.id);
-      expect(messages).toEqual([{ severity: 'success', detail: `${LIST}.delete-message` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${LIST}.delete-message`);
       expect(table().value).toEqual([mario]);
       expect(detail()).toBeUndefined();
     });
@@ -490,7 +563,7 @@ describe('UserListComponent', () => {
       confirmDialog.confirm.mock.lastCall![2]();
       await fixture.whenStable();
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(userService.getUsers).toHaveBeenCalledTimes(loadsBefore + 1);
     });
 

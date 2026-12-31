@@ -14,7 +14,7 @@
         </ng-template>
       </p-selectbutton>
     }
-    @if (!showSkeleton()) {
+    @if (!showSkeleton() && !loadFailed()) {
       <app-item-count [labelKey]="countKey()" [count]="tasks().length" [total]="total() ?? 0" />
     }
   </div>
@@ -36,7 +36,9 @@
   </div>
 </div>
 
-@if (isProjectEmpty()) {
+@if (loadFailed()) {
+  <app-load-error (retry)="loadData()" />
+} @else if (isProjectEmpty()) {
   <app-empty-state
     icon="pi pi-file"
     heading="modules.taskdule.pages.task-list.empty.title"
@@ -62,7 +64,7 @@
   } @else {
     <app-task-board
       class="min-h-0 flex-1 transition-opacity"
-      [class.opacity-60]="loading() && !showSkeleton()"
+      [class.refreshing]="loading() && !showSkeleton()"
       [tasks]="tasks()"
       [workflow]="workflow()"
       [loading]="showSkeleton()"
@@ -74,7 +76,8 @@
   <div
     cdkScrollable
     class="min-h-0 overflow-y-auto rounded-xl border bg-content transition-opacity"
-    [class.opacity-60]="loading() && !showSkeleton()"
+    [class.animate-appear]="showSkeleton()"
+    [class.refreshing]="loading() && !showSkeleton()"
   >
     <p-table
       cdkDropList

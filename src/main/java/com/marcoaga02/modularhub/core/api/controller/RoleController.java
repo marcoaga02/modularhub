@@ -28,11 +28,6 @@ public class RoleController implements RoleApi {
     }
 
     @Override
-    public ResponseEntity<RoleResponseDTO> getRoleByUuid(String uuid) {
-        return ResponseEntity.ok(roleService.getRoleByUuid(uuid));
-    }
-
-    @Override
     public ResponseEntity<RoleResponseDTO> createRole(RoleCreateRequestDTO roleCreateRequestDTO) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)

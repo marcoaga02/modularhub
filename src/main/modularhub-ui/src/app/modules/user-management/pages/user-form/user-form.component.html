@@ -40,9 +40,7 @@
 
 <div class="min-h-0 flex-1 overflow-y-auto">
   @if (loading()) {
-    <div class="flex justify-center p-10">
-      <p-progress-spinner />
-    </div>
+    <app-loading-spinner />
   } @else {
     <form class="flex flex-col gap-2 px-6 py-4" [formGroup]="userForm">
       <p-divider align="left">
@@ -59,6 +57,7 @@
             id="firstname"
             pInputText
             formControlName="firstname"
+            [attr.maxlength]="maxLengths.firstname"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.firstname' | translate
             "
@@ -78,6 +77,7 @@
             id="lastname"
             pInputText
             formControlName="lastname"
+            [attr.maxlength]="maxLengths.lastname"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.lastname' | translate
             "
@@ -97,6 +97,7 @@
             id="tax-id-number"
             pInputText
             formControlName="taxIdNumber"
+            [attr.maxlength]="maxLengths.taxIdNumber"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.tax-id-number' | translate
             "
@@ -116,6 +117,7 @@
             id="mobile-number"
             pInputText
             formControlName="mobileNumber"
+            [attr.maxlength]="maxLengths.mobileNumber"
             inputmode="numeric"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.mobile-number' | translate
@@ -168,6 +170,7 @@
             id="email"
             pInputText
             formControlName="email"
+            [attr.maxlength]="maxLengths.email"
             type="email"
             [placeholder]="'modules.user-management.pages.user-form.placeholders.email' | translate"
             [invalid]="!!errorOf('email')"
@@ -186,6 +189,7 @@
             id="username"
             pInputText
             formControlName="username"
+            [attr.maxlength]="maxLengths.username"
             [placeholder]="
               'modules.user-management.pages.user-form.placeholders.username' | translate
             "

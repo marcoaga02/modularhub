@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { map, retry } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
@@ -10,21 +9,22 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { ToggleSwitch } from 'primeng/toggleswitch';
+import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
-import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { requiredText, trackFormChanges } from 'app/core/utils/functions/form.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserCreateRequest, UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
+  TAX_ID_NUMBER_PATTERN,
+  USER_MAX_LENGTHS,
   passwordsMatch,
   toUserFormValue,
   toUserRequest,
@@ -50,7 +50,7 @@ const PATTERN_ERRORS: Record<string, string> = {
     InputText,
     Message,
     Password,
-    ProgressSpinner,
+    LoadingSpinnerComponent,
     Select,
     SelectButton,
     ToggleSwitch,
@@ -68,6 +68,7 @@ export class UserFormComponent {
 
   protected readonly isUserEdit = this.config.data?.userId !== undefined;
   protected readonly languages = LANGUAGES;
+  protected readonly maxLengths = USER_MAX_LENGTHS;
   protected readonly genders = [
     { value: Gender.M, label: 'model.gender.male' },
     { value: Gender.F, label: 'model.gender.female' },
@@ -78,34 +79,24 @@ export class UserFormComponent {
   protected readonly userEdited = signal<UserResponse | undefined>(undefined);
   protected readonly userForm = this.formBuilder.nonNullable.group(
     {
-      firstname: ['', Validators.required],
-      lastname: ['', Validators.required],
+      firstname: ['', requiredText],
+      lastname: ['', requiredText],
       gender: this.formBuilder.nonNullable.control<Gender | null>(null, Validators.required),
       language: this.formBuilder.nonNullable.control<Language | null>(
         DEFAULT_LANGUAGE,
         Validators.required,
       ),
       mobileNumber: ['', Validators.pattern(/^\d+$/)],
-      taxIdNumber: [
-        '',
-        [
-          Validators.required,
-          Validators.pattern(/^[A-Za-z]{6}\d{2}[A-Za-z]\d{2}[A-Za-z]\d{3}[A-Za-z]$/),
-        ],
-      ],
-      email: ['', [Validators.required, Validators.email]],
-      username: ['', Validators.required],
-      password: ['', Validators.required],
-      passwordConfirmation: ['', Validators.required],
+      taxIdNumber: ['', [requiredText, Validators.pattern(TAX_ID_NUMBER_PATTERN)]],
+      email: ['', [requiredText, Validators.email]],
+      username: ['', requiredText],
+      password: ['', requiredText],
+      passwordConfirmation: ['', requiredText],
       enabled: [true],
     },
     { validators: passwordsMatch },
   );
-  private readonly initialFormValue = signal(this.currentFormValue());
-  private readonly formValue = toSignal(
-    this.userForm.valueChanges.pipe(map(() => this.currentFormValue())),
-    { initialValue: this.initialFormValue() },
-  );
+  private readonly changes = trackFormChanges(this.userForm);
   protected readonly enabled = toSignal(this.userForm.controls.enabled.valueChanges, {
     initialValue: this.userForm.controls.enabled.value,
   });
@@ -118,19 +109,14 @@ export class UserFormComponent {
     const user = this.userEdited();
     return user ? getInitials(user.firstname, user.lastname) : '';
   });
-  protected readonly hasChanges = computed(() => this.formValue() !== this.initialFormValue());
+  protected readonly hasChanges = this.changes.hasChanges;
 
   constructor() {
     this.loadEditedUser();
   }
 
   protected onCancelClick() {
-    if (!this.hasChanges()) {
-      this.ref.close();
-      return;
-    }
-
-    this.confirmDialog.confirmDiscardChanges(() => this.ref.close());
+    this.confirmDialog.confirmLeave(this.hasChanges(), () => this.ref.close());
   }
 
   protected errorOf(field: keyof typeof this.userForm.controls): string | null {
@@ -193,21 +179,17 @@ export class UserFormComponent {
   private loadUser(userId: UUID) {
     this.userService
       .getUserById(userId)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
+      .pipe(takeUntilDestroyed())
       .subscribe({
         next: (user) => {
           this.userEdited.set(user);
           this.userForm.patchValue(toUserFormValue(user));
           this.userForm.controls.password.disable();
           this.userForm.controls.passwordConfirmation.disable();
-          this.initialFormValue.set(this.currentFormValue());
+          this.changes.reset();
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => this.ref.close(),
       });
-  }
-
-  private currentFormValue(): string {
-    return formSnapshot(this.userForm.getRawValue(), []);
   }
 }

@@ -9,16 +9,18 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Paginator, PaginatorState } from 'primeng/paginator';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { SelectButton } from 'primeng/selectbutton';
-import { catchError, debounceTime, EMPTY, Observable, retry, Subject, switchMap, tap } from 'rxjs';
+import { Skeleton } from 'primeng/skeleton';
+import { catchError, debounceTime, EMPTY, Observable, Subject, switchMap, tap } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { range } from 'app/core/utils/functions/collection.utils';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { JoinableProjectResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectCriteria } from 'app/modules/taskdule/api/project-criteria';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
@@ -32,6 +34,7 @@ import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/proje
 type ProjectView = 'mine' | 'others';
 
 const PROJECT_VIEWS: ProjectView[] = ['mine', 'others'];
+const SKELETON_CARDS = 6;
 
 @Component({
   selector: 'app-project-list',
@@ -43,9 +46,10 @@ const PROJECT_VIEWS: ProjectView[] = ['mine', 'others'];
     InputIcon,
     InputText,
     Paginator,
-    ProgressSpinner,
     SelectButton,
+    Skeleton,
     ItemCountComponent,
+    LoadErrorComponent,
     JoinableProjectCardComponent,
     ProjectCardComponent,
     EmptyStateComponent,
@@ -59,11 +63,14 @@ export class ProjectListComponent {
   private readonly projectService = inject(ProjectService);
   private readonly projectMemberService = inject(ProjectMemberService);
   private readonly accountService = inject(AccountService);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly views = PROJECT_VIEWS;
+  protected readonly skeletonCards = range(SKELETON_CARDS);
 
   protected readonly view = signal<ProjectView>('mine');
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly projects = signal<ProjectResponse[]>([]);
   protected readonly joinableProjects = signal<JoinableProjectResponse[]>([]);
   protected readonly joiningId = signal<UUID | null>(null);
@@ -73,7 +80,12 @@ export class ProjectListComponent {
   protected readonly filterSubject = new Subject<void>();
   private readonly loadSubject = new Subject<void>();
 
-  protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
+  protected readonly showSkeleton = computed(
+    () => this.loading() && !this.projects().length && !this.joinableProjects().length,
+  );
+  protected readonly isEmpty = computed(
+    () => !this.loading() && !this.loadFailed() && this.totalRecords() === 0,
+  );
   protected readonly canCreate = computed(() =>
     this.accountService.hasPermission(TaskdulePermissions.PROJECT_CREATE),
   );
@@ -96,6 +108,12 @@ export class ProjectListComponent {
       });
 
     this.loadPage();
+  }
+
+  protected loadPage() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.loadSubject.next();
   }
 
   protected onViewChange(view: ProjectView) {
@@ -139,14 +157,12 @@ export class ProjectListComponent {
   protected onJoin({ id }: JoinableProjectResponse) {
     this.joiningId.set(id);
     this.projectMemberService.joinProject(id).subscribe({
-      next: () => this.router.navigate(projectTasksUrl(id)),
+      next: () => {
+        this.notifications.success('modules.taskdule.pages.project-list.join-message');
+        void this.router.navigate(projectTasksUrl(id));
+      },
       error: () => this.joiningId.set(null),
     });
-  }
-
-  private loadPage() {
-    this.loading.set(true);
-    this.loadSubject.next();
   }
 
   private fetchPage(): Observable<HttpResponse<unknown>> {
@@ -160,9 +176,9 @@ export class ProjectListComponent {
             .pipe(tap(({ body }) => this.joinableProjects.set(body ?? [])));
 
     return page.pipe(
-      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
       catchError(() => {
         this.loading.set(false);
+        this.loadFailed.set(!this.projects().length && !this.joinableProjects().length);
         return EMPTY;
       }),
     );

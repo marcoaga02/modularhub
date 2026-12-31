@@ -1,16 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { retry } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tag } from 'primeng/tag';
+import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { RoleSummary } from 'app/core/api/generated';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -25,7 +23,15 @@ export type UserRolesFormConfig = { user: UserResponse };
 
 @Component({
   selector: 'app-user-roles-form',
-  imports: [ReactiveFormsModule, TranslatePipe, Avatar, Button, Checkbox, ProgressSpinner, Tag],
+  imports: [
+    ReactiveFormsModule,
+    TranslatePipe,
+    Avatar,
+    Button,
+    Checkbox,
+    LoadingSpinnerComponent,
+    Tag,
+  ],
   templateUrl: './user-roles-form.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
@@ -62,13 +68,13 @@ export class UserRolesFormComponent {
   constructor() {
     this.userService
       .getAssignableRoles()
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
+      .pipe(takeUntilDestroyed())
       .subscribe({
         next: (roles) => {
           this.roles.set(roles);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => this.ref.close(),
       });
   }
 

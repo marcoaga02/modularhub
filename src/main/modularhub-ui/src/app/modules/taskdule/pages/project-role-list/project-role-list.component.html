@@ -1,65 +1,67 @@
-<div class="flex flex-wrap items-center justify-between gap-4">
-  @if (!loading()) {
-    <app-item-count
-      labelKey="modules.taskdule.pages.project-role-list.count"
-      [count]="roles().length"
-    />
-  }
-  <p-button
-    class="ml-auto"
-    [label]="'modules.taskdule.pages.project-role-list.new-role' | translate"
-    (onClick)="onAddClick()"
-  />
-</div>
-
-@if (loading()) {
-  <div class="flex justify-center py-12">
-    <p-progress-spinner />
-  </div>
+@if (loadFailed()) {
+  <app-load-error (retry)="loadRoles()" />
 } @else {
-  <div class="flex min-h-0 flex-1 gap-6">
-    <p-tree
-      class="w-88 shrink-0 overflow-y-auto rounded-xl border [&_.p-tree-node-label]:min-w-0 [&_.p-tree-node-label]:flex-1 [&_.p-tree-node-toggle-button]:hidden"
-      [value]="roleNodes()"
-      selectionMode="single"
-      [selection]="treeSelection()"
-      (selectionChange)="onSelectionChange($event)"
-    >
-      <ng-template pTemplate="role" [appTemplateItem]="roleNodes()" let-node>
-        <div class="flex w-full min-w-0 items-center gap-1.5">
-          <span class="truncate font-medium">{{ node.data.label }}</span>
-          @if (node.data.system) {
-            <i
-              class="pi pi-lock shrink-0 text-xs text-muted"
-              [pTooltip]="'modules.taskdule.pages.project-role-list.system' | translate"
-            ></i>
-          }
-          <span
-            class="ml-auto flex shrink-0 items-center gap-1 pl-1.5 text-xs text-muted"
-            [pTooltip]="
-              'modules.taskdule.pages.project-role-list.members-count.' +
-                (node.data.memberCount === 1 ? 'one' : 'other')
-                | translate: { count: node.data.memberCount }
-            "
-          >
-            <i class="pi pi-users text-xs"></i>{{ node.data.memberCount }}
-          </span>
-        </div>
-      </ng-template>
-    </p-tree>
-
-    @if (creating()) {
-      <app-project-role-detail
-        [role]="null"
-        (saved)="onRoleSaved($event)"
-        (cancelled)="creating.set(false)"
-      />
-    } @else if (selectedRole(); as role) {
-      <app-project-role-detail
-        [role]="role"
-        (saved)="onRoleSaved($event)"
-        (deleted)="onRoleDeleted($event)"
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    @if (!loading()) {
+      <app-item-count
+        labelKey="modules.taskdule.pages.project-role-list.count"
+        [count]="roles().length"
       />
     }
+    <p-button
+      class="ml-auto"
+      [label]="'modules.taskdule.pages.project-role-list.new-role' | translate"
+      (onClick)="selection.startCreation()"
+    />
   </div>
+
+  @if (loading()) {
+    <app-role-list-skeleton />
+  } @else {
+    <div class="flex min-h-0 flex-1 gap-6">
+      <p-tree
+        class="w-88 shrink-0 overflow-y-auto rounded-xl border [&_.p-tree-node-label]:min-w-0 [&_.p-tree-node-label]:flex-1 [&_.p-tree-node-toggle-button]:hidden"
+        [value]="roleNodes()"
+        selectionMode="single"
+        [selection]="selection.treeSelection()"
+        (selectionChange)="selection.onTreeSelectionChange($event)"
+      >
+        <ng-template pTemplate="role" [appTemplateItem]="roleNodes()" let-node>
+          <div class="flex w-full min-w-0 items-center gap-1.5">
+            <span class="truncate font-medium">{{ node.data.label }}</span>
+            @if (node.data.system) {
+              <i
+                class="pi pi-lock shrink-0 text-xs text-muted"
+                [pTooltip]="'modules.taskdule.pages.project-role-list.system' | translate"
+              ></i>
+            }
+            <span
+              class="ml-auto flex shrink-0 items-center gap-1 pl-1.5 text-xs text-muted"
+              [pTooltip]="
+                'modules.taskdule.pages.project-role-list.members-count.' +
+                  (node.data.memberCount === 1 ? 'one' : 'other')
+                  | translate: { count: node.data.memberCount }
+              "
+            >
+              <i class="pi pi-users text-xs"></i>{{ node.data.memberCount }}
+            </span>
+          </div>
+        </ng-template>
+      </p-tree>
+
+      @if (selection.creating()) {
+        <app-project-role-detail
+          [role]="null"
+          (saved)="onRoleSaved($event)"
+          (cancelled)="selection.cancelCreation()"
+        />
+      } @else if (selection.selectedRole(); as role) {
+        <app-project-role-detail
+          [role]="role"
+          (saved)="onRoleSaved($event)"
+          (deleted)="onRoleDeleted($event)"
+        />
+      }
+    </div>
+  }
 }

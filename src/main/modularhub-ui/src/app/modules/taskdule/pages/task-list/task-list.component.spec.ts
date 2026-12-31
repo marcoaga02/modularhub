@@ -4,18 +4,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Params, provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { SelectButton } from 'primeng/selectbutton';
-import { Skeleton } from 'primeng/skeleton';
 import { Table } from 'primeng/table';
-import { BehaviorSubject, map, Observable, of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, map, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -119,9 +118,14 @@ describe('TaskListComponent', () => {
   let formDialogClose: Subject<TaskResponse | undefined>;
   let permissions: ProjectPermission[];
   let queryParams: BehaviorSubject<Params>;
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
+  let workflowService: { getWorkflow: Mock };
+  let projectMemberService: { getMembers: Mock };
 
   beforeEach(() => {
+    notifications = { success: vi.fn() };
+    workflowService = { getWorkflow: vi.fn().mockReturnValue(of({ states, transitions: [] })) };
+    projectMemberService = { getMembers: vi.fn().mockReturnValue(of([anna, mario])) };
     permissions = MEMBER_PERMISSIONS;
     queryParams = new BehaviorSubject<Params>({});
     taskService = {
@@ -149,7 +153,7 @@ describe('TaskListComponent', () => {
       providers: [
         provideTranslateService({ lang: 'en' }),
         provideRouter([]),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -158,26 +162,27 @@ describe('TaskListComponent', () => {
           },
         },
         { provide: TaskService, useValue: taskService },
-        {
-          provide: WorkflowService,
-          useValue: { getWorkflow: () => of({ states, transitions: [] }) },
-        },
-        { provide: ProjectMemberService, useValue: { getMembers: () => of([anna, mario]) } },
+        { provide: WorkflowService, useValue: workflowService },
+        { provide: ProjectMemberService, useValue: projectMemberService },
         { provide: AccountService, useValue: { account: signal({ username: 'mario' }) } },
         { provide: DialogService, useValue: dialogService },
       ],
     }).compileComponents();
-
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((m) =>
-      messages.push(...(Array.isArray(m) ? m : [m])),
-    );
 
     fixture = TestBed.createComponent(TaskListComponent);
   }
 
   async function setUp() {
     await createComponent();
+    await fixture.whenStable();
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
     await fixture.whenStable();
   }
 
@@ -217,17 +222,19 @@ describe('TaskListComponent', () => {
       expect(filters()!.people()).toEqual([mario, anna]);
     });
 
-    it('should stop loading when the tasks cannot be loaded', async () => {
-      taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
-      vi.useFakeTimers();
-      await createComponent();
-
-      fixture.detectChanges();
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
-
-      expect(fixture.debugElement.query(By.directive(Skeleton))).toBeNull();
+    it('should load everything again on retry when the tasks cannot be loaded', async () => {
+      taskService.getTasks.mockReturnValueOnce(throwError(() => new Error('unavailable')));
+      workflowService.getWorkflow.mockReturnValueOnce(EMPTY);
+      projectMemberService.getMembers.mockReturnValueOnce(EMPTY);
+      await setUp();
       expect(shownTasks()).toBeUndefined();
+
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(shownTasks()).toEqual([banner, footer]);
+      expect(filters()!.states()).toEqual(states);
+      expect(filters()!.people()).toEqual([mario, anna]);
     });
   });
 
@@ -274,12 +281,20 @@ describe('TaskListComponent', () => {
     it('should keep the filters working after a failed load', () => {
       taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
       filterBy(loginCriteria);
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
 
       taskService.getTasks.mockReturnValue(of(listOf([footer])));
       filterBy(footerCriteria);
 
       expect(shownTasks()).toEqual([footer]);
+    });
+
+    it('should keep the tasks already shown when the filtered ones cannot be loaded', () => {
+      taskService.getTasks.mockReturnValue(throwError(() => new Error('unavailable')));
+
+      filterBy(loginCriteria);
+
+      expect(loadError()).toBeUndefined();
+      expect(shownTasks()).toEqual([banner, footer]);
     });
 
     it('should clear the filters from the empty state when no task matches', () => {
@@ -545,9 +560,9 @@ describe('TaskListComponent', () => {
       formDialogClose.next(created);
       await fixture.whenStable();
 
-      expect(messages).toEqual([
-        { severity: 'success', detail: 'modules.taskdule.pages.task-list.creation-message' },
-      ]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.task-list.creation-message',
+      );
       expect(shownTasks()).toEqual([banner, footer, created]);
     });
 
@@ -558,7 +573,7 @@ describe('TaskListComponent', () => {
       formDialogClose.next(undefined);
       await fixture.whenStable();
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(taskService.getTasks).toHaveBeenCalledTimes(1);
     });
   });

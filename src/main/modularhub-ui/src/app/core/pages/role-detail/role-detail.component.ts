@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { map } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
@@ -31,11 +30,12 @@ import {
   visibleGroups,
 } from 'app/core/pages/role-detail/role-detail.utils';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
-import { formSnapshot, scrollToFirstInvalid } from 'app/core/utils/functions/form.utils';
+import { scrollToFirstInvalid, trackFormChanges } from 'app/core/utils/functions/form.utils';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { RoleItem } from 'app/core/utils/functions/role-name.utils';
 import { getNameInitials } from 'app/core/utils/functions/text.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 
 @Component({
   selector: 'app-role-detail',
@@ -60,6 +60,7 @@ export class RoleDetailComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly roleService = inject(RoleService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly notifications = inject(NotificationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly translateService = inject(TranslateService);
   private readonly currentLang = injectCurrentLang();
@@ -79,11 +80,7 @@ export class RoleDetailComponent {
     translations: createRoleTextsGroup(this.formBuilder.nonNullable),
     permissions: [[] as string[], Validators.required],
   });
-  private readonly initialValue = signal(this.currentValue());
-  private readonly formValue = toSignal(
-    this.roleForm.valueChanges.pipe(map(() => this.currentValue())),
-    { initialValue: this.initialValue() },
-  );
+  private readonly changes = trackFormChanges(this.roleForm, ['permissions']);
   private readonly selectedNamespace = toSignal(this.roleForm.controls.namespace.valueChanges, {
     initialValue: this.roleForm.controls.namespace.value,
   });
@@ -111,7 +108,7 @@ export class RoleDetailComponent {
    * Whether the form differs from the role it was filled with. The order of the permissions does
    * not count.
    */
-  readonly hasChanges = computed(() => this.formValue() !== this.initialValue());
+  readonly hasChanges = this.changes.hasChanges;
 
   constructor() {
     effect(() => this.fillForm(this.role()));
@@ -128,11 +125,7 @@ export class RoleDetailComponent {
   }
 
   protected onCancelClick() {
-    if (this.hasChanges()) {
-      this.confirmDialog.confirmDiscardChanges(() => this.discardChanges());
-    } else {
-      this.discardChanges();
-    }
+    this.confirmDialog.confirmLeave(this.hasChanges(), () => this.discardChanges());
   }
 
   protected onSaveClick() {
@@ -156,6 +149,7 @@ export class RoleDetailComponent {
     save$.subscribe({
       next: (saved) => {
         this.saving.set(false);
+        this.notifications.success(`core.pages.role-detail.${role ? 'edit' : 'creation'}-message`);
         this.saved.emit(saved);
       },
       error: () => this.saving.set(false),
@@ -171,6 +165,7 @@ export class RoleDetailComponent {
         this.roleService.deleteRole(role.id).subscribe({
           next: () => {
             this.deleting.set(false);
+            this.notifications.success('core.pages.role-detail.delete-message');
             this.deleted.emit(role);
           },
           error: () => this.deleting.set(false),
@@ -201,10 +196,6 @@ export class RoleDetailComponent {
         this.roleForm.controls.namespace.disable();
       }
     }
-    this.initialValue.set(this.currentValue());
-  }
-
-  private currentValue(): string {
-    return formSnapshot(this.roleForm.getRawValue(), ['permissions']);
+    this.changes.reset();
   }
 }

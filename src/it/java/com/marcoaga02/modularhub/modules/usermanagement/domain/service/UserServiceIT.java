@@ -36,6 +36,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.Set;
 
 import static com.marcoaga02.modularhub.fixture.SecurityFixtures.authenticate;
@@ -191,7 +192,7 @@ class UserServiceIT extends BaseITWithMockIdentity {
             User saved = userRepository.findByUuidAndDeletedOnIsNull(result.getId()).orElseThrow();
             assertThat(saved)
                     .extracting(User::getIdentityId, User::getUsername, User::getTaxIdNumber, User::getGender)
-                    .containsExactly(NEW_IDENTITY_ID, "username-new", "TAX-new", Gender.F);
+                    .containsExactly(NEW_IDENTITY_ID, "username-new", "TAX-NEW", Gender.F);
             assertThat(saved.getPreferences().getLanguage()).isEqualTo(Language.EN);
             assertThat(result.getLanguage()).isEqualTo(LanguageDTO.EN);
             assertThat(saved.getRoles()).isEmpty();
@@ -222,8 +223,9 @@ class UserServiceIT extends BaseITWithMockIdentity {
         }
 
         @Test
-        void createUser_shouldThrowUserAlreadyExistsException_whenTaxIdNumberIsTaken() {
-            UserCreateRequestDTO request = createRequest("new").taxIdNumber(first.getTaxIdNumber());
+        void createUser_shouldThrowUserAlreadyExistsException_whenTaxIdNumberDiffersOnlyByCase() {
+            UserCreateRequestDTO request = createRequest("new")
+                    .taxIdNumber(first.getTaxIdNumber().toLowerCase(Locale.ROOT));
 
             assertAlreadyExists(() -> userService.createUser(request),
                     UserManagementExceptionCodes.Model.User.ALREADY_EXISTS_TAX_ID);
@@ -268,6 +270,7 @@ class UserServiceIT extends BaseITWithMockIdentity {
             UserUpdateRequestDTO request = updateRequest(first)
                     .firstname("Luigi")
                     .gender(GenderDTO.F)
+                    .taxIdNumber(" tax-updated ")
                     .language(LanguageDTO.EN)
                     .enabled(false);
 
@@ -276,8 +279,9 @@ class UserServiceIT extends BaseITWithMockIdentity {
 
             User updated = userRepository.findByUuidAndDeletedOnIsNull(first.getUuid()).orElseThrow();
             assertThat(updated)
-                    .extracting(User::getFirstname, User::getGender, User::getEnabled, User::getIdentityId)
-                    .containsExactly("Luigi", Gender.F, false, first.getIdentityId());
+                    .extracting(User::getFirstname, User::getGender, User::getTaxIdNumber, User::getEnabled,
+                            User::getIdentityId)
+                    .containsExactly("Luigi", Gender.F, "TAX-UPDATED", false, first.getIdentityId());
             assertThat(updated.getPreferences().getLanguage()).isEqualTo(Language.EN);
         }
 

@@ -37,4 +37,13 @@ export class ConfirmDialogService {
       reject,
     );
   }
+
+  /** Leaves directly when there is nothing to lose, otherwise asks for confirmation first. */
+  confirmLeave(hasChanges: boolean, leave: () => void, stay?: () => void): void {
+    if (hasChanges) {
+      this.confirmDiscardChanges(leave, stay);
+    } else {
+      leave();
+    }
+  }
 }

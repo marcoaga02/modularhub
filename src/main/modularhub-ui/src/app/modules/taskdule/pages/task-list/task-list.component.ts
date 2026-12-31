@@ -7,12 +7,11 @@ import {
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { SelectButton } from 'primeng/selectbutton';
@@ -26,7 +25,6 @@ import {
   map,
   merge,
   Observable,
-  retry,
   Subject,
   switchMap,
 } from 'rxjs';
@@ -34,8 +32,10 @@ import { UUID } from 'app/core/api/models/uuid';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { NotificationService } from 'app/core/utils/services/notification.service';
+import { range } from 'app/core/utils/functions/collection.utils';
 import {
   ProjectMemberResponse,
   ProjectPermission,
@@ -88,6 +88,7 @@ const FILTER_DEBOUNCE_MS = 200;
     TableModule,
     EmptyStateComponent,
     ItemCountComponent,
+    LoadErrorComponent,
     TaskAssigneeSelectComponent,
     TaskBoardComponent,
     TaskFiltersComponent,
@@ -98,11 +99,11 @@ const FILTER_DEBOUNCE_MS = 200;
   host: { class: 'flex h-full flex-col gap-6' },
 })
 export class TaskListComponent {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialogService = inject(DialogService);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
+  private readonly notifications = inject(NotificationService);
   private readonly accountService = inject(AccountService);
   private readonly taskService = inject(TaskService);
   private readonly workflowService = inject(WorkflowService);
@@ -118,7 +119,7 @@ export class TaskListComponent {
   protected readonly canCreate = this.project.permissions.includes(ProjectPermission.TaskCreate);
   protected readonly canUpdate = this.project.permissions.includes(ProjectPermission.TaskUpdate);
   protected readonly views = TASK_VIEWS;
-  protected readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
+  protected readonly skeletonRows = range(SKELETON_ROWS);
   protected readonly noCriteria = NO_TASK_CRITERIA;
   protected readonly trackById = (_: number, { id }: TaskResponse) => id;
 
@@ -129,6 +130,7 @@ export class TaskListComponent {
     { requireSync: true },
   );
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly tasks = signal<TaskResponse[]>([]);
   protected readonly total = signal<number | undefined>(undefined);
   protected readonly workflow = signal<WorkflowResponse>({ states: [], transitions: [] });
@@ -138,7 +140,9 @@ export class TaskListComponent {
   private readonly reloadSubject = new Subject<void>();
 
   protected readonly showSkeleton = computed(() => this.loading() && this.total() === undefined);
-  protected readonly isProjectEmpty = computed(() => !this.showSkeleton() && !this.total());
+  protected readonly isProjectEmpty = computed(
+    () => !this.showSkeleton() && !this.loadFailed() && !this.total(),
+  );
   protected readonly isFilteredEmpty = computed(() => !this.showSkeleton() && !this.tasks().length);
   protected readonly people = computed(() =>
     currentUserFirst(this.members(), this.accountService.account()),
@@ -160,6 +164,10 @@ export class TaskListComponent {
         this.loading.set(false);
       });
 
+    this.loadData();
+  }
+
+  protected loadData() {
     this.reloadSubject.next();
     this.loadWorkflow();
     this.loadMembers();
@@ -181,12 +189,7 @@ export class TaskListComponent {
       })
       ?.onClose.subscribe((task: TaskResponse | undefined) => {
         if (task) {
-          this.messageService.add({
-            severity: 'success',
-            detail: this.translateService.instant(
-              'modules.taskdule.pages.task-list.creation-message',
-            ),
-          });
+          this.notifications.success('modules.taskdule.pages.task-list.creation-message');
           this.reloadSubject.next();
         }
       });
@@ -248,24 +251,25 @@ export class TaskListComponent {
   private loadWorkflow() {
     this.workflowService
       .getWorkflow(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((workflow) => this.workflow.set(workflow));
   }
 
   private loadMembers() {
     this.projectMemberService
       .getMembers(this.project.id)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }), takeUntilDestroyed())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((members) => this.members.set(members));
   }
 
   private loadTasks() {
     this.loading.set(true);
+    this.loadFailed.set(false);
 
     return this.taskService.getTasks(this.project.id, this.criteria()).pipe(
-      retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }),
       catchError(() => {
         this.loading.set(false);
+        this.loadFailed.set(!this.tasks().length);
         return EMPTY;
       }),
     );

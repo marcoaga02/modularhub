@@ -7,7 +7,8 @@ import {
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
+import { Mock } from 'vitest';
+import { MessageService } from 'primeng/api';
 import {
   DEFAULT_ERROR_CODE,
   errorHandlerInterceptor,
@@ -17,6 +18,7 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { AccountApiService, ApiError, Language } from 'app/core/api/generated';
 import { AccountService } from 'app/core/api/services/account.service';
 import { AuthService } from 'app/core/auth/auth.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 
 describe('errorHandlerInterceptor', () => {
   const url = 'http://test/api/resource';
@@ -24,27 +26,23 @@ describe('errorHandlerInterceptor', () => {
 
   let http: HttpClient;
   let httpTesting: HttpTestingController;
-  let messages: ToastMessageOptions[];
+  let notifications: { error: Mock };
   let authService: { login: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     authService = { login: vi.fn() };
+    notifications = { error: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([errorHandlerInterceptor])),
         provideHttpClientTesting(),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: AuthService, useValue: authService },
       ],
     });
     http = TestBed.inject(HttpClient);
     httpTesting = TestBed.inject(HttpTestingController);
-
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((message) => {
-      messages.push(...(Array.isArray(message) ? message : [message]));
-    });
   });
 
   afterEach(() => {
@@ -64,14 +62,9 @@ describe('errorHandlerInterceptor', () => {
       params: { fields: ['email', 'username'] },
     });
 
-    expect(messages).toEqual([
-      {
-        severity: 'error',
-        summary: 'general.error',
-        detail: 'exception.validation',
-        data: { fields: 'email, username' },
-      },
-    ]);
+    expect(notifications.error).toHaveBeenCalledExactlyOnceWith('exception.validation', {
+      fields: 'email, username',
+    });
   });
 
   it('should pass the other params of the error to its message', async () => {
@@ -81,7 +74,10 @@ describe('errorHandlerInterceptor', () => {
       params: { value: 'WEB' },
     });
 
-    expect(messages[0].data).toEqual({ value: 'WEB', fields: undefined });
+    expect(notifications.error).toHaveBeenCalledExactlyOnceWith(
+      'exception.model.project.already-exists.code',
+      { value: 'WEB', fields: undefined },
+    );
   });
 
   it('should show no invalid fields when the field list is empty', async () => {
@@ -91,14 +87,17 @@ describe('errorHandlerInterceptor', () => {
       params: { fields: [] },
     });
 
-    expect(messages[0].data).toEqual({ fields: undefined });
+    expect(notifications.error).toHaveBeenCalledExactlyOnceWith('exception.validation', {
+      fields: undefined,
+    });
   });
 
   it('should show the default error code when the response has no body', async () => {
     await failWith(null, { status: 500, statusText: 'Server Error' });
 
-    expect(messages[0].detail).toBe(DEFAULT_ERROR_CODE);
-    expect(messages[0].data).toEqual({ fields: undefined });
+    expect(notifications.error).toHaveBeenCalledExactlyOnceWith(DEFAULT_ERROR_CODE, {
+      fields: undefined,
+    });
   });
 
   it('should rethrow the error to the caller', async () => {
@@ -113,14 +112,14 @@ describe('errorHandlerInterceptor', () => {
     httpTesting.expectOne(url).flush({});
     await result;
 
-    expect(messages).toEqual([]);
+    expect(notifications.error).not.toHaveBeenCalled();
   });
 
   it('should send the user back to the login instead of showing an error when unauthorized', async () => {
     const error = await failWith(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(authService.login).toHaveBeenCalledOnce();
-    expect(messages).toEqual([]);
+    expect(notifications.error).not.toHaveBeenCalled();
     expect(error).toBeInstanceOf(HttpErrorResponse);
   });
 });

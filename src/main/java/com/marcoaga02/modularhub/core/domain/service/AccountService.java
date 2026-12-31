@@ -15,7 +15,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.RequestScope;
 
-import java.util.Arrays;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -50,6 +49,7 @@ public class AccountService {
     public AccountDTO getCurrentAccount() {
         Jwt jwt = getJwtAuthentication().getToken();
         AccountDTO accountDTO = accountMapper.toDto(userAccountService.syncUser(jwt));
+        accountDTO.setAdmin(isCurrentUserAdmin());
         accountDTO.setPermissions(permissionService.getEffectivePermissions(jwt.getSubject()));
 
         return accountDTO;
@@ -65,21 +65,16 @@ public class AccountService {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    public boolean hasPermission(String permission) {
-        return getPermissions().contains(permission);
-    }
-
-    public boolean hasAnyPermission(String... permissions) {
-        Set<String> userPermissions = getPermissions();
-        return Arrays.stream(permissions).anyMatch(userPermissions::contains);
-    }
-
     public AccountPreferencesResponseDTO updateCurrentAccountPreferences(AccountPreferencesUpdateDTO dto) {
         return userAccountService.updatePreferences(getJwtAuthentication().getToken(), dto);
     }
 
     public String getCurrentIdentityId() {
         return getJwtAuthentication().getToken().getSubject();
+    }
+
+    public boolean isCurrentUserAdmin() {
+        return userAccountService.isActiveAdmin(getCurrentIdentityId());
     }
 
     public Language getCurrentLanguage() {

@@ -2,13 +2,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import {
   DefaultWorkflowResponse,
   DefaultWorkflowStateRequest,
@@ -56,7 +58,8 @@ describe('DefaultWorkflowComponent', () => {
 
   let fixture: ComponentFixture<DefaultWorkflowComponent>;
   let granted: string[];
-  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
+  let notifications: { success: Mock };
   let defaultWorkflowService: {
     getWorkflow: Mock;
     createState: Mock;
@@ -68,10 +71,11 @@ describe('DefaultWorkflowComponent', () => {
 
   beforeEach(() => {
     granted = [TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE];
-    confirmDialog = {
-      confirm: vi.fn((_header: string, _message: string, accept: () => void) => accept()),
-      confirmDiscardChanges: vi.fn(),
-    };
+    confirmDialog = mockConfirmDialog();
+    notifications = { success: vi.fn() };
+    confirmDialog.confirm.mockImplementation(
+      (_header: string, _message: string, accept: () => void) => accept(),
+    );
     defaultWorkflowService = {
       getWorkflow: vi.fn().mockReturnValueOnce(of(workflow)).mockReturnValue(of(reloaded)),
       createState: vi.fn().mockReturnValue(of(review)),
@@ -91,11 +95,21 @@ describe('DefaultWorkflowComponent', () => {
           useValue: { hasPermission: (permission: string) => granted.includes(permission) },
         },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: notifications },
         { provide: DefaultWorkflowService, useValue: defaultWorkflowService },
       ],
     });
     TestBed.inject(TranslateService).use('it');
     fixture = TestBed.createComponent(DefaultWorkflowComponent);
+    await fixture.whenStable();
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
     await fixture.whenStable();
   }
 
@@ -167,18 +181,17 @@ describe('DefaultWorkflowComponent', () => {
       expect(newStateButton()).toBeUndefined();
     });
 
-    it('should stop loading when the workflow cannot be loaded', async () => {
-      vi.useFakeTimers();
+    it('should load the workflow again on retry when it cannot be loaded', async () => {
       defaultWorkflowService.getWorkflow
         .mockReset()
-        .mockReturnValue(throwError(() => new Error('down')));
+        .mockReturnValueOnce(throwError(() => new Error('down')))
+        .mockReturnValue(of(workflow));
+      await setUp();
 
-      const loaded = setUp();
-      await vi.runAllTimersAsync();
-      await loaded;
-      vi.useRealTimers();
+      await retry();
 
-      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+      expect(loadError()).toBeUndefined();
+      expect(statesPanel().states()).toEqual(toLocalizedStates(workflow.states, Language.It));
     });
   });
 
@@ -206,6 +219,9 @@ describe('DefaultWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(defaultWorkflowService.deleteState).toHaveBeenCalledWith(doing.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.delete-message',
+      );
       expect(editorPanel().state()).toBe(todo);
     });
 
@@ -282,6 +298,9 @@ describe('DefaultWorkflowComponent', () => {
       await fixture.whenStable();
 
       expect(defaultWorkflowService.createState).toHaveBeenCalledWith(request);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        'modules.taskdule.pages.project-workflow.creation-message',
+      );
       expect(statesPanel().draftName()).toBeNull();
       expect(editorPanel().state()).toBe(review);
     });
@@ -298,6 +317,7 @@ describe('DefaultWorkflowComponent', () => {
       creation.error(new Error('conflict'));
       await fixture.whenStable();
 
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(createPanel().saving()).toBe(false);
     });
 

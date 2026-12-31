@@ -2,17 +2,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { Table } from 'primeng/table';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import {
   ProjectMemberResponse,
   ProjectResponse,
@@ -51,33 +50,29 @@ describe('ProjectMembersComponent', () => {
   }
 
   let fixture: ComponentFixture<ProjectMembersComponent>;
-  let route: { snapshot: { data: { project: ProjectResponse } } };
+  let route: { data: BehaviorSubject<{ project: ProjectResponse }> };
   let router: { navigate: Mock; navigateByUrl: Mock };
   let dialogClose: Subject<unknown>;
   let dialogService: {
     open: Mock<(component: unknown, config: { data: unknown }) => { onClose: Observable<unknown> }>;
   };
   let projectMemberService: { getMembers: Mock };
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
 
   beforeEach(() => {
-    route = { snapshot: { data: { project } } };
+    route = { data: new BehaviorSubject({ project }) };
     router = { navigate: vi.fn(), navigateByUrl: vi.fn() };
     dialogClose = new Subject();
     dialogService = { open: vi.fn(() => ({ onClose: dialogClose })) };
     projectMemberService = { getMembers: vi.fn().mockReturnValue(of([me, bruno, carla])) };
-    messages = [];
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
+    notifications = { success: vi.fn() };
   });
 
   function createComponent() {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: ActivatedRoute, useValue: route },
         { provide: Router, useValue: router },
         { provide: DialogService, useValue: dialogService },
@@ -90,9 +85,6 @@ describe('ProjectMembersComponent', () => {
         },
       ],
     });
-    TestBed.inject(MessageService).messageObserver.subscribe((message) =>
-      messages.push(...[message].flat()),
-    );
     fixture = TestBed.createComponent(ProjectMembersComponent);
   }
 
@@ -104,6 +96,23 @@ describe('ProjectMembersComponent', () => {
   function shownIds(): UUID[] {
     const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
     return table.value.map((row: ProjectMemberResponse) => row.userId);
+  }
+
+  function manageableIds(): UUID[] {
+    const menus = fixture.debugElement
+      .queryAll(By.directive(Menu))
+      .map((debug) => (debug.componentInstance as Menu).model);
+    const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    return table.value.filter((row) => menus.includes(row.menuItems)).map((row) => row.userId);
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
   }
 
   function buttons(): Button[] {
@@ -138,16 +147,27 @@ describe('ProjectMembersComponent', () => {
       expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
     });
 
-    it('should stop loading when the members cannot be loaded', () => {
-      vi.useFakeTimers();
+    it('should load the members again on retry when they cannot be loaded', async () => {
+      projectMemberService.getMembers.mockReturnValueOnce(
+        throwError(() => new Error('unavailable')),
+      );
+      await setUp();
+
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
+    });
+
+    it('should keep the members already shown when they cannot be reloaded', async () => {
+      await setUp();
       projectMemberService.getMembers.mockReturnValue(throwError(() => new Error('unavailable')));
-      createComponent();
-      fixture.detectChanges();
 
-      vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-      fixture.detectChanges();
+      addClick();
+      await closeWith([carla]);
 
-      expect(fixture.debugElement.query(By.directive(ProgressSpinner))).toBeNull();
+      expect(loadError()).toBeUndefined();
+      expect(shownIds()).toEqual([me.userId, bruno.userId, carla.userId]);
     });
 
     it('should not allow to change or remove the only admin', async () => {
@@ -160,6 +180,16 @@ describe('ProjectMembersComponent', () => {
         .map((button) => button.disabled);
       expect(disabled).toEqual([true, false]);
     });
+
+    it('should offer the actions on an admin only to an admin', async () => {
+      await setUp();
+      expect(manageableIds()).toEqual([me.userId, bruno.userId, carla.userId]);
+
+      route.data.next({ project: { ...project, role: MEMBER_ROLE } });
+      await fixture.whenStable();
+
+      expect(manageableIds()).toEqual([bruno.userId]);
+    });
   });
 
   describe('add', () => {
@@ -167,14 +197,17 @@ describe('ProjectMembersComponent', () => {
       await setUp();
       addClick();
       expect(dialogService.open.mock.lastCall![0]).toBe(ProjectMemberAddComponent);
-      expect(dialogService.open.mock.lastCall![1].data).toEqual({ projectId: project.id });
+      expect(dialogService.open.mock.lastCall![1].data).toEqual({ project });
 
       await closeWith(undefined);
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
 
       await closeWith([bruno, carla]);
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(2);
-      expect(messages).toEqual([{ severity: 'success', detail: `${PAGE}.messages.added.other` }]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        `${PAGE}.messages.added.other`,
+        { count: 2 },
+      );
     });
   });
 
@@ -211,7 +244,7 @@ describe('ProjectMembersComponent', () => {
 
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
       expect(router.navigate).not.toHaveBeenCalled();
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
     });
   });
 
@@ -251,7 +284,7 @@ describe('ProjectMembersComponent', () => {
 
       expect(router.navigateByUrl).not.toHaveBeenCalled();
       expect(projectMemberService.getMembers).toHaveBeenCalledTimes(1);
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
     });
   });
 });

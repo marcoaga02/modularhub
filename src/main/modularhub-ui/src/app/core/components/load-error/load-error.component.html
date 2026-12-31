@@ -1,0 +1,13 @@
+<app-empty-state
+  icon="pi pi-exclamation-circle"
+  heading="core.components.load-error.title"
+  message="core.components.load-error.message"
+>
+  <p-button
+    icon="pi pi-refresh"
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.retry' | translate"
+    (onClick)="retry.emit()"
+  />
+</app-empty-state>

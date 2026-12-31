@@ -1,30 +1,32 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MessageService } from 'primeng/api';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
+import { Skeleton } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
-import { debounceTime, retry, Subject } from 'rxjs';
+import { catchError, debounceTime, EMPTY, Subject, switchMap } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { range } from 'app/core/utils/functions/collection.utils';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserCriteria } from 'app/modules/user-management/api/user-criteria';
@@ -39,6 +41,8 @@ import {
 } from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
+const SKELETON_ROWS = 8;
+
 @Component({
   selector: 'app-user-list',
   imports: [
@@ -49,11 +53,13 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
     IconField,
     InputIcon,
     InputText,
+    Skeleton,
     TableModule,
     Tag,
     TemplateItemDirective,
     RoleNamePipe,
     ItemCountComponent,
+    LoadErrorComponent,
     UserDetailComponent,
     EmptyStateComponent,
   ],
@@ -62,27 +68,32 @@ import { UserManagementPermissions } from 'app/modules/user-management/utils/con
 })
 export class UserListComponent {
   private readonly dialogService = inject(DialogService);
-  private readonly translateService = inject(TranslateService);
-  private readonly messageService = inject(MessageService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly notifications = inject(NotificationService);
   private readonly userService = inject(UserService);
   private readonly accountService = inject(AccountService);
 
   protected readonly getFullName = getFullName;
   protected readonly getInitials = getInitials;
+  protected readonly skeletonRows = range(SKELETON_ROWS);
 
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly users = signal<UserResponse[]>([]);
   protected readonly selectedUserId = signal<UUID | null>(null);
   protected readonly totalRecords = signal(0);
   protected readonly first = signal(0);
   protected readonly criteria = new UserCriteria(0, 20);
   protected readonly filterSubject = new Subject<void>();
+  private readonly loadSubject = new Subject<void>();
 
   protected readonly selectedUser = computed(
     () => this.users().find((user) => user.id === this.selectedUserId()) ?? null,
   );
-  protected readonly isEmpty = computed(() => !this.loading() && this.totalRecords() === 0);
+  protected readonly showSkeleton = computed(() => this.loading() && !this.users().length);
+  protected readonly isEmpty = computed(
+    () => !this.loading() && !this.loadFailed() && this.totalRecords() === 0,
+  );
   protected readonly canCreate = computed(() =>
     this.accountService.hasPermission(UserManagementPermissions.USER_CREATE),
   );
@@ -93,7 +104,23 @@ export class UserListComponent {
   constructor() {
     this.filterSubject
       .pipe(debounceTime(200), takeUntilDestroyed())
-      .subscribe(() => this.loadPage());
+      .subscribe(() => this.loadFirstPage());
+    this.loadSubject
+      .pipe(
+        switchMap(() => this.fetchPage()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((response) => {
+        this.users.set(response.body ?? []);
+        this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
+        this.loading.set(false);
+      });
+  }
+
+  protected loadPage() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.loadSubject.next();
   }
 
   protected onAddClick() {
@@ -107,7 +134,7 @@ export class UserListComponent {
           return;
         }
 
-        this.showSuccess('modules.user-management.pages.user-list.creation-message');
+        this.notifications.success('modules.user-management.pages.user-list.creation-message');
         this.loadFirstPage();
         if (this.canAssignRoles()) {
           this.openRolesDialog(created);
@@ -175,24 +202,18 @@ export class UserListComponent {
       void this.accountService.reload();
     }
 
-    this.showSuccess(messageKey);
+    this.notifications.success(messageKey);
     this.loadPage();
   }
 
-  private loadPage() {
-    this.loading.set(true);
-
-    this.userService
-      .getUsers(this.criteria)
-      .pipe(retry({ count: MAX_RETRY_ATTEMPTS, delay: RETRY_DELAY_MS }))
-      .subscribe({
-        next: (response) => {
-          this.users.set(response.body ?? []);
-          this.totalRecords.set(Number(response.headers.get(HttpHeader.TotalCount)));
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+  private fetchPage() {
+    return this.userService.getUsers(this.criteria).pipe(
+      catchError(() => {
+        this.loading.set(false);
+        this.loadFailed.set(!this.users().length);
+        return EMPTY;
+      }),
+    );
   }
 
   private loadFirstPage() {
@@ -216,14 +237,10 @@ export class UserListComponent {
   private deleteUser(user: UserResponse) {
     this.userService.deleteUser(user.id).subscribe({
       next: () => {
-        this.showSuccess('modules.user-management.pages.user-list.delete-message');
+        this.notifications.success('modules.user-management.pages.user-list.delete-message');
         this.loadPageAfterRemoval();
       },
       error: () => this.loadPage(),
     });
-  }
-
-  private showSuccess(key: string) {
-    this.messageService.add({ severity: 'success', detail: this.translateService.instant(key) });
   }
 }

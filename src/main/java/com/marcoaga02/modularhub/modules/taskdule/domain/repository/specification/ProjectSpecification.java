@@ -8,7 +8,9 @@ import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
-public class ProjectSpecification {
+import static com.marcoaga02.modularhub.core.util.SearchUtils.containsIgnoreCase;
+
+public final class ProjectSpecification {
 
     private ProjectSpecification() {
     }
@@ -43,11 +45,9 @@ public class ProjectSpecification {
     }
 
     private static Specification<Project> textSearch(String text) {
-        String pattern = "%" + text.toLowerCase().trim() + "%";
-
         return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("name")), pattern),
-                cb.like(cb.lower(root.get("code")), pattern)
+                containsIgnoreCase(cb, root.get("name"), text),
+                containsIgnoreCase(cb, root.get("code"), text)
         );
     }
 

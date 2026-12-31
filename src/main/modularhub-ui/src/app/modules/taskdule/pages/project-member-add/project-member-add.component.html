@@ -34,9 +34,7 @@
     </p-iconfield>
     <div class="flex h-80 flex-col overflow-y-auto">
       @if (loading()) {
-        <div class="flex justify-center p-10">
-          <p-progress-spinner />
-        </div>
+        <app-loading-spinner />
       } @else if (candidates(); as candidates) {
         @for (candidate of shownCandidates(); track candidate.userId) {
           <label
@@ -75,7 +73,11 @@
   <section class="flex flex-col gap-3 border-t px-6 py-4 md:min-h-0 md:border-t-0 md:border-l">
     <h3 class="text-sm font-semibold">{{ 'model.project-member.role' | translate }}</h3>
     <div class="flex flex-col md:h-0 md:grow">
-      <app-project-role-options [control]="membersForm.controls.roleId" />
+      <app-project-role-options
+        [control]="membersForm.controls.roleId"
+        [canAssignAdmin]="project.role.admin"
+        (loadFailed)="onCancelClick()"
+      />
     </div>
     @if (membersForm.controls.roleId.touched && membersForm.controls.roleId.invalid) {
       <p-message severity="error" size="small" variant="simple">

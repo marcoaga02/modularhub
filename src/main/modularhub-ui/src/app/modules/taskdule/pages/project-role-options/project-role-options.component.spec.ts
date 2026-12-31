@@ -2,11 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
-import { ProgressSpinner } from 'primeng/progressspinner';
 import { RadioButton } from 'primeng/radiobutton';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { MAX_RETRY_ATTEMPTS, RETRY_DELAY_MS } from 'app/core/utils/constants/retry';
+import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectRoleOptionsComponent } from 'app/modules/taskdule/pages/project-role-options/project-role-options.component';
@@ -18,10 +17,6 @@ import {
 describe('ProjectRoleOptionsComponent', () => {
   let fixture: ComponentFixture<ProjectRoleOptionsComponent>;
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   function createComponent(roles: Observable<ProjectRoleResponse[]>) {
     TestBed.configureTestingModule({
       providers: [
@@ -31,6 +26,7 @@ describe('ProjectRoleOptionsComponent', () => {
     });
     fixture = TestBed.createComponent(ProjectRoleOptionsComponent);
     fixture.componentRef.setInput('control', new FormControl<UUID | null>(null));
+    fixture.componentRef.setInput('canAssignAdmin', true);
   }
 
   function offeredIds(): UUID[] {
@@ -40,7 +36,7 @@ describe('ProjectRoleOptionsComponent', () => {
   }
 
   function isLoading(): boolean {
-    return fixture.debugElement.query(By.directive(ProgressSpinner)) !== null;
+    return fixture.debugElement.query(By.directive(LoadingSpinnerComponent)) !== null;
   }
 
   it('should offer the project roles', async () => {
@@ -51,15 +47,14 @@ describe('ProjectRoleOptionsComponent', () => {
     expect(isLoading()).toBe(false);
   });
 
-  it('should stop loading when the roles cannot be loaded', () => {
-    vi.useFakeTimers();
-    createComponent(throwError(() => new Error('unavailable')));
-    fixture.detectChanges();
-    expect(isLoading()).toBe(true);
+  it('should report when the roles cannot be loaded', () => {
+    const roles = new Subject<ProjectRoleResponse[]>();
+    const loadFailed = vi.fn();
+    createComponent(roles);
+    fixture.componentInstance.loadFailed.subscribe(loadFailed);
 
-    vi.advanceTimersByTime(MAX_RETRY_ATTEMPTS * RETRY_DELAY_MS);
-    fixture.detectChanges();
+    roles.error(new Error('unavailable'));
 
-    expect(isLoading()).toBe(false);
+    expect(loadFailed).toHaveBeenCalledOnce();
   });
 });

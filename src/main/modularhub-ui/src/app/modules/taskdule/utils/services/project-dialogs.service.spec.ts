@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
-import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Observable, Subject } from 'rxjs';
 import { Mock } from 'vitest';
 import { UUID } from 'app/core/api/models/uuid';
+import { NotificationService } from 'app/core/utils/services/notification.service';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectDeleteComponent } from 'app/modules/taskdule/pages/project-delete/project-delete.component';
 import { ProjectFormComponent } from 'app/modules/taskdule/pages/project-form/project-form.component';
@@ -28,23 +27,19 @@ describe('ProjectDialogsService', () => {
   let dialogService: {
     open: Mock<(component: unknown, config: { data: unknown }) => { onClose: Observable<unknown> }>;
   };
-  let messages: ToastMessageOptions[];
+  let notifications: { success: Mock };
 
   beforeEach(() => {
+    notifications = { success: vi.fn() };
     dialogClose = new Subject();
     dialogService = { open: vi.fn(() => ({ onClose: dialogClose })) };
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(),
-        MessageService,
+        { provide: NotificationService, useValue: notifications },
         { provide: DialogService, useValue: dialogService },
       ],
     });
 
-    messages = [];
-    TestBed.inject(MessageService).messageObserver.subscribe((message) =>
-      messages.push(...[message].flat()),
-    );
     service = TestBed.inject(ProjectDialogsService);
   });
 
@@ -88,16 +83,16 @@ describe('ProjectDialogsService', () => {
     it('should show a message and emit the project when the dialog is confirmed', () => {
       dialogClose.next(project);
 
-      expect(messages).toEqual([
-        { severity: 'success', detail: `modules.taskdule.pages.project-list.${messageKey}` },
-      ]);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
+        `modules.taskdule.pages.project-list.${messageKey}`,
+      );
       expect(emitted).toEqual([project]);
     });
 
     it('should do nothing when the dialog is cancelled', () => {
       dialogClose.next(undefined);
 
-      expect(messages).toEqual([]);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(emitted).toEqual([]);
     });
   });

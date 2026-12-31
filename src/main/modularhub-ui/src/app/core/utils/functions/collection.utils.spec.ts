@@ -1,4 +1,4 @@
-import { upsertById } from 'app/core/utils/functions/collection.utils';
+import { range, upsertById } from 'app/core/utils/functions/collection.utils';
 
 describe('upsertById', () => {
   const first = { id: 'first', name: 'First' };
@@ -21,5 +21,15 @@ describe('upsertById', () => {
     upsertById(items, second);
 
     expect(items).toEqual([first]);
+  });
+});
+
+describe('range', () => {
+  it('should return the numbers from zero up to the length', () => {
+    expect(range(3)).toEqual([0, 1, 2]);
+  });
+
+  it('should return no numbers when the length is zero', () => {
+    expect(range(0)).toEqual([]);
   });
 });

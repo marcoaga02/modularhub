@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
-public class PageResponseEntity {
+public final class PageResponseEntity {
 
     private PageResponseEntity() {}
 

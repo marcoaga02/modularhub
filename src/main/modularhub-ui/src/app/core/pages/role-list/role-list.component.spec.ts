@@ -1,17 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { Button } from 'primeng/button';
 import { TreeNode } from 'primeng/api';
 import { Tree } from 'primeng/tree';
 import { RoleListComponent } from 'app/core/pages/role-list/role-list.component';
 import { RoleService } from 'app/core/api/services/role.service';
+import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { RoleListSkeletonComponent } from 'app/core/components/role-list-skeleton/role-list-skeleton.component';
 import { PermissionService } from 'app/core/api/services/permission.service';
 import { Language, PermissionGroup, RoleResponse } from 'app/core/api/generated';
 import { RoleDetailComponent } from 'app/core/pages/role-detail/role-detail.component';
 import { UUID } from 'app/core/api/models/uuid';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 
 describe('RoleListComponent', () => {
   const admin: RoleResponse = {
@@ -67,7 +71,7 @@ describe('RoleListComponent', () => {
   let fixture: ComponentFixture<RoleListComponent>;
   let roleService: { getAllRoles: ReturnType<typeof vi.fn> };
   let permissionService: { getPermissionCatalog: ReturnType<typeof vi.fn> };
-  let confirmDialog: { confirmDiscardChanges: ReturnType<typeof vi.fn> };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
 
   async function render(
     roles: Observable<RoleResponse[]>,
@@ -75,13 +79,14 @@ describe('RoleListComponent', () => {
   ) {
     roleService = { getAllRoles: vi.fn().mockReturnValue(roles) };
     permissionService = { getPermissionCatalog: vi.fn().mockReturnValue(permissionCatalog) };
-    confirmDialog = { confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         { provide: RoleService, useValue: roleService },
         { provide: PermissionService, useValue: permissionService },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: { success: vi.fn() } },
       ],
     });
     fixture = TestBed.createComponent(RoleListComponent);
@@ -146,8 +151,17 @@ describe('RoleListComponent', () => {
     await fixture.whenStable();
   }
 
-  function isEmptyStateShown(): boolean {
-    return tree() === undefined;
+  function isSkeletonShown(): boolean {
+    return fixture.debugElement.query(By.directive(RoleListSkeletonComponent)) !== null;
+  }
+
+  function loadError(): LoadErrorComponent | undefined {
+    return fixture.debugElement.query(By.directive(LoadErrorComponent))?.componentInstance;
+  }
+
+  async function retry() {
+    loadError()!.retry.emit();
+    await fixture.whenStable();
   }
 
   it('should load the roles and the permission catalog once on creation', async () => {
@@ -155,6 +169,20 @@ describe('RoleListComponent', () => {
 
     expect(roleService.getAllRoles).toHaveBeenCalledOnce();
     expect(permissionService.getPermissionCatalog).toHaveBeenCalledOnce();
+  });
+
+  it('should show the skeleton instead of an empty tree until the roles arrive', async () => {
+    const roles = new Subject<RoleResponse[]>();
+    await render(roles);
+    expect(isSkeletonShown()).toBe(true);
+    expect(tree()).toBeUndefined();
+
+    roles.next([admin]);
+    roles.complete();
+    await fixture.whenStable();
+
+    expect(isSkeletonShown()).toBe(false);
+    expect(tree()).toBeDefined();
   });
 
   it('should pass the roles grouped by scope to the tree', async () => {
@@ -355,16 +383,6 @@ describe('RoleListComponent', () => {
       expect(selectedKey()).toBe(auditor.id);
       expect(detail()!.role()).toEqual({ ...auditor, label: 'Auditor' });
     });
-
-    it('should open the new role from the empty state', async () => {
-      await render(of([]));
-      const buttons = fixture.debugElement.queryAll(By.directive(Button));
-
-      await clickButton(buttons.at(-1)!.componentInstance);
-
-      expect(isEmptyStateShown()).toBe(false);
-      expect(detail()!.role()).toBeNull();
-    });
   });
 
   describe('unsaved changes', () => {
@@ -455,26 +473,27 @@ describe('RoleListComponent', () => {
     });
   });
 
-  describe('empty state', () => {
-    it('should show the empty state when there are no roles', async () => {
-      await render(of([]));
+  describe('load error', () => {
+    const unavailable = throwError(() => new Error('unavailable'));
 
-      expect(isEmptyStateShown()).toBe(true);
+    it('should load the roles again on retry when they cannot be loaded', async () => {
+      await render(unavailable);
+      roleService.getAllRoles.mockReturnValue(of([admin]));
+
+      await retry();
+
+      expect(loadError()).toBeUndefined();
+      expect(roleNode(admin.id)).toBeDefined();
     });
 
-    it('should show the empty state when loading the roles fails', async () => {
-      await render(throwError(() => new Error('boom')));
+    it('should load the permission catalog again on retry when it cannot be loaded', async () => {
+      await render(of([admin]), unavailable);
+      permissionService.getPermissionCatalog.mockReturnValue(of(catalog));
 
-      expect(isEmptyStateShown()).toBe(true);
-    });
+      await retry();
 
-    it('should show the empty state when loading the permission catalog fails', async () => {
-      await render(
-        of([admin]),
-        throwError(() => new Error('boom')),
-      );
-
-      expect(isEmptyStateShown()).toBe(true);
+      expect(loadError()).toBeUndefined();
+      expect(detail()!.catalog()).toEqual(catalog);
     });
   });
 });

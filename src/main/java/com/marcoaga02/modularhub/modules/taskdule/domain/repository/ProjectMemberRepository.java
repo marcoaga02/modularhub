@@ -4,6 +4,7 @@ import com.marcoaga02.modularhub.core.domain.model.User;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.Project;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectMember;
 import com.marcoaga02.modularhub.modules.taskdule.domain.model.ProjectRole;
+import com.marcoaga02.modularhub.modules.taskdule.util.constant.ProjectRoleConstants;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -40,9 +41,8 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
             from ProjectMember m
             where m.project = :project
               and m <> :member
-              and m.role.code = 'ADMIN'
               and m.user.enabled = true
-            """)
+              and m.role.code = '""" + ProjectRoleConstants.ADMIN_CODE + "'")
     boolean existsAnotherActiveAdmin(Project project, ProjectMember member);
 
     long countByRole(ProjectRole role);

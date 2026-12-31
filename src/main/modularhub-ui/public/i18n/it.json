@@ -9,6 +9,10 @@
         "collapse": "Riduci",
         "expand": "Espandi"
       },
+      "load-error": {
+        "message": "Riprova tra qualche istante.",
+        "title": "Impossibile caricare i dati"
+      },
       "top-bar": {
         "breadcrumbs": "Percorso",
         "profile": "Il mio profilo",
@@ -50,6 +54,9 @@
         "subtitle": "Scegli un'app per iniziare"
       },
       "role-detail": {
+        "creation-message": "Ruolo creato con successo",
+        "delete-message": "Ruolo eliminato con successo",
+        "edit-message": "Ruolo modificato con successo",
         "edit-role": "Modifica ruolo",
         "system-role": "Ruolo di sistema",
         "system-hint": "I ruoli di sistema sono gestiti dall'applicazione e non si possono modificare.",
@@ -84,11 +91,6 @@
         "count": {
           "one": "{{count}} ruolo",
           "other": "{{count}} ruoli"
-        },
-        "empty": {
-          "new-role": "Nuovo ruolo",
-          "no-roles": "Inizia creando il primo ruolo.",
-          "title": "Nessun ruolo trovato"
         },
         "new-role": "Nuovo ruolo",
         "system": "Sistema",
@@ -162,6 +164,7 @@
         "transition-not-allowed": "Il task non può passare a questo stato: il suo stato o il workflow potrebbero essere cambiati"
       },
       "user": {
+        "admin-required": "Solo un amministratore può gestire un altro amministratore o assegnare quel ruolo",
         "already-exists": {
           "email": "Esiste già un utente con la stessa email",
           "tax-id": "Esiste già un utente con lo stesso codice fiscale",
@@ -207,6 +210,7 @@
         "delete": "Elimina",
         "edit": "Modifica",
         "more": "Altre azioni",
+        "retry": "Riprova",
         "save": "Salva"
       }
     },
@@ -372,6 +376,7 @@
             }
           },
           "filter-placeholder": "Cerca progetto",
+          "join-message": "Ora sei membro del progetto",
           "new-project": "Nuovo progetto",
           "title": "Progetti",
           "views": {
@@ -438,6 +443,9 @@
           "you": "tu"
         },
         "project-role-detail": {
+          "creation-message": "Ruolo creato con successo",
+          "delete-message": "Ruolo eliminato con successo",
+          "edit-message": "Ruolo modificato con successo",
           "edit-role": "Modifica ruolo",
           "system-role": "Ruolo di sistema",
           "admin-hint": "L'Amministratore ha tutti i permessi, è l'unico a poter eliminare il progetto e non si può modificare.",
@@ -472,6 +480,8 @@
             "one": "{{count}} stato",
             "other": "{{count}} stati"
           },
+          "creation-message": "Stato creato con successo",
+          "delete-message": "Stato eliminato con successo",
           "delete-state": {
             "message": "Verranno eliminate anche le transizioni da e verso questo stato. Continuare?",
             "title": "Elimina stato"
@@ -691,18 +701,17 @@
             "one": "{{count}} utente",
             "other": "{{count}} utenti"
           },
-          "creation-message": "L'utente è stato creato con successo",
+          "creation-message": "Utente creato con successo",
           "delete-message": "Utente eliminato con successo",
-          "edit-message": "L'utente è stato modificato con successo",
+          "edit-message": "Utente modificato con successo",
           "empty": {
             "filtered": "Nessun utente corrisponde alla ricerca.",
-            "no-users": "Inizia creando il primo utente.",
             "title": "Nessun utente trovato"
           },
           "filter-placeholder": "Filtra utenti",
           "new-user": "Nuovo utente",
           "no-roles": "Nessun ruolo",
-          "roles-message": "Ruoli aggiornati con successo",
+          "roles-message": "Ruoli modificati con successo",
           "title": "Utenti"
         },
         "user-roles-form": {
@@ -721,7 +730,7 @@
         "confirmation-message": "Sei sicuro di voler inviare una mail all'utente per reimpostare la password?",
         "confirmation-title": "Conferma reset password",
         "label": "Reimposta password",
-        "success": "Email per reset della password inviata con successo"
+        "success": "Email di reset della password inviata con successo"
       }
     }
   },
@@ -769,7 +778,7 @@
       "TASK_UPDATE": "Modifica nome, descrizione, priorità, stato, assegnatario e ordine dei task (include la consultazione)",
       "TASK_DELETE": "Elimina qualsiasi task (include la consultazione)",
       "WORKFLOW_MANAGE": "Configura stati e transizioni del progetto (include la consultazione)",
-      "MEMBER_MANAGE": "Aggiunge e toglie membri e ne cambia il ruolo, anche in Amministratore (include la consultazione)",
+      "MEMBER_MANAGE": "Aggiunge e toglie membri e ne cambia il ruolo, esclusi gli Amministratori (include la consultazione)",
       "PROJECT_UPDATE": "Modifica nome e descrizione del progetto (include la consultazione)"
     },
     "provider-descriptions": {

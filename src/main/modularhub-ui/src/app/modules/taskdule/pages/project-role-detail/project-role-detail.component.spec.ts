@@ -6,6 +6,8 @@ import { Button } from 'primeng/button';
 import { of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
+import { NotificationService } from 'app/core/utils/services/notification.service';
+import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import { ProjectPermission, ProjectRoleResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectRoleService } from 'app/modules/taskdule/api/services/project-role.service';
 import { ProjectRoleDetailComponent } from 'app/modules/taskdule/pages/project-role-detail/project-role-detail.component';
@@ -33,7 +35,8 @@ describe('ProjectRoleDetailComponent', () => {
 
   let fixture: ComponentFixture<ProjectRoleDetailComponent>;
   let projectRoleService: { createRole: Mock; updateRole: Mock; deleteRole: Mock };
-  let confirmDialog: { confirm: Mock; confirmDiscardChanges: Mock };
+  let confirmDialog: ReturnType<typeof mockConfirmDialog>;
+  let notifications: { success: Mock };
   let saved: ProjectRoleResponse[];
   let deleted: ProjectRoleItem[];
   let cancelled: Mock<() => void>;
@@ -44,7 +47,8 @@ describe('ProjectRoleDetailComponent', () => {
       updateRole: vi.fn().mockReturnValue(of(MEMBER_ROLE_RESPONSE)),
       deleteRole: vi.fn().mockReturnValue(of(null)),
     };
-    confirmDialog = { confirm: vi.fn(), confirmDiscardChanges: vi.fn() };
+    confirmDialog = mockConfirmDialog();
+    notifications = { success: vi.fn() };
     saved = [];
     deleted = [];
     cancelled = vi.fn();
@@ -53,6 +57,7 @@ describe('ProjectRoleDetailComponent', () => {
         provideTranslateService(),
         { provide: ProjectRoleService, useValue: projectRoleService },
         { provide: ConfirmDialogService, useValue: confirmDialog },
+        { provide: NotificationService, useValue: notifications },
       ],
     });
     fixture = TestBed.createComponent(ProjectRoleDetailComponent);
@@ -145,6 +150,7 @@ describe('ProjectRoleDetailComponent', () => {
         translations: member.translations,
         permissions: [ProjectPermission.TaskDelete],
       });
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${PAGE}.edit-message`);
       expect(saved).toEqual([MEMBER_ROLE_RESPONSE]);
     });
 
@@ -160,6 +166,7 @@ describe('ProjectRoleDetailComponent', () => {
         permissions: [ProjectPermission.TaskRead],
       });
       expect(projectRoleService.updateRole).not.toHaveBeenCalled();
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${PAGE}.creation-message`);
       expect(saved).toEqual([MEMBER_ROLE_RESPONSE]);
     });
 
@@ -189,6 +196,7 @@ describe('ProjectRoleDetailComponent', () => {
 
       await click(SAVE);
 
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(saved).toEqual([]);
       expect(button(SAVE)!.loading).toBe(false);
       expect(form().get(EN_NAME)!.value).toBe('Edited');
@@ -231,6 +239,7 @@ describe('ProjectRoleDetailComponent', () => {
       await confirmDelete();
 
       expect(projectRoleService.deleteRole).toHaveBeenCalledExactlyOnceWith(member.id);
+      expect(notifications.success).toHaveBeenCalledExactlyOnceWith(`${PAGE}.delete-message`);
       expect(deleted).toEqual([member]);
     });
 
@@ -245,6 +254,7 @@ describe('ProjectRoleDetailComponent', () => {
       await fixture.whenStable();
 
       expect(button(DELETE)!.loading).toBe(false);
+      expect(notifications.success).not.toHaveBeenCalled();
       expect(deleted).toEqual([]);
     });
 

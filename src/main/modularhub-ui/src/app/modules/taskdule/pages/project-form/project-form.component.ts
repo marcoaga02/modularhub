@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -8,7 +8,7 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Textarea } from 'primeng/textarea';
 import { map } from 'rxjs';
-import { formSnapshot } from 'app/core/utils/functions/form.utils';
+import { requiredText, trackFormChanges } from 'app/core/utils/functions/form.utils';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import {
@@ -56,18 +56,13 @@ export class ProjectFormComponent {
 
   protected readonly saving = signal(false);
   protected readonly projectForm = this.formBuilder.nonNullable.group({
-    name: [this.project?.name ?? '', [Validators.required, Validators.pattern(/\S/)]],
+    name: [this.project?.name ?? '', requiredText],
     code: [
       { value: this.project?.code ?? '', disabled: this.isEdit },
       [Validators.required, projectCodeValidator],
     ],
     description: [this.project?.description ?? ''],
   });
-  private readonly initialValue = this.currentValue();
-  private readonly formValue = toSignal(
-    this.projectForm.valueChanges.pipe(map(() => this.currentValue())),
-    { initialValue: this.initialValue },
-  );
   protected readonly code = toSignal(this.projectForm.controls.code.valueChanges, {
     initialValue: this.projectForm.controls.code.value,
   });
@@ -79,7 +74,7 @@ export class ProjectFormComponent {
     this.projectForm.controls.description.valueChanges.pipe(map((text) => text.length)),
     { initialValue: this.projectForm.controls.description.value.length },
   );
-  protected readonly hasChanges = computed(() => this.formValue() !== this.initialValue);
+  protected readonly hasChanges = trackFormChanges(this.projectForm).hasChanges;
 
   constructor() {
     const { name, code } = this.projectForm.controls;
@@ -107,7 +102,7 @@ export class ProjectFormComponent {
       return null;
     }
 
-    if (control.hasError('required') || (field === 'name' && control.hasError('pattern'))) {
+    if (control.hasError('required')) {
       return `${ERRORS}.required`;
     }
 
@@ -131,9 +126,5 @@ export class ProjectFormComponent {
       next: (project) => this.ref.close(project),
       error: () => this.saving.set(false),
     });
-  }
-
-  private currentValue(): string {
-    return formSnapshot(this.projectForm.getRawValue(), []);
   }
 }
