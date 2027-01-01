@@ -1,0 +1,12 @@
+@if (roleItems().at(0); as role) {
+  <p-tag severity="secondary" class="min-w-0 border bg-content">
+    <span class="truncate">{{ role.label }}</span>
+  </p-tag>
+}
+@if (roles().length > 1) {
+  <p-tag
+    severity="secondary"
+    class="shrink-0 border bg-content"
+    [value]="'+' + (roles().length - 1)"
+  />
+}

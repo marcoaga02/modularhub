@@ -106,8 +106,8 @@
         }
       </div>
       <div class="flex flex-wrap gap-1 text-sm">
-        @for (role of user().roles; track role.id) {
-          <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
+        @for (role of roles(); track role.id) {
+          <p-tag [value]="role.label" severity="secondary" class="border bg-content" />
         } @empty {
           <span class="text-muted">
             {{ 'modules.user-management.pages.user-detail.no-roles' | translate }}

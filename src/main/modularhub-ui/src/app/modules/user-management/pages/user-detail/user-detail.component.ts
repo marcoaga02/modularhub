@@ -13,9 +13,9 @@ import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.co
 import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
+import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
 import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { LocalizedDatePipe } from 'app/core/utils/pipes/localized-date-pipe';
-import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
@@ -26,6 +26,7 @@ import {
   UserActionRules,
 } from 'app/modules/user-management/pages/user-detail/user-detail.utils';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
+import { toUserRoleItems } from 'app/modules/user-management/utils/functions/user-roles.utils';
 import { PasswordResetService } from 'app/modules/user-management/utils/services/password-reset.service';
 
 @Component({
@@ -39,7 +40,6 @@ import { PasswordResetService } from 'app/modules/user-management/utils/services
     DetailRowComponent,
     SectionTitleComponent,
     LocalizedDatePipe,
-    RoleNamePipe,
   ],
   templateUrl: './user-detail.component.html',
   host: { class: 'flex min-h-0 flex-col' },
@@ -48,6 +48,7 @@ export class UserDetailComponent {
   private readonly userService = inject(UserService);
   private readonly accountService = inject(AccountService);
   private readonly passwordReset = inject(PasswordResetService);
+  private readonly currentLang = injectCurrentLang();
 
   readonly user = input.required<UserResponse>();
   readonly edit = output<UserResponse>();
@@ -58,6 +59,7 @@ export class UserDetailComponent {
   protected readonly fullName = computed(() =>
     getFullName(this.user().firstname, this.user().lastname),
   );
+  protected readonly roles = computed(() => toUserRoleItems(this.user().roles, this.currentLang()));
   private readonly rules = computed<UserActionRules>(() => ({
     canUpdate: this.isAllowed(UserManagementPermissions.USER_UPDATE),
     canResetPassword: this.isAllowed(UserManagementPermissions.USER_PASSWORD_RESET),

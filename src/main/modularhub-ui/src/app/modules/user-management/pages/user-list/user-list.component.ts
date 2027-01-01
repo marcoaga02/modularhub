@@ -24,7 +24,6 @@ import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { range } from 'app/core/utils/functions/collection.utils';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
 import { getFullName } from 'app/core/utils/functions/person-name.utils';
-import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -39,6 +38,7 @@ import {
   UserRolesFormComponent,
   UserRolesFormConfig,
 } from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
+import { UserRoleTagsComponent } from 'app/modules/user-management/pages/user-role-tags/user-role-tags.component';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 const SKELETON_ROWS = 8;
@@ -57,10 +57,10 @@ const SKELETON_ROWS = 8;
     TableModule,
     Tag,
     TemplateItemDirective,
-    RoleNamePipe,
     ItemCountComponent,
     LoadErrorComponent,
     UserDetailComponent,
+    UserRoleTagsComponent,
     EmptyStateComponent,
   ],
   templateUrl: './user-list.component.html',
