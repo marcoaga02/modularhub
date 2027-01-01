@@ -111,16 +111,24 @@
           "info": {
             "background": "{primary.50}",
             "borderColor": "{primary.200}",
-            "color": "{primary.700}",
-            "shadow": "0 0.25rem 0.5rem 0 color-mix(in srgb, {primary.500}, transparent 96%)"
+            "color": "{primary.700}"
+          },
+          "warn": {
+            "background": "{accent.50}",
+            "borderColor": "{accent.200}",
+            "color": "{accent.700}"
           }
         },
         "dark": {
           "info": {
-            "background": "color-mix(in srgb, {primary.500}, transparent 84%)",
-            "borderColor": "color-mix(in srgb, {primary.700}, transparent 64%)",
-            "color": "{primary.300}",
-            "shadow": "0 0.25rem 0.5rem 0 color-mix(in srgb, {primary.500}, transparent 96%)"
+            "background": "{primary.950}",
+            "borderColor": "{primary.800}",
+            "color": "{primary.300}"
+          },
+          "warn": {
+            "background": "{accent.950}",
+            "borderColor": "{accent.800}",
+            "color": "{accent.300}"
           }
         }
       }
