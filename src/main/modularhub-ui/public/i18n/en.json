@@ -505,20 +505,29 @@
             "title": "Transitions"
           }
         },
+        "task-activity": {
+          "by-person": {
+            "created": "created the task",
+            "updated": "made the last change"
+          },
+          "created": "Task created",
+          "title": "Activity",
+          "updated": "Last updated"
+        },
         "task-assignee": {
           "no-results": "No people found",
           "search": "Search by name or username",
           "unassigned": "Unassigned"
         },
         "task-detail": {
-          "add-description": "Add a description…",
+          "add-description": "Add description",
           "click-to-edit": "Click to edit",
           "delete": {
             "message": "The task will no longer be visible in the project. Continue?",
             "title": "Delete task"
           },
           "deletion-message": "Task deleted successfully",
-          "details": "Details",
+          "description-hint": "Describe the goal, the context and the expected result.",
           "no-description": "No description"
         },
         "task-filters": {
@@ -562,10 +571,6 @@
             "board": "Board",
             "list": "List"
           }
-        },
-        "task-properties": {
-          "created": "Created",
-          "updated": "Last updated"
         },
         "workflow-state-create": {
           "create": "Create state",

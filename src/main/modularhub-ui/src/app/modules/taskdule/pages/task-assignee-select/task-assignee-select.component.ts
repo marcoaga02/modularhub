@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Select } from 'primeng/select';
@@ -7,6 +7,7 @@ import { TaskUserResponse } from 'app/modules/taskdule/api/generated';
 import { TaskAssigneeComponent } from 'app/modules/taskdule/pages/task-assignee/task-assignee.component';
 import { withAssignee } from 'app/modules/taskdule/pages/task-detail/task-detail.utils';
 import { toAssigneeOptions } from 'app/modules/taskdule/pages/task-form/task-form.utils';
+import { INLINE_SELECT_CLASS } from 'app/modules/taskdule/utils/constants/task-select';
 import { currentUserFirst } from 'app/modules/taskdule/utils/functions/people.utils';
 
 @Component({
@@ -22,8 +23,10 @@ export class TaskAssigneeSelectComponent {
   readonly assignee = input.required<TaskUserResponse | undefined>();
   readonly members = input.required<TaskUserResponse[]>();
   readonly readOnly = input(false);
+  readonly bordered = input(false, { transform: booleanAttribute });
   readonly assigneeChange = output<TaskUserResponse | undefined>();
 
+  protected readonly inlineClass = INLINE_SELECT_CLASS;
   protected readonly assigneeOptions = computed(() =>
     toAssigneeOptions(
       currentUserFirst(

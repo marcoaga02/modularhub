@@ -1,45 +1,29 @@
-<dl class="text-sm">
-  <div app-detail-row class="items-center" [label]="'model.task.state' | translate">
-    <app-task-state-select
-      [state]="task().state"
-      [workflow]="workflow()"
-      [readOnly]="readOnly()"
-      (stateChange)="stateChange.emit($event)"
-    />
-  </div>
-
-  <div app-detail-row class="items-center" [label]="'model.task.priority' | translate">
-    <app-task-priority-select
-      [priority]="task().priority"
-      [readOnly]="readOnly()"
-      (priorityChange)="priorityChange.emit($event)"
-    />
-  </div>
-
-  <div app-detail-row class="items-center" [label]="'model.task.assignee' | translate">
-    <app-task-assignee-select
-      [assignee]="task().assignee"
-      [members]="members()"
-      [readOnly]="readOnly()"
-      (assigneeChange)="assigneeChange.emit($event)"
-    />
-  </div>
-</dl>
-
-<dl class="mt-3 border-t pt-3 text-sm">
-  @for (entry of audit(); track entry.action) {
-    <div
-      app-detail-row
-      [label]="'modules.taskdule.pages.task-properties.' + entry.action | translate"
-    >
-      <div class="flex flex-col gap-0.5 px-3">
-        @if (entry.by; as person) {
-          <app-task-assignee [assignee]="person" />
-        }
-        <span class="text-xs text-muted" [class.pl-8]="entry.by">
-          {{ entry.on | localizedDate: 'mediumDate' }}, {{ entry.on | localizedDate: 'shortTime' }}
-        </span>
-      </div>
-    </div>
-  }
-</dl>
+<div class="flex w-44 flex-col gap-1">
+  <span class="text-xs font-medium text-muted">{{ 'model.task.state' | translate }}</span>
+  <app-task-state-select
+    bordered
+    [state]="task().state"
+    [workflow]="workflow()"
+    [readOnly]="readOnly()"
+    (stateChange)="stateChange.emit($event)"
+  />
+</div>
+<div class="flex w-44 flex-col gap-1">
+  <span class="text-xs font-medium text-muted">{{ 'model.task.priority' | translate }}</span>
+  <app-task-priority-select
+    bordered
+    [priority]="task().priority"
+    [readOnly]="readOnly()"
+    (priorityChange)="priorityChange.emit($event)"
+  />
+</div>
+<div class="flex w-64 flex-col gap-1">
+  <span class="text-xs font-medium text-muted">{{ 'model.task.assignee' | translate }}</span>
+  <app-task-assignee-select
+    bordered
+    [assignee]="task().assignee"
+    [members]="members()"
+    [readOnly]="readOnly()"
+    (assigneeChange)="assigneeChange.emit($event)"
+  />
+</div>

@@ -505,20 +505,29 @@
             "title": "Transizioni"
           }
         },
+        "task-activity": {
+          "by-person": {
+            "created": "ha creato il task",
+            "updated": "ha fatto l'ultima modifica"
+          },
+          "created": "Task creato",
+          "title": "Attività",
+          "updated": "Ultima modifica"
+        },
         "task-assignee": {
           "no-results": "Nessuna persona trovata",
           "search": "Cerca per nome o username",
           "unassigned": "Senza assegnatario"
         },
         "task-detail": {
-          "add-description": "Aggiungi una descrizione…",
+          "add-description": "Aggiungi descrizione",
           "click-to-edit": "Clicca per modificare",
           "delete": {
             "message": "Il task non sarà più visibile nel progetto. Continuare?",
             "title": "Elimina task"
           },
           "deletion-message": "Task eliminato con successo",
-          "details": "Dettagli",
+          "description-hint": "Descrivi l'obiettivo, il contesto e il risultato atteso.",
           "no-description": "Nessuna descrizione"
         },
         "task-filters": {
@@ -562,10 +571,6 @@
             "board": "Board",
             "list": "Lista"
           }
-        },
-        "task-properties": {
-          "created": "Creato",
-          "updated": "Ultima modifica"
         },
         "workflow-state-create": {
           "create": "Crea stato",
