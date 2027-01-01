@@ -25,7 +25,7 @@ import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { TaskDetailComponent } from 'app/modules/taskdule/pages/task-detail/task-detail.component';
 import { TaskPropertiesComponent } from 'app/modules/taskdule/pages/task-properties/task-properties.component';
-import { TaskTextEditorComponent } from 'app/modules/taskdule/pages/task-text-editor/task-text-editor.component';
+import { TextEditorComponent } from 'app/modules/taskdule/pages/text-editor/text-editor.component';
 import {
   ADMIN_PERMISSIONS,
   MEMBER_PERMISSIONS,
@@ -124,8 +124,8 @@ describe('TaskDetailComponent', () => {
     await fixture.whenStable();
   }
 
-  function editor(): TaskTextEditorComponent | undefined {
-    return fixture.debugElement.query(By.directive(TaskTextEditorComponent))?.componentInstance;
+  function editor(): TextEditorComponent | undefined {
+    return fixture.debugElement.query(By.directive(TextEditorComponent))?.componentInstance;
   }
 
   async function save(text: string) {

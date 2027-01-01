@@ -20,6 +20,10 @@ import {
   toProjectUpdateRequest,
 } from 'app/modules/taskdule/pages/project-form/project-form.utils';
 import { ProjectTaskKeysComponent } from 'app/modules/taskdule/pages/project-task-keys/project-task-keys.component';
+import {
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+} from 'app/modules/taskdule/utils/constants/project-limits';
 
 const ERRORS = 'modules.taskdule.pages.project-form.errors';
 
@@ -50,9 +54,9 @@ export class ProjectFormComponent {
   private readonly project = this.config.data?.project;
   protected readonly isEdit = !!this.project;
 
-  protected readonly nameMaxLength = 100;
+  protected readonly nameMaxLength = PROJECT_NAME_MAX_LENGTH;
   protected readonly codeMaxLength = PROJECT_CODE_MAX_LENGTH;
-  protected readonly descriptionMaxLength = 500;
+  protected readonly descriptionMaxLength = PROJECT_DESCRIPTION_MAX_LENGTH;
 
   protected readonly saving = signal(false);
   protected readonly projectForm = this.formBuilder.nonNullable.group({

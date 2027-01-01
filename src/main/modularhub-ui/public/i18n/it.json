@@ -347,7 +347,7 @@
           "subtitle": "Nome, codice e descrizione"
         },
         "project-general": {
-          "details": "Dati del progetto",
+          "description-hint": "Descrivi lo scopo del progetto e a chi è rivolto.",
           "no-description": "Nessuna descrizione",
           "title": "Generale"
         },
@@ -472,8 +472,18 @@
             "other": "{{count}} membri"
           }
         },
+        "project-summary": {
+          "closed": {
+            "one": "{{count}} chiuso",
+            "other": "{{count}} chiusi"
+          },
+          "members": "Membri",
+          "states": "Stati nel workflow",
+          "tasks": "Task",
+          "title": "Riepilogo"
+        },
         "project-task-keys": {
-          "label": "I task saranno"
+          "label": "I task avranno codice"
         },
         "project-workflow": {
           "count": {

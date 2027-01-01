@@ -347,7 +347,7 @@
           "subtitle": "Name, code and description"
         },
         "project-general": {
-          "details": "Project details",
+          "description-hint": "Describe the purpose of the project and who it is for.",
           "no-description": "No description",
           "title": "General"
         },
@@ -472,8 +472,18 @@
             "other": "{{count}} members"
           }
         },
+        "project-summary": {
+          "closed": {
+            "one": "{{count}} closed",
+            "other": "{{count}} closed"
+          },
+          "members": "Members",
+          "states": "Workflow states",
+          "tasks": "Tasks",
+          "title": "Summary"
+        },
         "project-task-keys": {
-          "label": "Tasks will be"
+          "label": "Tasks will have codes"
         },
         "project-workflow": {
           "count": {

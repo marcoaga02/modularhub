@@ -2,15 +2,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgForm, NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
-import { TaskTextEditorComponent } from 'app/modules/taskdule/pages/task-text-editor/task-text-editor.component';
+import { TextEditorComponent } from 'app/modules/taskdule/pages/text-editor/text-editor.component';
 
-describe('TaskTextEditorComponent', () => {
-  let fixture: ComponentFixture<TaskTextEditorComponent>;
+describe('TextEditorComponent', () => {
+  let fixture: ComponentFixture<TextEditorComponent>;
   let saved: string[];
 
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
-    fixture = TestBed.createComponent(TaskTextEditorComponent);
+    fixture = TestBed.createComponent(TextEditorComponent);
     fixture.componentRef.setInput('value', 'Cookie banner');
     fixture.componentRef.setInput('label', 'Name');
     fixture.componentRef.setInput('maxLength', 255);

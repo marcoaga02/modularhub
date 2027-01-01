@@ -3,7 +3,7 @@
     <div class="flex min-w-0 flex-1 items-baseline gap-4">
       <span class="shrink-0 font-mono text-2xl font-semibold text-primary">{{ task().key }}</span>
       @if (editing() === 'name') {
-        <app-task-text-editor
+        <app-text-editor
           class="min-w-0 flex-1"
           required
           [value]="task().name"
@@ -64,7 +64,7 @@
       {{ 'model.task.description' | translate }}
     </app-section-title>
     @if (editing() === 'description') {
-      <app-task-text-editor
+      <app-text-editor
         multiline
         [value]="task().description ?? ''"
         [label]="'model.task.description' | translate"

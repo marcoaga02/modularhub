@@ -1,0 +1,32 @@
+@if (loadFailed()) {
+  <app-load-error (retry)="onRetry()" />
+} @else {
+  <ul class="divide-y">
+    @for (item of items(); track item.key) {
+      <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+        <span
+          class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary"
+        >
+          <i [class]="item.icon"></i>
+        </span>
+        <div class="flex min-w-0 flex-col">
+          @if (item.count === undefined) {
+            <p-skeleton class="animate-appear" width="2rem" height="1.5rem" />
+          } @else {
+            <span class="font-semibold">{{ item.count }}</span>
+          }
+          <span class="text-xs text-muted">
+            {{ 'modules.taskdule.pages.project-summary.' + item.key | translate }}
+            @if (item.key === 'tasks' && closedTasks()) {
+              ·
+              {{
+                'modules.taskdule.pages.project-summary.closed.' +
+                  (closedTasks() === 1 ? 'one' : 'other') | translate: { count: closedTasks() }
+              }}
+            }
+          </span>
+        </div>
+      </li>
+    }
+  </ul>
+}

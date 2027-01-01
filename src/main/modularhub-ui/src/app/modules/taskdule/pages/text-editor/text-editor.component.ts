@@ -16,12 +16,12 @@ import { Message } from 'primeng/message';
 import { Textarea } from 'primeng/textarea';
 
 @Component({
-  selector: 'app-task-text-editor',
+  selector: 'app-text-editor',
   imports: [FormsModule, TranslatePipe, AutoFocus, Button, InputText, Message, Textarea],
-  templateUrl: './task-text-editor.component.html',
+  templateUrl: './text-editor.component.html',
   host: { class: 'flex min-h-0 flex-col' },
 })
-export class TaskTextEditorComponent {
+export class TextEditorComponent {
   readonly value = input.required<string>();
   readonly label = input.required<string>();
   readonly maxLength = input.required<number>();
