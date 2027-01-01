@@ -29,7 +29,32 @@ Building everything only requires Java 25 and Maven (or the `./mvnw` wrapper inc
 need to be installed manually: the Maven plugin downloads them on its own into a temporary folder under `target/` during
 the build.
 
-Running the application also requires Docker and Docker Compose, used to start Postgres and Keycloak.
+Running the application also requires Docker and Docker Compose, used to start Postgres and Keycloak, and Node with npm
+(the build uses Node 22.20.0) for the frontend in development mode.
+
+## Quick start
+
+From the root of the repository:
+
+```bash
+cp .env.example .env
+docker compose up -d
+export $(grep -v '^#' .env | xargs)
+./mvnw spring-boot:run -Dskip.ui=true
+```
+
+In another terminal:
+
+```bash
+cd src/main/modularhub-ui
+npm install
+npm start
+```
+
+Then open `http://localhost:4200` and log in with `admin` / `admin`: the password must be changed at the first login.
+
+The only required environment variable is `MODULARHUB_BACKEND_CLIENT_SECRET`, already set in `.env.example` with a value
+that works locally. The others are optional, see [Configuration](#configuration).
 
 ## Configuration
 
