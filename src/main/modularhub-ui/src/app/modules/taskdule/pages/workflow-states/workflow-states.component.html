@@ -22,11 +22,11 @@
       (click)="selectState.emit(row.state.id)"
     >
       @if (canManage()) {
-        <i
+        <app-drag-handle
           cdkDragHandle
-          class="pi pi-bars cursor-grab text-muted"
+          class="cursor-grab"
           [attr.aria-label]="'modules.taskdule.pages.workflow-states.drag' | translate"
-        ></i>
+        />
       }
       <span class="min-w-0 flex-1 truncate text-sm">{{ row.state.name }}</span>
       @if (row.deadEnd) {

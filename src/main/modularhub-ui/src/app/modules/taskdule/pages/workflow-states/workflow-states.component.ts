@@ -20,6 +20,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Badge } from 'primeng/badge';
 import { Tag } from 'primeng/tag';
 import { UUID } from 'app/core/api/models/uuid';
+import { DragHandleComponent } from 'app/core/components/drag-handle/drag-handle.component';
 import { WorkflowStateResponse, WorkflowTransition } from 'app/modules/taskdule/api/generated';
 import { stateTransitions } from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
 import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-state-tags/workflow-state-tags.component';
@@ -34,6 +35,7 @@ import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-
     TranslatePipe,
     Badge,
     Tag,
+    DragHandleComponent,
     WorkflowStateTagsComponent,
   ],
   templateUrl: './workflow-states.component.html',

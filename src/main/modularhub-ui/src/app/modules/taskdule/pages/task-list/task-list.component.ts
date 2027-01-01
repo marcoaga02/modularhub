@@ -29,6 +29,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
+import { DragHandleComponent } from 'app/core/components/drag-handle/drag-handle.component';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
@@ -86,6 +87,7 @@ const FILTER_DEBOUNCE_MS = 200;
     SelectButton,
     Skeleton,
     TableModule,
+    DragHandleComponent,
     EmptyStateComponent,
     ItemCountComponent,
     LoadErrorComponent,
