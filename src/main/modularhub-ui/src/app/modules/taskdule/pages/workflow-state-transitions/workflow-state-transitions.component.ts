@@ -1,13 +1,13 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Checkbox } from 'primeng/checkbox';
-import { SelectButton } from 'primeng/selectbutton';
+import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { WorkflowStateResponse, WorkflowTransition } from 'app/modules/taskdule/api/generated';
 import {
   toggleTransition,
   TRANSITION_DIRECTIONS,
-  TransitionDirection,
+  TRANSITION_ICONS,
   transitionOptions,
   TransitionOption,
 } from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
@@ -15,9 +15,15 @@ import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-
 
 @Component({
   selector: 'app-workflow-state-transitions',
-  imports: [FormsModule, TranslatePipe, Checkbox, SelectButton, WorkflowStateTagsComponent],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    Checkbox,
+    SectionTitleComponent,
+    WorkflowStateTagsComponent,
+  ],
   templateUrl: './workflow-state-transitions.component.html',
-  host: { class: 'flex flex-col gap-4 px-6 py-4' },
+  host: { class: '@container flex flex-col gap-4 px-6 py-4' },
 })
 export class WorkflowStateTransitionsComponent {
   readonly state = input.required<WorkflowStateResponse>();
@@ -25,11 +31,12 @@ export class WorkflowStateTransitionsComponent {
   readonly transitions = input.required<WorkflowTransition[]>();
   readonly transitionsChange = output<WorkflowTransition[]>();
 
-  protected readonly directions = TRANSITION_DIRECTIONS;
-  protected readonly direction = signal<TransitionDirection>('outgoing');
-
-  protected readonly options = computed(() =>
-    transitionOptions(this.states(), this.transitions(), this.state().id, this.direction()),
+  protected readonly groups = computed(() =>
+    TRANSITION_DIRECTIONS.map((direction) => ({
+      direction,
+      icon: TRANSITION_ICONS[direction],
+      options: transitionOptions(this.states(), this.transitions(), this.state().id, direction),
+    })),
   );
 
   protected onOptionChange(option: TransitionOption) {

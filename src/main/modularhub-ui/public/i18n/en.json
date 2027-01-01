@@ -498,6 +498,10 @@
           },
           "title": "Workflow",
           "transitions": {
+            "descriptions": {
+              "incoming": "A task can move to “{{name}}” from:",
+              "outgoing": "From “{{name}}” a task can move to:"
+            },
             "directions": {
               "incoming": "Incoming",
               "outgoing": "Outgoing"
