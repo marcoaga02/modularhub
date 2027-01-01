@@ -182,6 +182,9 @@ export const TASKDULE_ROUTES: Routes = [
   },
   {
     path: 'default-workflow',
+    canMatch: [
+      () => inject(AccountService).hasPermission(TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE),
+    ],
     data: {
       [BREADCRUMB_KEY]: {
         label: 'modules.taskdule.pages.default-workflow.title',

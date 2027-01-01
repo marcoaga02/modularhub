@@ -2,35 +2,23 @@
   <app-load-error (retry)="loadWorkflow()" />
 } @else {
   <div class="flex min-h-10 items-center gap-2">
-    <div class="flex flex-1 items-center gap-3">
-      @if (!loading()) {
-        <app-item-count
-          labelKey="modules.taskdule.pages.project-workflow.count"
-          [count]="workflow().states.length"
-        />
-      }
-      @if (!canManage()) {
-        <p-tag
-          severity="secondary"
-          icon="pi pi-lock"
-          [value]="'modules.taskdule.pages.project-workflow.read-only' | translate"
-        />
-      }
-    </div>
-    @if (canManage()) {
-      <p-button
-        [label]="'modules.taskdule.pages.project-workflow.new-state' | translate"
-        [disabled]="creating()"
-        (onClick)="onAddClick()"
+    @if (!loading()) {
+      <app-item-count
+        labelKey="modules.taskdule.pages.project-workflow.count"
+        [count]="workflow().states.length"
       />
     }
+    <p-button
+      class="ml-auto"
+      [label]="'modules.taskdule.pages.project-workflow.new-state' | translate"
+      [disabled]="creating()"
+      (onClick)="onAddClick()"
+    />
   </div>
 
-  @if (canManage()) {
-    <p-message severity="info" icon="pi pi-info-circle" class="animate-none">
-      {{ 'modules.taskdule.pages.default-workflow.notice' | translate }}
-    </p-message>
-  }
+  <p-message severity="info" icon="pi pi-info-circle" class="animate-none">
+    {{ 'modules.taskdule.pages.default-workflow.notice' | translate }}
+  </p-message>
 
   @if (loading()) {
     <app-workflow-skeleton />
@@ -41,7 +29,7 @@
       <app-workflow-states
         [states]="localizedStates()"
         [transitions]="workflow().transitions"
-        [canManage]="canManage()"
+        [canManage]="true"
         [selectedId]="listSelectedId()"
         (selectState)="onSelectState($event)"
         (reorder)="onReorder($event)"
@@ -53,23 +41,14 @@
           (create)="onCreate($event)"
           (cancelled)="creating.set(false)"
         />
-      } @else if (canManage()) {
-        @if (shown(); as shown) {
-          <app-default-workflow-state-editor
-            [state]="shown"
-            [states]="workflow().states"
-            [transitions]="workflow().transitions"
-            (update)="onUpdate($event)"
-            (remove)="onRemove($event)"
-            (transitionsChange)="onTransitionsChange($event)"
-          />
-        }
-      } @else if (localizedShown(); as shown) {
-        <app-workflow-state-view
+      } @else if (shown(); as shown) {
+        <app-default-workflow-state-editor
           [state]="shown"
-          [states]="localizedStates()"
+          [states]="workflow().states"
           [transitions]="workflow().transitions"
-          (selectState)="selectedId.set($event)"
+          (update)="onUpdate($event)"
+          (remove)="onRemove($event)"
+          (transitionsChange)="onTransitionsChange($event)"
         />
       }
     </div>
