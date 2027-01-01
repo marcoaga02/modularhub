@@ -4,14 +4,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { map } from 'rxjs';
+import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
+import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
-import { ProjectTaskKeysComponent } from 'app/modules/taskdule/pages/project-task-keys/project-task-keys.component';
 import { PROJECT_LIST_URL } from 'app/modules/taskdule/routing/urls';
 import { ProjectDialogsService } from 'app/modules/taskdule/utils/services/project-dialogs.service';
 
 @Component({
   selector: 'app-project-general',
-  imports: [TranslatePipe, Button, ProjectTaskKeysComponent],
+  imports: [TranslatePipe, Button, DetailRowComponent, SectionTitleComponent],
   templateUrl: './project-general.component.html',
   host: { class: 'flex flex-col gap-6' },
 })

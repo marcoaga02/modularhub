@@ -133,14 +133,6 @@
         }
       }
     },
-    "divider": {
-      "horizontal": {
-        "padding": "0",
-        "content": {
-          "padding": "0 0.75rem 0 0"
-        }
-      }
-    },
     "togglebutton": {
       "colorScheme": {
         "light": {

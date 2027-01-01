@@ -4,7 +4,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
-import { Divider } from 'primeng/divider';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
@@ -46,7 +45,6 @@ const PATTERN_ERRORS: Record<string, string> = {
     TranslatePipe,
     Avatar,
     Button,
-    Divider,
     InputText,
     Message,
     Password,

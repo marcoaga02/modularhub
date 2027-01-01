@@ -347,6 +347,7 @@
           "subtitle": "Nome, codice e descrizione"
         },
         "project-general": {
+          "details": "Dati del progetto",
           "no-description": "Nessuna descrizione",
           "title": "Generale"
         },
