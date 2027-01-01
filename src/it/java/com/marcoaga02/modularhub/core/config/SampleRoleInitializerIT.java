@@ -5,6 +5,7 @@ import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.core.domain.model.Role;
 import com.marcoaga02.modularhub.core.domain.model.RoleTranslation;
 import com.marcoaga02.modularhub.core.domain.repository.RoleRepository;
+import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import com.marcoaga02.modularhub.modules.usermanagement.util.constant.UserManagementPermissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,10 @@ class SampleRoleInitializerIT extends BaseITWithMockIdentity {
                 .containsExactlyInAnyOrder(
                         tuple("User viewer", UserManagementPermissions.NAMESPACE),
                         tuple("User editor", UserManagementPermissions.NAMESPACE),
-                        tuple("User access manager", UserManagementPermissions.NAMESPACE));
+                        tuple("User access manager", UserManagementPermissions.NAMESPACE),
+                        tuple("Project member", TaskdulePermissions.NAMESPACE),
+                        tuple("Project creator", TaskdulePermissions.NAMESPACE),
+                        tuple("Project configurator", TaskdulePermissions.NAMESPACE));
     }
 
     private List<Role> customRoles() {

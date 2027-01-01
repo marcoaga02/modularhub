@@ -58,13 +58,14 @@ public class UserManagementPlugin implements ModulePlugin {
                         Map.of(
                                 Language.IT, new RoleText("Editor utenti", "Modifica gli utenti esistenti e ne reimposta la password, senza cambiarne i ruoli"),
                                 Language.EN, new RoleText("User editor", "Edits existing users and resets their passwords, without changing their roles")),
-                        Set.of(UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_PASSWORD_RESET)),
+                        Set.of(UserManagementPermissions.USER_READ, UserManagementPermissions.USER_UPDATE,
+                                UserManagementPermissions.USER_PASSWORD_RESET)),
                 new SampleRole(
                         Map.of(
                                 Language.IT, new RoleText("Gestore accessi utenti", "Crea gli utenti e ne assegna i ruoli"),
                                 Language.EN, new RoleText("User access manager", "Creates users and assigns their roles")),
-                        Set.of(UserManagementPermissions.USER_CREATE, UserManagementPermissions.USER_UPDATE,
-                                UserManagementPermissions.USER_ROLE_ASSIGNMENT))
+                        Set.of(UserManagementPermissions.USER_READ, UserManagementPermissions.USER_CREATE,
+                                UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_ROLE_ASSIGNMENT))
         );
     }
 }

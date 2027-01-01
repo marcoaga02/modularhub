@@ -61,10 +61,11 @@ class UserManagementPluginTest {
                 .extracting(role -> role.texts().get(Language.EN).name(), SampleRole::permissions)
                 .containsExactly(
                         tuple("User viewer", Set.of(UserManagementPermissions.USER_READ)),
-                        tuple("User editor", Set.of(UserManagementPermissions.USER_UPDATE,
-                                UserManagementPermissions.USER_PASSWORD_RESET)),
-                        tuple("User access manager", Set.of(UserManagementPermissions.USER_CREATE,
-                                UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_ROLE_ASSIGNMENT)));
+                        tuple("User editor", Set.of(UserManagementPermissions.USER_READ,
+                                UserManagementPermissions.USER_UPDATE, UserManagementPermissions.USER_PASSWORD_RESET)),
+                        tuple("User access manager", Set.of(UserManagementPermissions.USER_READ,
+                                UserManagementPermissions.USER_CREATE, UserManagementPermissions.USER_UPDATE,
+                                UserManagementPermissions.USER_ROLE_ASSIGNMENT)));
     }
 
     @Test

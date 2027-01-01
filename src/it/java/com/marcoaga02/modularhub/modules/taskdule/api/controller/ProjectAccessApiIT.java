@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -80,6 +81,8 @@ class ProjectAccessApiIT extends BaseApiIT {
 
     private User outsider;
 
+    private List<ProjectRole> defaultRoles;
+
     private ProjectRole admin;
 
     private ProjectRole memberRole;
@@ -93,6 +96,7 @@ class ProjectAccessApiIT extends BaseApiIT {
         Project beta = projectRepository.save(project("BETA"));
         member = userRepository.save(user("member", Language.IT));
         outsider = userRepository.save(user("outsider", Language.IT));
+        defaultRoles = projectRoleRepository.findAll();
         admin = projectRoleRepository.findByCode("ADMIN").orElseThrow();
         memberRole = projectRoleRepository.findByTranslatedName(Language.EN, "Member").orElseThrow();
         projectMemberRepository.save(member(alpha, member, memberRole));
@@ -107,7 +111,7 @@ class ProjectAccessApiIT extends BaseApiIT {
         projectRepository.deleteAll();
         userRepository.deleteAll();
         projectRoleRepository.deleteAll(projectRoleRepository.findAll().stream()
-                .filter(role -> !role.equals(admin) && !role.equals(memberRole))
+                .filter(role -> !defaultRoles.contains(role))
                 .toList());
     }
 
@@ -117,7 +121,7 @@ class ProjectAccessApiIT extends BaseApiIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].code", contains("ALPHA")))
                 .andExpect(jsonPath("$[*].role.id", contains(memberRole.getUuid())))
-                .andExpect(jsonPath("$[0].permissions", containsInAnyOrder("TASK_CREATE", "TASK_UPDATE")));
+                .andExpect(jsonPath("$[0].permissions", containsInAnyOrder("TASK_READ", "TASK_CREATE", "TASK_UPDATE")));
     }
 
     @Test
