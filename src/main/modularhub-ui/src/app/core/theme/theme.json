@@ -105,6 +105,26 @@
         }
       }
     },
+    "message": {
+      "colorScheme": {
+        "light": {
+          "info": {
+            "background": "{primary.50}",
+            "borderColor": "{primary.200}",
+            "color": "{primary.700}",
+            "shadow": "0 0.25rem 0.5rem 0 color-mix(in srgb, {primary.500}, transparent 96%)"
+          }
+        },
+        "dark": {
+          "info": {
+            "background": "color-mix(in srgb, {primary.500}, transparent 84%)",
+            "borderColor": "color-mix(in srgb, {primary.700}, transparent 64%)",
+            "color": "{primary.300}",
+            "shadow": "0 0.25rem 0.5rem 0 color-mix(in srgb, {primary.500}, transparent 96%)"
+          }
+        }
+      }
+    },
     "divider": {
       "horizontal": {
         "padding": "0",

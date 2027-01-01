@@ -67,7 +67,7 @@
 <div class="min-h-0 flex-1 overflow-y-auto">
   <form class="flex flex-col gap-4 px-6 py-4" [formGroup]="roleForm">
     @if (readOnly()) {
-      <p-message severity="secondary" icon="pi pi-info-circle">
+      <p-message severity="info" icon="pi pi-info-circle">
         {{ 'core.pages.role-detail.system-hint' | translate }}
       </p-message>
     }

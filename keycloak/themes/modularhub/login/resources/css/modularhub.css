@@ -488,10 +488,10 @@ a:hover {
   gap: 0.5rem;
   margin-bottom: 1.25rem;
   padding: 0.5rem 0.75rem;
-  border: var(--line) solid #bfdbfe;
+  border: var(--line) solid #aedfe2;
   border-radius: var(--radius);
-  background: #eff6ff;
-  color: #2563eb;
+  background: #e2f3f4;
+  color: #11575e;
   font-weight: 500;
 }
 
