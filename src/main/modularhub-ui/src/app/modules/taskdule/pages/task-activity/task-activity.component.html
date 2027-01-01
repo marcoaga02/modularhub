@@ -2,11 +2,11 @@
   @for (entry of entries(); track entry.action) {
     <li class="flex gap-3">
       @if (entry.person; as person) {
-        <p-avatar
-          shape="circle"
-          class="size-6 shrink-0 text-2xs"
-          [class]="person.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
-          [label]="person.initials"
+        <app-person-avatar
+          [firstName]="person.firstname"
+          [lastName]="person.lastname"
+          [username]="person.username"
+          size="small"
         />
       }
       <div class="flex min-w-0 flex-col gap-0.5">

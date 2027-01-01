@@ -7,6 +7,7 @@ import { Checkbox } from 'primeng/checkbox';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
 import {
   ProjectMemberCandidateResponse,
   ProjectResponse,
@@ -61,6 +62,7 @@ describe('ProjectMemberAddComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
+        { provide: AccountService, useValue: { account: () => null } },
         { provide: DynamicDialogConfig, useValue: { data: { project } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: ProjectMemberService, useValue: projectMemberService },

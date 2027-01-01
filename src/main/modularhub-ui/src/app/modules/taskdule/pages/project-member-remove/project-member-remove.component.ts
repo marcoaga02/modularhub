@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { UUID } from 'app/core/api/models/uuid';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { ProjectMemberResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 
@@ -16,7 +16,7 @@ export interface ProjectMemberRemoveConfig {
 
 @Component({
   selector: 'app-project-member-remove',
-  imports: [TranslatePipe, Avatar, Button],
+  imports: [TranslatePipe, PersonAvatarComponent, Button],
   templateUrl: './project-member-remove.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
@@ -26,9 +26,8 @@ export class ProjectMemberRemoveComponent {
   private readonly ref = inject(DynamicDialogRef);
   private readonly projectMemberService = inject(ProjectMemberService);
 
-  private readonly member = this.config.data!.member;
+  protected readonly member = this.config.data!.member;
   protected readonly fullName = getFullName(this.member.firstname, this.member.lastname);
-  protected readonly initials = getInitials(this.member.firstname, this.member.lastname);
   protected readonly textKey = `modules.taskdule.pages.project-member-remove.${
     this.config.data!.isCurrentUser ? 'current-user' : 'other'
   }`;

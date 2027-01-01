@@ -2,7 +2,6 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MenuItem } from 'primeng/api';
-import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
 import { Tag } from 'primeng/tag';
@@ -11,9 +10,10 @@ import { Audit } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
 import { DetailRowComponent } from 'app/core/components/detail-row/detail-row.component';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { LocalizedDatePipe } from 'app/core/utils/pipes/localized-date-pipe';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -32,7 +32,7 @@ import { PasswordResetService } from 'app/modules/user-management/utils/services
   selector: 'app-user-detail',
   imports: [
     TranslatePipe,
-    Avatar,
+    PersonAvatarComponent,
     Button,
     Menu,
     Tag,
@@ -57,9 +57,6 @@ export class UserDetailComponent {
 
   protected readonly fullName = computed(() =>
     getFullName(this.user().firstname, this.user().lastname),
-  );
-  protected readonly initials = computed(() =>
-    getInitials(this.user().firstname, this.user().lastname),
   );
   private readonly rules = computed<UserActionRules>(() => ({
     canUpdate: this.isAllowed(UserManagementPermissions.USER_UPDATE),

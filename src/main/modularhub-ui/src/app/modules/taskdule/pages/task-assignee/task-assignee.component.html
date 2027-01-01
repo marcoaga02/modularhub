@@ -1,9 +1,9 @@
 @if (person(); as person) {
-  <p-avatar
-    shape="circle"
-    class="size-6 shrink-0 text-2xs"
-    [class]="person.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
-    [label]="person.initials"
+  <app-person-avatar
+    [firstName]="person.firstname"
+    [lastName]="person.lastname"
+    [username]="person.username"
+    size="small"
   />
   <span class="flex min-w-0 flex-col">
     <span class="flex gap-1">

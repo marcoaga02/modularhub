@@ -1,14 +1,14 @@
 import { booleanAttribute, Component, computed, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Avatar } from 'primeng/avatar';
 import { AccountService } from 'app/core/api/services/account.service';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { TaskUserResponse } from 'app/modules/taskdule/api/generated';
 
 @Component({
   selector: 'app-task-assignee',
-  imports: [TranslatePipe, Avatar],
+  imports: [TranslatePipe, PersonAvatarComponent],
   templateUrl: './task-assignee.component.html',
   host: { class: 'flex min-w-0 items-center gap-2' },
 })
@@ -23,9 +23,8 @@ export class TaskAssigneeComponent {
 
     return (
       assignee && {
+        ...assignee,
         fullName: getFullName(assignee.firstname, assignee.lastname),
-        initials: getInitials(assignee.firstname, assignee.lastname),
-        username: assignee.username,
         isCurrentUser: isCurrentAccount(assignee.username, this.accountService.account()),
       }
     );

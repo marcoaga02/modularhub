@@ -1,6 +1,11 @@
 <header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
   @if (userEdited(); as user) {
-    <p-avatar [label]="initials()" shape="circle" size="large" />
+    <app-person-avatar
+      [firstName]="user.firstname"
+      [lastName]="user.lastname"
+      [username]="user.username"
+      size="large"
+    />
   }
   <div class="flex min-w-0 flex-1 flex-col">
     <h2 class="text-lg font-semibold">

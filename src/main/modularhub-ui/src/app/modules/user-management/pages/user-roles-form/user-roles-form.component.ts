@@ -2,15 +2,15 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Tag } from 'primeng/tag';
 import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { RoleSummary } from 'app/core/api/generated';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { injectCurrentLang } from 'app/core/utils/functions/language.utils';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import {
@@ -26,7 +26,7 @@ export type UserRolesFormConfig = { user: UserResponse };
   imports: [
     ReactiveFormsModule,
     TranslatePipe,
-    Avatar,
+    PersonAvatarComponent,
     Button,
     Checkbox,
     LoadingSpinnerComponent,
@@ -57,7 +57,6 @@ export class UserRolesFormComponent {
   });
 
   protected readonly fullName = getFullName(this.user.firstname, this.user.lastname);
-  protected readonly initials = getInitials(this.user.firstname, this.user.lastname);
   protected readonly groups = computed(() =>
     groupAssignableRoles(this.roles(), this.currentLang()),
   );

@@ -5,6 +5,7 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
 import {
   ProjectMemberResponse,
   ProjectResponse,
@@ -52,6 +53,7 @@ describe('ProjectMemberRoleComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
+        { provide: AccountService, useValue: { account: () => null } },
         { provide: DynamicDialogConfig, useValue: { data: { project, member } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: ProjectMemberService, useValue: projectMemberService },

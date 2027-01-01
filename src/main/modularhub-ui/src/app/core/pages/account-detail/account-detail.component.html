@@ -1,11 +1,6 @@
 @if (account(); as account) {
   <header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
-    <p-avatar
-      [label]="initials()"
-      shape="circle"
-      size="large"
-      class="shrink-0 bg-primary text-on-primary"
-    />
+    <p-avatar [label]="initials()" shape="circle" size="large" class="shrink-0" />
     <div class="flex min-w-0 flex-1 flex-col">
       <span class="text-sm text-muted">{{ 'core.pages.account-detail.title' | translate }}</span>
       <h2 class="truncate text-lg font-semibold">{{ fullName() }}</h2>
