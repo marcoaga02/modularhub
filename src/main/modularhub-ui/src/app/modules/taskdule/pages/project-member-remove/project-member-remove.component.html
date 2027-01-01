@@ -1,5 +1,10 @@
 <div class="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-6 py-5 text-center">
-  <p-avatar [label]="initials" shape="circle" size="large" />
+  <app-person-avatar
+    [firstName]="member.firstname"
+    [lastName]="member.lastname"
+    [username]="member.username"
+    size="large"
+  />
   <h2 class="font-semibold wrap-anywhere">
     {{ textKey + '.title' | translate: { name: fullName } }}
   </h2>

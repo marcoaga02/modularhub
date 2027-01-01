@@ -2,9 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
-import { Divider } from 'primeng/divider';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
@@ -15,10 +13,11 @@ import { ToggleSwitch } from 'primeng/toggleswitch';
 import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { Gender, Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { DEFAULT_LANGUAGE, LANGUAGES } from 'app/core/utils/constants/languages';
 import { requiredText, trackFormChanges } from 'app/core/utils/functions/form.utils';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { UserCreateRequest, UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
@@ -44,9 +43,8 @@ const PATTERN_ERRORS: Record<string, string> = {
   imports: [
     ReactiveFormsModule,
     TranslatePipe,
-    Avatar,
+    PersonAvatarComponent,
     Button,
-    Divider,
     InputText,
     Message,
     Password,
@@ -104,10 +102,6 @@ export class UserFormComponent {
   protected readonly fullName = computed(() => {
     const user = this.userEdited();
     return user ? getFullName(user.firstname, user.lastname) : '';
-  });
-  protected readonly initials = computed(() => {
-    const user = this.userEdited();
-    return user ? getInitials(user.firstname, user.lastname) : '';
   });
   protected readonly hasChanges = this.changes.hasChanges;
 

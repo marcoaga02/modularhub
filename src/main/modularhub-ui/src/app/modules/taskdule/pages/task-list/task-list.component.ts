@@ -17,6 +17,7 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
+import { Tooltip } from 'primeng/tooltip';
 import {
   catchError,
   debounceTime,
@@ -29,6 +30,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
+import { DragHandleComponent } from 'app/core/components/drag-handle/drag-handle.component';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
@@ -86,6 +88,8 @@ const FILTER_DEBOUNCE_MS = 200;
     SelectButton,
     Skeleton,
     TableModule,
+    Tooltip,
+    DragHandleComponent,
     EmptyStateComponent,
     ItemCountComponent,
     LoadErrorComponent,

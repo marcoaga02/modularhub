@@ -7,7 +7,8 @@ import { range } from 'app/core/utils/functions/collection.utils';
   imports: [Skeleton],
   templateUrl: './workflow-skeleton.component.html',
   host: {
-    class: 'grid animate-appear items-start gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]',
+    class:
+      'grid animate-appear items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch',
   },
 })
 export class WorkflowSkeletonComponent {

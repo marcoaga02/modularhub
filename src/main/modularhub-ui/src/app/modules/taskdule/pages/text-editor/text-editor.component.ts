@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   booleanAttribute,
   Component,
@@ -16,18 +17,28 @@ import { Message } from 'primeng/message';
 import { Textarea } from 'primeng/textarea';
 
 @Component({
-  selector: 'app-task-text-editor',
-  imports: [FormsModule, TranslatePipe, AutoFocus, Button, InputText, Message, Textarea],
-  templateUrl: './task-text-editor.component.html',
+  selector: 'app-text-editor',
+  imports: [
+    NgTemplateOutlet,
+    FormsModule,
+    TranslatePipe,
+    AutoFocus,
+    Button,
+    InputText,
+    Message,
+    Textarea,
+  ],
+  templateUrl: './text-editor.component.html',
   host: { class: 'flex min-h-0 flex-col' },
 })
-export class TaskTextEditorComponent {
+export class TextEditorComponent {
   readonly value = input.required<string>();
   readonly label = input.required<string>();
   readonly maxLength = input.required<number>();
-  readonly saving = input.required<boolean>();
+  readonly saving = input(false);
   readonly multiline = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
+  readonly validate = input<(text: string) => string | undefined>();
   readonly save = output<string>();
   readonly cancelled = output<void>();
 
@@ -35,14 +46,22 @@ export class TaskTextEditorComponent {
 
   private readonly text = computed(() => this.draft().trim());
   readonly hasChanges = computed(() => this.text() !== this.value());
-  protected readonly missing = computed(() => this.required() && !this.text());
-  protected readonly canSave = computed(
-    () => this.hasChanges() && !this.missing() && !this.saving(),
+  protected readonly error = computed(() =>
+    this.required() && !this.text()
+      ? 'modules.taskdule.pages.task-form.errors.required'
+      : this.validate()?.(this.text()),
   );
+  protected readonly canSave = computed(() => this.hasChanges() && !this.error() && !this.saving());
 
   protected onSubmit() {
     if (this.canSave()) {
       this.save.emit(this.text());
+    }
+  }
+
+  protected onEscape() {
+    if (!this.saving()) {
+      this.cancelled.emit();
     }
   }
 }

@@ -38,11 +38,10 @@
         <tr>
           <td>
             <div class="flex items-center gap-3">
-              <p-avatar
-                shape="circle"
-                class="shrink-0"
-                [class]="member.isCurrentUser ? 'bg-accent-subtle text-accent' : ''"
-                [label]="member.initials"
+              <app-person-avatar
+                [firstName]="member.firstname"
+                [lastName]="member.lastname"
+                [username]="member.username"
               />
               <span class="font-medium">{{ member.fullName }}</span>
               @if (member.isCurrentUser) {

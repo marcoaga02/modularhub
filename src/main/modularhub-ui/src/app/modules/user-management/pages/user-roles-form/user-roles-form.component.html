@@ -1,10 +1,15 @@
 <header class="flex shrink-0 items-center gap-3 border-b px-6 py-4">
-  <p-avatar [label]="initials" shape="circle" size="large" />
+  <app-person-avatar
+    [firstName]="user.firstname"
+    [lastName]="user.lastname"
+    [username]="user.username"
+    size="large"
+  />
   <div class="flex min-w-0 flex-1 flex-col">
     <h2 class="text-lg font-semibold">
       {{ 'modules.user-management.pages.user-roles-form.title' | translate }}
     </h2>
-    <span class="truncate text-sm text-muted">{{ fullName }} · {{ user.username }}</span>
+    <span class="truncate text-sm text-muted">{{ fullName }} ({{ user.username }})</span>
   </div>
   <p-button
     icon="pi pi-times"

@@ -17,7 +17,6 @@ import { WorkflowStateSwitchesComponent } from 'app/modules/taskdule/pages/workf
 import { WorkflowStateTransitionsComponent } from 'app/modules/taskdule/pages/workflow-state-transitions/workflow-state-transitions.component';
 
 describe('DefaultWorkflowStateEditorComponent', () => {
-  const EDIT_NAMES = 'modules.taskdule.pages.default-workflow-state-editor.edit-names';
   const CANCEL = 'general.button.label.cancel';
   const SAVE = 'general.button.label.save';
   const DELETE = 'general.button.label.delete';
@@ -91,6 +90,11 @@ describe('DefaultWorkflowStateEditorComponent', () => {
     await fixture.whenStable();
   }
 
+  async function editNames() {
+    namesPanel().edit.emit();
+    await fixture.whenStable();
+  }
+
   async function typeNames(en: string, it: string) {
     namesPanel().names.set({ en, it });
     await fixture.whenStable();
@@ -108,13 +112,13 @@ describe('DefaultWorkflowStateEditorComponent', () => {
       expect(namesPanel().readonly()).toBe(true);
       expect(namesPanel().names()).toEqual({ en: 'Doing', it: 'In corso' });
 
-      await click(EDIT_NAMES);
+      await editNames();
 
       expect(namesPanel().readonly()).toBe(false);
     });
 
     it('should save the typed names keeping the type of the state', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
       await typeNames(' In progress ', 'In corso');
 
       await click(SAVE);
@@ -135,13 +139,13 @@ describe('DefaultWorkflowStateEditorComponent', () => {
     });
 
     it('should not allow to save until a name is changed', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
 
       expect(button(SAVE)!.disabled).toBe(true);
     });
 
     it('should not allow to save a blank or duplicate name and show why', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
       await typeNames('done', ' ');
 
       expect(button(SAVE)!.disabled).toBe(true);
@@ -149,7 +153,7 @@ describe('DefaultWorkflowStateEditorComponent', () => {
     });
 
     it('should discard the typed names when cancelled', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
       await typeNames('In progress', 'In corso');
 
       await click(CANCEL);
@@ -160,7 +164,7 @@ describe('DefaultWorkflowStateEditorComponent', () => {
     });
 
     it('should close the names once saved', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
 
       await setState(stateWith('In progress', 'In corso'));
 
@@ -168,7 +172,7 @@ describe('DefaultWorkflowStateEditorComponent', () => {
     });
 
     it('should keep the typed names when the state is reloaded with the same names', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
       await typeNames('In progress', 'In corso');
 
       await setState({ ...doing, finalState: true });
@@ -178,7 +182,7 @@ describe('DefaultWorkflowStateEditorComponent', () => {
     });
 
     it('should discard the typed names when another state is shown', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
       await typeNames('In progress', 'In corso');
 
       await setState(done);
@@ -188,7 +192,7 @@ describe('DefaultWorkflowStateEditorComponent', () => {
     });
 
     it('should have unsaved changes only while the names are changed', async () => {
-      await click(EDIT_NAMES);
+      await editNames();
       expect(fixture.componentInstance.hasChanges()).toBe(false);
 
       await typeNames('In progress', 'In corso');

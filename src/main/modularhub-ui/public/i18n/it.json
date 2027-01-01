@@ -38,7 +38,6 @@
           "label": "Cambia password"
         },
         "language-hint": "Si applica subito, senza salvare.",
-        "managed-by-admin": "Questi dati possono essere modificati solo da un amministratore.",
         "personal-details": "Dati personali",
         "preferences": "Preferenze",
         "security": "Sicurezza",
@@ -214,6 +213,7 @@
         "save": "Salva"
       }
     },
+    "click-to-edit": "Clicca per modificare",
     "error": "Errore",
     "logout": {
       "label": "Esci"
@@ -238,9 +238,10 @@
       "language": "Lingua"
     },
     "audit": {
+      "by": "da {{author}}",
+      "by-system": "dal sistema",
       "created-by": "Creato da",
       "created-on": "Creato il",
-      "system": "Sistema",
       "updated-by": "Modificato da",
       "updated-on": "Modificato il"
     },
@@ -311,7 +312,6 @@
           "names": "Nome dello stato"
         },
         "default-workflow-state-editor": {
-          "edit-names": "Modifica",
           "names": "Nome dello stato"
         },
         "joinable-project-card": {
@@ -348,6 +348,7 @@
           "subtitle": "Nome, codice e descrizione"
         },
         "project-general": {
+          "description-hint": "Descrivi lo scopo del progetto e a chi è rivolto.",
           "no-description": "Nessuna descrizione",
           "title": "Generale"
         },
@@ -472,8 +473,18 @@
             "other": "{{count}} membri"
           }
         },
+        "project-summary": {
+          "closed": {
+            "one": "{{count}} chiuso",
+            "other": "{{count}} chiusi"
+          },
+          "members": "Membri",
+          "states": "Stati nel workflow",
+          "tasks": "Task",
+          "title": "Riepilogo"
+        },
         "project-task-keys": {
-          "label": "I task saranno"
+          "label": "I task avranno codice"
         },
         "project-workflow": {
           "count": {
@@ -498,6 +509,10 @@
           },
           "title": "Workflow",
           "transitions": {
+            "descriptions": {
+              "incoming": "In “{{name}}” può arrivare da",
+              "outgoing": "Da “{{name}}” può passare a"
+            },
             "directions": {
               "incoming": "In entrata",
               "outgoing": "In uscita"
@@ -505,20 +520,28 @@
             "title": "Transizioni"
           }
         },
+        "task-activity": {
+          "by-person": {
+            "created": "ha creato il task",
+            "updated": "ha fatto l'ultima modifica"
+          },
+          "created": "Task creato",
+          "title": "Attività",
+          "updated": "Ultima modifica"
+        },
         "task-assignee": {
           "no-results": "Nessuna persona trovata",
           "search": "Cerca per nome o username",
           "unassigned": "Senza assegnatario"
         },
         "task-detail": {
-          "add-description": "Aggiungi una descrizione…",
-          "click-to-edit": "Clicca per modificare",
+          "add-description": "Aggiungi descrizione",
           "delete": {
             "message": "Il task non sarà più visibile nel progetto. Continuare?",
             "title": "Elimina task"
           },
           "deletion-message": "Task eliminato con successo",
-          "details": "Dettagli",
+          "description-hint": "Descrivi l'obiettivo, il contesto e il risultato atteso.",
           "no-description": "Nessuna descrizione"
         },
         "task-filters": {
@@ -563,10 +586,6 @@
             "list": "Lista"
           }
         },
-        "task-properties": {
-          "created": "Creato",
-          "updated": "Ultima modifica"
-        },
         "workflow-state-create": {
           "create": "Crea stato",
           "name": "Nome dello stato",
@@ -592,12 +611,7 @@
             "last-final": "L'unico stato finale non si può eliminare"
           },
           "edit-state": "Modifica stato",
-          "name": "Nome dello stato",
-          "rename": {
-            "cancel": "Annulla la modifica del nome",
-            "confirm": "Conferma il nuovo nome",
-            "start": "Modifica il nome"
-          }
+          "name": "Nome dello stato"
         },
         "workflow-state-switches": {
           "final": "Stato finale",
@@ -626,9 +640,7 @@
           "unreachable": "Non è iniziale e nessuno stato porta qui: nessun task può arrivarci"
         },
         "workflow-states": {
-          "draft": "Bozza",
           "drag": "Trascina per riordinare",
-          "new-state": "Nuovo stato",
           "title": "Stati"
         }
       },

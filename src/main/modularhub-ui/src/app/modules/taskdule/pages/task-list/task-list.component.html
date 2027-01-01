@@ -105,22 +105,20 @@
         <tr cdkDrag class="[&.cdk-drag-placeholder]:opacity-40">
           <td>
             @if (canUpdate) {
-              <i
+              <app-drag-handle
                 cdkDragHandle
-                class="pi pi-bars cursor-grab text-muted"
+                class="cursor-grab"
                 [attr.aria-label]="'modules.taskdule.pages.task-list.drag' | translate"
-              ></i>
+              />
             }
             <ng-template cdkDragPreview matchSize>
               <div>
                 <div
                   class="flex h-full items-center gap-8 rounded-lg border bg-content px-4 shadow-lg"
                 >
-                  <i class="pi pi-bars text-muted"></i>
+                  <app-drag-handle />
                   <div class="flex min-w-0 items-center gap-3">
-                    <span
-                      class="shrink-0 rounded-md bg-primary-subtle px-2 py-0.5 font-mono text-sm font-semibold text-on-highlight"
-                    >
+                    <span class="shrink-0 font-mono text-sm font-semibold text-primary">
                       {{ task.key }}
                     </span>
                     <span class="truncate">{{ task.name }}</span>
@@ -133,11 +131,18 @@
             <div class="flex min-w-0 items-center gap-3">
               <a
                 [routerLink]="task.id"
-                class="shrink-0 rounded-md bg-primary-subtle px-2 py-0.5 font-mono text-sm font-semibold text-on-highlight transition-colors hover:bg-primary hover:text-on-primary"
+                class="shrink-0 font-mono text-sm font-semibold text-primary underline-offset-4 hover:underline"
               >
                 {{ task.key }}
               </a>
-              <span class="truncate" [title]="task.name">{{ task.name }}</span>
+              <span
+                class="truncate"
+                [pTooltip]="task.name"
+                [showOnEllipsis]="true"
+                tooltipPosition="bottom"
+                [showDelay]="500"
+                >{{ task.name }}</span
+              >
             </div>
           </td>
           <td class="max-w-0">

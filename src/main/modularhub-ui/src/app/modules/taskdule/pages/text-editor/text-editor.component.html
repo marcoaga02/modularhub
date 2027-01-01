@@ -1,0 +1,56 @@
+<form class="flex min-h-0 flex-col gap-3" (ngSubmit)="onSubmit()">
+  @if (multiline()) {
+    <textarea
+      pTextarea
+      name="text"
+      rows="12"
+      class="min-h-24 resize-none"
+      [pAutoFocus]="true"
+      [attr.aria-label]="label()"
+      [maxlength]="maxLength()"
+      [(ngModel)]="draft"
+    ></textarea>
+    <div class="flex shrink-0 flex-wrap items-center gap-3">
+      <ng-container [ngTemplateOutlet]="buttons" />
+      <span class="text-xs text-muted">{{ draft().length }} / {{ maxLength() }}</span>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-1.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          pInputText
+          name="text"
+          class="min-w-48 flex-1"
+          [pAutoFocus]="true"
+          [attr.aria-label]="label()"
+          [maxlength]="maxLength()"
+          [invalid]="!!error()"
+          [(ngModel)]="draft"
+          (keydown.escape)="onEscape()"
+        />
+        <ng-container [ngTemplateOutlet]="buttons" />
+      </div>
+      @if (error(); as error) {
+        <p-message severity="error" size="small" variant="simple">
+          {{ error | translate }}
+        </p-message>
+      }
+    </div>
+  }
+</form>
+
+<ng-template #buttons>
+  <p-button
+    type="submit"
+    [label]="'general.button.label.save' | translate"
+    [loading]="saving()"
+    [disabled]="!canSave()"
+  />
+  <p-button
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.cancel' | translate"
+    [disabled]="saving()"
+    (onClick)="cancelled.emit()"
+  />
+</ng-template>

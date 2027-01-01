@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { IconField } from 'primeng/iconfield';
@@ -11,6 +10,7 @@ import { InputText } from 'primeng/inputtext';
 import { Skeleton } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
+import { Tooltip } from 'primeng/tooltip';
 import { catchError, debounceTime, EMPTY, Subject, switchMap } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
@@ -18,13 +18,13 @@ import { AccountService } from 'app/core/api/services/account.service';
 import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
 import { range } from 'app/core/utils/functions/collection.utils';
 import { offsetAfterRemoval } from 'app/core/utils/functions/pagination.utils';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
-import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -39,6 +39,7 @@ import {
   UserRolesFormComponent,
   UserRolesFormConfig,
 } from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
+import { UserRoleTagsComponent } from 'app/modules/user-management/pages/user-role-tags/user-role-tags.component';
 import { UserManagementPermissions } from 'app/modules/user-management/utils/constants/permissions';
 
 const SKELETON_ROWS = 8;
@@ -48,7 +49,7 @@ const SKELETON_ROWS = 8;
   imports: [
     FormsModule,
     TranslatePipe,
-    Avatar,
+    PersonAvatarComponent,
     Button,
     IconField,
     InputIcon,
@@ -56,11 +57,12 @@ const SKELETON_ROWS = 8;
     Skeleton,
     TableModule,
     Tag,
+    Tooltip,
     TemplateItemDirective,
-    RoleNamePipe,
     ItemCountComponent,
     LoadErrorComponent,
     UserDetailComponent,
+    UserRoleTagsComponent,
     EmptyStateComponent,
   ],
   templateUrl: './user-list.component.html',
@@ -74,7 +76,6 @@ export class UserListComponent {
   private readonly accountService = inject(AccountService);
 
   protected readonly getFullName = getFullName;
-  protected readonly getInitials = getInitials;
   protected readonly skeletonRows = range(SKELETON_ROWS);
 
   protected readonly loading = signal(true);

@@ -38,7 +38,6 @@
           "label": "Change password"
         },
         "language-hint": "Applied immediately, no need to save.",
-        "managed-by-admin": "These details can only be changed by an administrator.",
         "personal-details": "Personal details",
         "preferences": "Preferences",
         "security": "Security",
@@ -214,6 +213,7 @@
         "save": "Save"
       }
     },
+    "click-to-edit": "Click to edit",
     "error": "Error",
     "logout": {
       "label": "Logout"
@@ -238,9 +238,10 @@
       "language": "Language"
     },
     "audit": {
+      "by": "by {{author}}",
+      "by-system": "by the system",
       "created-by": "Created by",
       "created-on": "Created on",
-      "system": "System",
       "updated-by": "Updated by",
       "updated-on": "Updated on"
     },
@@ -311,7 +312,6 @@
           "names": "State name"
         },
         "default-workflow-state-editor": {
-          "edit-names": "Edit",
           "names": "State name"
         },
         "joinable-project-card": {
@@ -348,6 +348,7 @@
           "subtitle": "Name, code and description"
         },
         "project-general": {
+          "description-hint": "Describe the purpose of the project and who it is for.",
           "no-description": "No description",
           "title": "General"
         },
@@ -472,8 +473,18 @@
             "other": "{{count}} members"
           }
         },
+        "project-summary": {
+          "closed": {
+            "one": "{{count}} closed",
+            "other": "{{count}} closed"
+          },
+          "members": "Members",
+          "states": "Workflow states",
+          "tasks": "Tasks",
+          "title": "Summary"
+        },
         "project-task-keys": {
-          "label": "Tasks will be"
+          "label": "Tasks will have codes"
         },
         "project-workflow": {
           "count": {
@@ -498,6 +509,10 @@
           },
           "title": "Workflow",
           "transitions": {
+            "descriptions": {
+              "incoming": "Can move to “{{name}}” from",
+              "outgoing": "From “{{name}}” can move to"
+            },
             "directions": {
               "incoming": "Incoming",
               "outgoing": "Outgoing"
@@ -505,20 +520,28 @@
             "title": "Transitions"
           }
         },
+        "task-activity": {
+          "by-person": {
+            "created": "created the task",
+            "updated": "made the last change"
+          },
+          "created": "Task created",
+          "title": "Activity",
+          "updated": "Last updated"
+        },
         "task-assignee": {
           "no-results": "No people found",
           "search": "Search by name or username",
           "unassigned": "Unassigned"
         },
         "task-detail": {
-          "add-description": "Add a description…",
-          "click-to-edit": "Click to edit",
+          "add-description": "Add description",
           "delete": {
             "message": "The task will no longer be visible in the project. Continue?",
             "title": "Delete task"
           },
           "deletion-message": "Task deleted successfully",
-          "details": "Details",
+          "description-hint": "Describe the goal, the context and the expected result.",
           "no-description": "No description"
         },
         "task-filters": {
@@ -563,10 +586,6 @@
             "list": "List"
           }
         },
-        "task-properties": {
-          "created": "Created",
-          "updated": "Last updated"
-        },
         "workflow-state-create": {
           "create": "Create state",
           "name": "State name",
@@ -592,12 +611,7 @@
             "last-final": "The only final state cannot be deleted"
           },
           "edit-state": "Edit state",
-          "name": "State name",
-          "rename": {
-            "cancel": "Discard the name change",
-            "confirm": "Confirm the new name",
-            "start": "Edit the name"
-          }
+          "name": "State name"
         },
         "workflow-state-switches": {
           "final": "Final state",
@@ -626,9 +640,7 @@
           "unreachable": "Not initial and no state leads here: no task can reach it"
         },
         "workflow-states": {
-          "draft": "Draft",
           "drag": "Drag to reorder",
-          "new-state": "New state",
           "title": "States"
         }
       },

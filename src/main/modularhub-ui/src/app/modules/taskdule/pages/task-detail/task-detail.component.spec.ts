@@ -25,7 +25,7 @@ import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
 import { TaskDetailComponent } from 'app/modules/taskdule/pages/task-detail/task-detail.component';
 import { TaskPropertiesComponent } from 'app/modules/taskdule/pages/task-properties/task-properties.component';
-import { TaskTextEditorComponent } from 'app/modules/taskdule/pages/task-text-editor/task-text-editor.component';
+import { TextEditorComponent } from 'app/modules/taskdule/pages/text-editor/text-editor.component';
 import {
   ADMIN_PERMISSIONS,
   MEMBER_PERMISSIONS,
@@ -36,6 +36,7 @@ describe('TaskDetailComponent', () => {
   const NAME = 0;
   const DESCRIPTION = 1;
   const DELETE = 'general.button.label.delete';
+  const ADD_DESCRIPTION = 'modules.taskdule.pages.task-detail.add-description';
 
   const project: ProjectResponse = {
     id: 'project-id' as UUID,
@@ -123,8 +124,8 @@ describe('TaskDetailComponent', () => {
     await fixture.whenStable();
   }
 
-  function editor(): TaskTextEditorComponent | undefined {
-    return fixture.debugElement.query(By.directive(TaskTextEditorComponent))?.componentInstance;
+  function editor(): TextEditorComponent | undefined {
+    return fixture.debugElement.query(By.directive(TextEditorComponent))?.componentInstance;
   }
 
   async function save(text: string) {
@@ -140,11 +141,11 @@ describe('TaskDetailComponent', () => {
     return fixture.debugElement.query(By.directive(TaskPropertiesComponent)).componentInstance;
   }
 
-  function deleteButton(): Button | undefined {
+  function button(text: string): Button | undefined {
     return fixture.debugElement
       .queryAll(By.directive(Button))
       .map((debug) => debug.componentInstance as Button)
-      .find(({ label }) => label === DELETE);
+      .find(({ label }) => label === text);
   }
 
   describe('texts', () => {
@@ -173,6 +174,18 @@ describe('TaskDetailComponent', () => {
         task.id,
         'Show it twice',
       );
+    });
+
+    it('should add the description when missing', async () => {
+      taskService.updateName.mockReturnValue(of({ ...task, description: undefined }));
+      await setUp();
+      await open(NAME);
+      await save(task.name);
+
+      button(ADD_DESCRIPTION)!.onClick.emit(new MouseEvent('click'));
+      await fixture.whenStable();
+
+      expect(editor()!.value()).toBe('');
     });
 
     it('should leave out an empty description', async () => {
@@ -332,7 +345,7 @@ describe('TaskDetailComponent', () => {
     it('should delete the task only once confirmed and go back to the tasks', async () => {
       await setUp();
 
-      deleteButton()!.onClick.emit(new MouseEvent('click'));
+      button(DELETE)!.onClick.emit(new MouseEvent('click'));
       expect(taskService.deleteTask).not.toHaveBeenCalled();
       confirmDialog.confirm.mock.lastCall![2]();
 
@@ -350,7 +363,7 @@ describe('TaskDetailComponent', () => {
       await open(NAME);
       markAsChanged();
 
-      deleteButton()!.onClick.emit(new MouseEvent('click'));
+      button(DELETE)!.onClick.emit(new MouseEvent('click'));
       confirmDialog.confirm.mock.lastCall![2]();
 
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
@@ -360,7 +373,7 @@ describe('TaskDetailComponent', () => {
       taskService.deleteTask.mockReturnValue(of());
       await setUp();
 
-      deleteButton()!.onClick.emit(new MouseEvent('click'));
+      button(DELETE)!.onClick.emit(new MouseEvent('click'));
       confirmDialog.confirm.mock.lastCall![2]();
 
       expect(navigate).not.toHaveBeenCalled();
@@ -371,7 +384,7 @@ describe('TaskDetailComponent', () => {
 
       await setUp();
 
-      expect(deleteButton()).toBeUndefined();
+      expect(button(DELETE)).toBeUndefined();
     });
   });
 });

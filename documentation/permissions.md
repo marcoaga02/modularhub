@@ -47,21 +47,21 @@ The permissions above decide what a user can do outside the projects. What they 
 their role in that project, and no permission above replaces it. The roles are shared by all the projects, every member
 has exactly one, and they are made of these permissions:
 
-| Project permission | Allows                                                                     | Member |
-|--------------------|----------------------------------------------------------------------------|--------|
-| `TASK_READ`        | Viewing the project with its tasks, members and workflow                   | no     |
-| `TASK_CREATE`      | Creating tasks, assigned to any member or to nobody                        | yes    |
-| `TASK_UPDATE`      | Editing name, description, priority, state, assignee and order of any task | yes    |
-| `TASK_DELETE`      | Deleting any task                                                          | no     |
-| `WORKFLOW_MANAGE`  | Configuring the states and transitions of the workflow of the project      | no     |
-| `MEMBER_MANAGE`    | Adding, removing and changing the role of members, except Administrators   | no     |
-| `PROJECT_UPDATE`   | Editing name and description of the project                                | no     |
+| Project permission | Allows                                                                     | Coordinator | Member | Observer |
+|--------------------|----------------------------------------------------------------------------|-------------|--------|----------|
+| `TASK_READ`        | Viewing the project with its tasks, members and workflow                   | yes         | yes    | yes      |
+| `TASK_CREATE`      | Creating tasks, assigned to any member or to nobody                        | yes         | yes    | no       |
+| `TASK_UPDATE`      | Editing name, description, priority, state, assignee and order of any task | yes         | yes    | no       |
+| `TASK_DELETE`      | Deleting any task                                                          | yes         | no     | no       |
+| `WORKFLOW_MANAGE`  | Configuring the states and transitions of the workflow of the project      | yes         | no     | no       |
+| `MEMBER_MANAGE`    | Adding, removing and changing the role of members, except Administrators   | yes         | no     | no       |
+| `PROJECT_UPDATE`   | Editing name and description of the project                                | no          | no     | no       |
 
-- Two roles are created at the first startup. **Administrator** cannot be changed or deleted, has every permission and is
-  the only one who can delete the project. **Member** can be edited and deleted like any other role; once deleted it is
-  not created again.
+- Four roles are created at the first startup. **Administrator** cannot be changed or deleted, has every permission and is
+  the only one who can delete the project. **Coordinator**, **Member** and **Observer** can be edited and deleted like any
+  other role; once deleted they are not created again.
 - Every role has at least one permission and each of them includes viewing the project, its members, its workflow and its
-  tasks: every member can. `TASK_READ` is for the roles that can only view.
+  tasks: every member can. `TASK_READ` alone is for the roles that can only view.
 - A user who is not a member does not see the project: it is not in the list and its endpoints answer 404. A member
   whose role lacks the required permission gets 403.
 - Whoever creates a project becomes its Administrator, together with every active user with `TASKDULE:PROJECT_JOIN_ALL`
@@ -90,7 +90,7 @@ language, and changing it does not touch the existing projects. In a workflow ex
 is final and the initial state cannot be final. A new task gets the key `<project code>-<n>` from a counter of the
 project and starts at the end of the list, in the initial state; from there it moves only
 to the states reachable from its current one through the transitions. Deleting a state that contains tasks moves them to
-another state of the project, chosen by the user. Taskdule has no sample roles yet.
+another state of the project, chosen by the user.
 
 ### User Management (`USER_MANAGEMENT`)
 
@@ -115,14 +115,27 @@ permissions. Viewing is still allowed. The rule protects only `ADMIN`: whoever h
 ## Sample roles
 
 If no custom role exists, these roles are created at startup and can be edited like any other (disable them with
-`MODULARHUB_SAMPLE_ROLES_ENABLED=false`):
+`MODULARHUB_SAMPLE_ROLES_ENABLED=false`). If all custom roles are deleted, they are created again at the next startup.
 
-| Role                | Scope             | Permissions                                                                                          |
-|---------------------|-------------------|------------------------------------------------------------------------------------------------------|
-| User viewer         | `USER_MANAGEMENT` | `USER_MANAGEMENT:USER_READ`                                                                          |
-| User editor         | `USER_MANAGEMENT` | `USER_MANAGEMENT:USER_UPDATE`, `USER_MANAGEMENT:USER_PASSWORD_RESET`                                 |
-| User access manager | `USER_MANAGEMENT` | `USER_MANAGEMENT:USER_CREATE`, `USER_MANAGEMENT:USER_UPDATE`, `USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` |
+### Taskdule roles
+
+| Permission                         | Project member | Project creator | Project configurator |
+|------------------------------------|----------------|-----------------|----------------------|
+| `TASKDULE:PROJECT_READ`            | yes            | yes             | yes                  |
+| `TASKDULE:PROJECT_CREATE`          | no             | yes             | yes                  |
+| `TASKDULE:PROJECT_JOIN_ALL`        | no             | no              | no                   |
+| `TASKDULE:PROJECT_ROLE_MANAGE`     | no             | no              | yes                  |
+| `TASKDULE:DEFAULT_WORKFLOW_MANAGE` | no             | no              | yes                  |
+
+### User Management roles
+
+| Permission                             | User viewer | User editor | User access manager |
+|----------------------------------------|-------------|-------------|---------------------|
+| `USER_MANAGEMENT:USER_READ`            | yes         | yes         | yes                 |
+| `USER_MANAGEMENT:USER_CREATE`          | no          | no          | yes                 |
+| `USER_MANAGEMENT:USER_UPDATE`          | no          | yes         | yes                 |
+| `USER_MANAGEMENT:USER_DELETE`          | no          | no          | no                  |
+| `USER_MANAGEMENT:USER_ROLE_ASSIGNMENT` | no          | no          | yes                 |
+| `USER_MANAGEMENT:USER_PASSWORD_RESET`  | no          | yes         | no                  |
 
 To also let the user access manager define roles, assign them the core system role (`CORE`) as well.
-
-If all custom roles are deleted, these roles are created again at the next startup.

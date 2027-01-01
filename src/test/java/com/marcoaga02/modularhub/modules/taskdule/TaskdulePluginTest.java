@@ -1,10 +1,14 @@
 package com.marcoaga02.modularhub.modules.taskdule;
 
+import com.marcoaga02.modularhub.core.SampleRole;
 import com.marcoaga02.modularhub.core.domain.model.Language;
 import com.marcoaga02.modularhub.modules.taskdule.util.constant.TaskdulePermissions;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class TaskdulePluginTest {
 
@@ -51,7 +55,26 @@ class TaskdulePluginTest {
     }
 
     @Test
-    void getSampleRoles_shouldDeclareNoSampleRole() {
-        assertThat(plugin.getSampleRoles()).isEmpty();
+    void getSampleRoles_shouldDeclareTheTaskduleSampleRoles() {
+        assertThat(plugin.getSampleRoles())
+                .extracting(role -> role.texts().get(Language.EN).name(), SampleRole::permissions)
+                .containsExactly(
+                        tuple("Project member", Set.of(TaskdulePermissions.PROJECT_READ)),
+                        tuple("Project creator", Set.of(TaskdulePermissions.PROJECT_READ,
+                                TaskdulePermissions.PROJECT_CREATE)),
+                        tuple("Project configurator", Set.of(TaskdulePermissions.PROJECT_READ,
+                                TaskdulePermissions.PROJECT_CREATE, TaskdulePermissions.PROJECT_ROLE_MANAGE,
+                                TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE)));
+    }
+
+    @Test
+    void getSampleRoles_shouldDeclareANonBlankNameAndDescriptionForEveryLanguage() {
+        assertThat(plugin.getSampleRoles())
+                .allSatisfy(role -> assertThat(role.texts())
+                        .containsOnlyKeys(Language.values())
+                        .allSatisfy((language, text) -> {
+                            assertThat(text.name()).isNotBlank();
+                            assertThat(text.description()).isNotBlank();
+                        }));
     }
 }

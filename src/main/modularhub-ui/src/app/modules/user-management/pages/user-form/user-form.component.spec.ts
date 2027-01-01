@@ -7,6 +7,7 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { mockConfirmDialog } from 'app/core/utils/testing/confirm-dialog.fixtures';
 import { UserResponse } from 'app/modules/user-management/api/generated';
@@ -81,6 +82,7 @@ describe('UserFormComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
+        { provide: AccountService, useValue: { account: () => null } },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: DynamicDialogConfig, useValue: { data: { userId } } },
         { provide: DynamicDialogRef, useValue: ref },

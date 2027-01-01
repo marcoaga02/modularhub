@@ -6,7 +6,6 @@ import { of, Subject, throwError } from 'rxjs';
 import { Mock } from 'vitest';
 import { Language } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
-import { AccountService } from 'app/core/api/services/account.service';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import { NotificationService } from 'app/core/utils/services/notification.service';
@@ -22,9 +21,7 @@ import { DefaultWorkflowComponent } from 'app/modules/taskdule/pages/default-wor
 import { toLocalizedStates } from 'app/modules/taskdule/pages/default-workflow/default-workflow.utils';
 import { DefaultWorkflowStateCreateComponent } from 'app/modules/taskdule/pages/default-workflow-state-create/default-workflow-state-create.component';
 import { DefaultWorkflowStateEditorComponent } from 'app/modules/taskdule/pages/default-workflow-state-editor/default-workflow-state-editor.component';
-import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 
 describe('DefaultWorkflowComponent', () => {
   const NEW_STATE = 'modules.taskdule.pages.project-workflow.new-state';
@@ -57,7 +54,6 @@ describe('DefaultWorkflowComponent', () => {
   }
 
   let fixture: ComponentFixture<DefaultWorkflowComponent>;
-  let granted: string[];
   let confirmDialog: ReturnType<typeof mockConfirmDialog>;
   let notifications: { success: Mock };
   let defaultWorkflowService: {
@@ -70,7 +66,6 @@ describe('DefaultWorkflowComponent', () => {
   };
 
   beforeEach(() => {
-    granted = [TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE];
     confirmDialog = mockConfirmDialog();
     notifications = { success: vi.fn() };
     confirmDialog.confirm.mockImplementation(
@@ -90,10 +85,6 @@ describe('DefaultWorkflowComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        {
-          provide: AccountService,
-          useValue: { hasPermission: (permission: string) => granted.includes(permission) },
-        },
         { provide: ConfirmDialogService, useValue: confirmDialog },
         { provide: NotificationService, useValue: notifications },
         { provide: DefaultWorkflowService, useValue: defaultWorkflowService },
@@ -127,20 +118,16 @@ describe('DefaultWorkflowComponent', () => {
       ?.componentInstance;
   }
 
-  function viewPanel(): WorkflowStateViewComponent {
-    return fixture.debugElement.query(By.directive(WorkflowStateViewComponent))?.componentInstance;
-  }
-
-  function newStateButton(): Button | undefined {
+  function newStateButton(): Button {
     return fixture.debugElement
       .queryAll(By.directive(Button))
       .map((button) => button.componentInstance)
-      .find((button: Button) => button.label === NEW_STATE);
+      .find((button: Button) => button.label === NEW_STATE)!;
   }
 
   async function startCreation() {
     vi.spyOn(statesPanel(), 'scrollToEnd').mockImplementation(() => {});
-    newStateButton()!.onClick.emit(new MouseEvent('click'));
+    newStateButton().onClick.emit(new MouseEvent('click'));
     await fixture.whenStable();
   }
 
@@ -168,17 +155,6 @@ describe('DefaultWorkflowComponent', () => {
 
       expect(statesPanel().selectedId()).toBe(doing.id);
       expect(editorPanel().state()).toBe(doing);
-    });
-
-    it('should show the workflow read only without the default workflow permission', async () => {
-      granted = [TaskdulePermissions.PROJECT_READ];
-
-      await setUp();
-
-      expect(statesPanel().canManage()).toBe(false);
-      expect(viewPanel().state().name).toBe('Da fare');
-      expect(editorPanel()).toBeUndefined();
-      expect(newStateButton()).toBeUndefined();
     });
 
     it('should load the workflow again on retry when it cannot be loaded', async () => {
@@ -279,13 +255,11 @@ describe('DefaultWorkflowComponent', () => {
 
     beforeEach(() => setUp());
 
-    it('should open the creation of a state as a draft at the end of the list', async () => {
+    it('should open the creation of a state without a selected one', async () => {
       await startCreation();
 
       expect(createPanel().states()).toEqual(workflow.states);
-      expect(statesPanel().draftName()).toBe('');
       expect(statesPanel().selectedId()).toBeUndefined();
-      expect(statesPanel().scrollToEnd).toHaveBeenCalled();
     });
 
     it('should create the state, reload the workflow and show the created state', async () => {
@@ -301,7 +275,8 @@ describe('DefaultWorkflowComponent', () => {
       expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
         'modules.taskdule.pages.project-workflow.creation-message',
       );
-      expect(statesPanel().draftName()).toBeNull();
+      expect(createPanel()).toBeUndefined();
+      expect(statesPanel().scrollToEnd).toHaveBeenCalled();
       expect(editorPanel().state()).toBe(review);
     });
 
@@ -339,7 +314,7 @@ describe('DefaultWorkflowComponent', () => {
       createPanel().cancelled.emit();
       await fixture.whenStable();
 
-      expect(statesPanel().draftName()).toBeNull();
+      expect(createPanel()).toBeUndefined();
       expect(editorPanel().state()).toBe(todo);
     });
   });

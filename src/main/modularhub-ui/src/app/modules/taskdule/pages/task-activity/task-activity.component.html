@@ -1,0 +1,32 @@
+<ul class="flex flex-col gap-4 text-sm">
+  @for (entry of entries(); track entry.action) {
+    <li class="flex gap-3">
+      @if (entry.person; as person) {
+        <app-person-avatar
+          [firstName]="person.firstname"
+          [lastName]="person.lastname"
+          [username]="person.username"
+          size="small"
+        />
+      }
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <span class="wrap-anywhere">
+          @if (entry.person; as person) {
+            <span class="font-semibold">
+              {{ person.fullName }}
+              @if (person.isCurrentUser) {
+                ({{ 'modules.taskdule.pages.project-members.you' | translate }})
+              }
+            </span>
+            {{ 'modules.taskdule.pages.task-activity.by-person.' + entry.action | translate }}
+          } @else {
+            {{ 'modules.taskdule.pages.task-activity.' + entry.action | translate }}
+          }
+        </span>
+        <span class="text-xs text-muted">
+          {{ entry.on | localizedDate: 'mediumDate' }}, {{ entry.on | localizedDate: 'shortTime' }}
+        </span>
+      </div>
+    </li>
+  }
+</ul>

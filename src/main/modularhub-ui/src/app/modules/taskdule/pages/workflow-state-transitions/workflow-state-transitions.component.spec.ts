@@ -3,7 +3,6 @@ import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Checkbox } from 'primeng/checkbox';
-import { SelectButton } from 'primeng/selectbutton';
 import { UUID } from 'app/core/api/models/uuid';
 import { WorkflowStateResponse, WorkflowTransition } from 'app/modules/taskdule/api/generated';
 import { WorkflowStateTransitionsComponent } from 'app/modules/taskdule/pages/workflow-state-transitions/workflow-state-transitions.component';
@@ -49,14 +48,8 @@ describe('WorkflowStateTransitionsComponent', () => {
     expect(changes).toEqual([[todoToDoing, doingToDone]]);
   });
 
-  it('should remove a source from the state', async () => {
-    fixture.debugElement
-      .query(By.directive(SelectButton))
-      .injector.get(NgModel)
-      .viewToModelUpdate('incoming');
-    await fixture.whenStable();
-
-    checkboxes()[0].viewToModelUpdate(false);
+  it('should remove a source from the state', () => {
+    checkboxes()[2].viewToModelUpdate(false);
 
     expect(changes).toEqual([[]]);
   });

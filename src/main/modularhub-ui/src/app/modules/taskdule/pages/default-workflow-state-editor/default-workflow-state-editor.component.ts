@@ -43,7 +43,9 @@ export interface DefaultWorkflowStateUpdate {
     WorkflowStateWarningsComponent,
   ],
   templateUrl: './default-workflow-state-editor.component.html',
-  host: { class: 'flex max-h-[40rem] flex-col overflow-hidden rounded-xl border bg-content' },
+  host: {
+    class: 'flex max-h-[40rem] flex-col lg:max-h-none overflow-hidden rounded-xl border bg-content',
+  },
 })
 export class DefaultWorkflowStateEditorComponent {
   private readonly currentLang = injectCurrentLang();

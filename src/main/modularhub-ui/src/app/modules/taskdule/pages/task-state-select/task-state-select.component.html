@@ -4,7 +4,8 @@
 
 @if (!readOnly() && states().length > 1) {
   <p-select
-    class="w-full not-hover:not-[.p-focus]:border-transparent not-hover:not-[.p-focus]:shadow-none"
+    class="h-10 w-full items-center"
+    [class]="bordered() ? '' : inlineClass"
     dataKey="id"
     optionLabel="name"
     [ariaLabel]="'model.task.state' | translate"
@@ -19,7 +20,7 @@
     </ng-template>
   </p-select>
 } @else {
-  <div class="truncate px-3 py-2">
+  <div class="flex h-10 items-center truncate" [class.px-3]="!bordered()">
     <ng-container [ngTemplateOutlet]="current" />
   </div>
 }

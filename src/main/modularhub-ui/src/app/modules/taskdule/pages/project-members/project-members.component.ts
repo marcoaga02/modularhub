@@ -3,7 +3,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MenuItem } from 'primeng/api';
-import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { DialogService } from 'primeng/dynamicdialog';
 import { Menu } from 'primeng/menu';
@@ -15,11 +14,12 @@ import { map } from 'rxjs';
 import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { FORM_DIALOG_CONFIG } from 'app/core/utils/constants/dialog';
 import { TemplateItemDirective } from 'app/core/utils/directives/template-item.directive';
 import { range } from 'app/core/utils/functions/collection.utils';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import { RoleNamePipe } from 'app/core/utils/pipes/role-name-pipe';
 import { NotificationService } from 'app/core/utils/services/notification.service';
 import { ProjectMemberResponse, ProjectResponse } from 'app/modules/taskdule/api/generated';
@@ -48,7 +48,7 @@ const SKELETON_ROWS = 4;
   selector: 'app-project-members',
   imports: [
     TranslatePipe,
-    Avatar,
+    PersonAvatarComponent,
     Button,
     Menu,
     Skeleton,
@@ -87,7 +87,6 @@ export class ProjectMembersComponent {
     this.members().map((member) => ({
       ...member,
       fullName: getFullName(member.firstname, member.lastname),
-      initials: getInitials(member.firstname, member.lastname),
       isCurrentUser: this.isCurrentUser(member),
       canManage: canManageMember(member, this.project()),
       isOnlyAdmin: isOnlyAdmin(member, this.members()),

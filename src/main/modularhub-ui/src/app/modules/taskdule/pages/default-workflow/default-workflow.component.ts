@@ -2,10 +2,8 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { Message } from 'primeng/message';
-import { Tag } from 'primeng/tag';
 import { finalize, switchMap, tap } from 'rxjs';
 import { UUID } from 'app/core/api/models/uuid';
-import { AccountService } from 'app/core/api/services/account.service';
 import { ItemCountComponent } from 'app/core/components/item-count/item-count.component';
 import { LoadErrorComponent } from 'app/core/components/load-error/load-error.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
@@ -31,9 +29,7 @@ import {
 } from 'app/modules/taskdule/pages/default-workflow-state-editor/default-workflow-state-editor.component';
 import { shownState } from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
 import { WorkflowSkeletonComponent } from 'app/modules/taskdule/pages/workflow-skeleton/workflow-skeleton.component';
-import { WorkflowStateViewComponent } from 'app/modules/taskdule/pages/workflow-state-view/workflow-state-view.component';
 import { WorkflowStatesComponent } from 'app/modules/taskdule/pages/workflow-states/workflow-states.component';
-import { TaskdulePermissions } from 'app/modules/taskdule/utils/constants/permissions';
 import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-queue.utils';
 
 @Component({
@@ -42,24 +38,21 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
     TranslatePipe,
     Button,
     Message,
-    Tag,
     DefaultWorkflowStateCreateComponent,
     DefaultWorkflowStateEditorComponent,
     ItemCountComponent,
     LoadErrorComponent,
     WorkflowSkeletonComponent,
-    WorkflowStateViewComponent,
     WorkflowStatesComponent,
   ],
   templateUrl: './default-workflow.component.html',
   host: {
-    class: 'flex flex-col gap-6',
+    class: 'flex flex-col gap-6 lg:h-full',
     '(window:beforeunload)': 'onBeforeUnload($event)',
   },
 })
 export class DefaultWorkflowComponent implements HasUnsavedChanges {
   private readonly defaultWorkflowService = inject(DefaultWorkflowService);
-  private readonly accountService = inject(AccountService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly notifications = inject(NotificationService);
   private readonly currentLang = injectCurrentLang();
@@ -76,20 +69,13 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
   protected readonly creating = signal(false);
   protected readonly saving = signal(false);
 
-  protected readonly canManage = computed(() =>
-    this.accountService.hasPermission(TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE),
-  );
   protected readonly localizedStates = computed(() =>
     toLocalizedStates(this.workflow().states, this.currentLang()),
   );
   protected readonly shown = computed(() => shownState(this.workflow().states, this.selectedId()));
-  protected readonly localizedShown = computed(() =>
-    shownState(this.localizedStates(), this.selectedId()),
-  );
   protected readonly listSelectedId = computed(() =>
     this.creating() ? undefined : this.shown()?.id,
   );
-  protected readonly draftName = computed(() => (this.creating() ? '' : null));
 
   constructor() {
     this.loadWorkflow();
@@ -117,7 +103,6 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
   protected onAddClick() {
     this.confirmDialog.confirmLeave(this.hasUnsavedChanges(), () => {
       this.creating.set(true);
-      this.statesComponent()?.scrollToEnd();
     });
   }
 

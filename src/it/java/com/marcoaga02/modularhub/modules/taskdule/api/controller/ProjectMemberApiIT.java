@@ -89,6 +89,8 @@ class ProjectMemberApiIT extends BaseApiIT {
 
     private User carla;
 
+    private List<ProjectRole> defaultRoles;
+
     private ProjectRole admin;
 
     private ProjectRole memberRole;
@@ -99,6 +101,7 @@ class ProjectMemberApiIT extends BaseApiIT {
         anna = saveUser("anna");
         bruno = saveUser("bruno");
         carla = saveUser("carla");
+        defaultRoles = projectRoleRepository.findAll();
         admin = projectRoleRepository.findByCode("ADMIN").orElseThrow();
         memberRole = projectRoleRepository.findByTranslatedName(Language.EN, "Member").orElseThrow();
         projectMemberRepository.save(member(alpha, anna, admin));
@@ -113,7 +116,7 @@ class ProjectMemberApiIT extends BaseApiIT {
         projectRepository.deleteAll();
         userRepository.deleteAll();
         projectRoleRepository.deleteAll(projectRoleRepository.findAll().stream()
-                .filter(role -> !role.equals(admin) && !role.equals(memberRole))
+                .filter(role -> !defaultRoles.contains(role))
                 .toList());
     }
 

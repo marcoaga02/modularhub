@@ -151,29 +151,31 @@ describe('taskdule routes', () => {
   });
 
   it.each([
-    [[TaskdulePermissions.PROJECT_ROLE_MANAGE], true],
-    [[TaskdulePermissions.PROJECT_READ], false],
-  ])('should open the project roles only with their permission: %s', async (granted, opened) => {
+    ['default-workflow', TaskdulePermissions.DEFAULT_WORKFLOW_MANAGE, true],
+    ['default-workflow', TaskdulePermissions.PROJECT_READ, false],
+    ['project-roles', TaskdulePermissions.PROJECT_ROLE_MANAGE, true],
+    ['project-roles', TaskdulePermissions.PROJECT_READ, false],
+  ])('should open %s only with its permission: %s', async (path, granted, opened) => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { ...route('project-roles'), loadComponent: () => PageStub },
+          { ...route(path), loadComponent: () => PageStub },
           { path: '**', redirectTo: '' },
         ]),
         {
           provide: AccountService,
           useValue: {
-            hasPermission: (permission: string) => granted.some((p) => p === permission),
+            hasPermission: (permission: string) => permission === granted,
           },
         },
       ],
     });
 
     await TestBed.inject(Router)
-      .navigateByUrl('/project-roles')
+      .navigateByUrl(`/${path}`)
       .catch(() => false);
 
-    expect(TestBed.inject(Router).url === '/project-roles').toBe(opened);
+    expect(TestBed.inject(Router).url === `/${path}`).toBe(opened);
   });
 
   describe('project settings navigation', () => {

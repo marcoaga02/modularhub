@@ -1,0 +1,9 @@
+<p-avatar
+  shape="circle"
+  [label]="initials()"
+  [size]="size() === 'large' ? 'large' : 'normal'"
+  [class.size-6]="size() === 'small'"
+  [class.text-2xs]="size() === 'small'"
+  [class.bg-accent-subtle]="isCurrentUser()"
+  [class.text-accent]="isCurrentUser()"
+/>

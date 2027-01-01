@@ -1,38 +1,102 @@
-<section class="flex flex-wrap items-start gap-5 rounded-xl border bg-content p-5">
+<header class="flex shrink-0 items-start gap-4 rounded-xl border bg-content p-5">
   <span
-    class="flex h-16 min-w-16 shrink-0 items-center justify-center rounded-xl bg-accent-subtle px-3 text-xl font-semibold text-accent"
+    class="flex h-14 min-w-14 shrink-0 items-center justify-center rounded-lg bg-accent-subtle px-2 text-lg font-semibold text-accent"
   >
     {{ project().code }}
   </span>
-  <div class="flex min-w-0 flex-1 flex-col gap-2">
-    <h2 class="text-xl font-semibold wrap-anywhere">{{ project().name }}</h2>
-    <app-project-task-keys [code]="project().code" />
-    @if (project().description; as description) {
-      <p class="mt-2 text-sm whitespace-pre-line wrap-anywhere">{{ description }}</p>
-    } @else {
-      <p class="mt-2 text-sm text-muted italic">
-        {{ 'modules.taskdule.pages.project-general.no-description' | translate }}
-      </p>
-    }
-  </div>
-  <div class="flex gap-3">
-    <p-button
-      icon="pi pi-pencil"
-      size="small"
-      severity="secondary"
-      [outlined]="true"
-      [label]="'general.button.label.edit' | translate"
-      (onClick)="onEditClick()"
-    />
-    @if (project().role.admin) {
-      <p-button
-        icon="pi pi-trash"
-        size="small"
-        severity="danger"
-        [outlined]="true"
-        [label]="'general.button.label.delete' | translate"
-        (onClick)="onDeleteClick()"
+  <div class="flex min-w-0 flex-1 flex-col gap-1">
+    @if (editing() === 'name') {
+      <app-text-editor
+        required
+        [value]="project().name"
+        [label]="'model.project.name' | translate"
+        [maxLength]="nameMaxLength"
+        [saving]="saving()"
+        (save)="onNameSave($event)"
+        (cancelled)="editing.set(null)"
       />
+    } @else {
+      <h1 class="text-2xl font-semibold wrap-anywhere">
+        <span
+          class="block"
+          [pTooltip]="'general.click-to-edit' | translate"
+          tooltipPosition="bottom"
+          [showDelay]="500"
+          (appClickToEdit)="onEdit('name')"
+        >
+          {{ project().name }}
+        </span>
+      </h1>
     }
+    <app-project-task-keys [code]="project().code" />
   </div>
-</section>
+  @if (project().role.admin) {
+    <p-button
+      class="shrink-0"
+      icon="pi pi-trash"
+      size="small"
+      severity="danger"
+      [outlined]="true"
+      [label]="'general.button.label.delete' | translate"
+      (onClick)="onDeleteClick()"
+    />
+  }
+</header>
+
+<div
+  class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto lg:flex-row lg:items-start lg:overflow-visible"
+>
+  <section
+    class="flex shrink-0 flex-col gap-4 rounded-xl border bg-content p-5 lg:max-h-full lg:min-w-0 lg:flex-1"
+  >
+    <app-section-title class="shrink-0" icon="pi pi-align-left">
+      {{ 'model.project.description' | translate }}
+    </app-section-title>
+    @if (editing() === 'description') {
+      <app-text-editor
+        multiline
+        [value]="project().description ?? ''"
+        [label]="'model.project.description' | translate"
+        [maxLength]="descriptionMaxLength"
+        [saving]="saving()"
+        (save)="onDescriptionSave($event)"
+        (cancelled)="editing.set(null)"
+      />
+    } @else if (project().description; as description) {
+      <div
+        class="min-h-0 overflow-y-auto text-sm whitespace-pre-line wrap-anywhere"
+        [pTooltip]="'general.click-to-edit' | translate"
+        tooltipPosition="bottom"
+        [showDelay]="500"
+        (appClickToEdit)="onEdit('description')"
+      >
+        {{ description }}
+      </div>
+    } @else {
+      <app-empty-state
+        class="border-dashed"
+        icon="pi pi-align-left"
+        heading="modules.taskdule.pages.project-general.no-description"
+        message="modules.taskdule.pages.project-general.description-hint"
+      >
+        <p-button
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          [label]="'modules.taskdule.pages.task-detail.add-description' | translate"
+          (onClick)="onEdit('description')"
+        />
+      </app-empty-state>
+    }
+  </section>
+
+  <section
+    class="flex shrink-0 flex-col gap-4 rounded-xl border bg-content p-5 lg:max-h-full lg:w-80 lg:overflow-y-auto"
+  >
+    <app-section-title icon="pi pi-info-circle">
+      {{ 'modules.taskdule.pages.project-summary.title' | translate }}
+    </app-section-title>
+    <app-project-summary [projectId]="project().id" />
+  </section>
+</div>

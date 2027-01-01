@@ -1,9 +1,6 @@
-<div class="flex items-center gap-3">
-  <app-section-title icon="pi pi-id-card">
-    {{ 'core.components.role-texts.title' | translate }}
-  </app-section-title>
-  <div class="flex-1 border-t"></div>
-</div>
+<app-section-title icon="pi pi-id-card">
+  {{ 'core.components.role-texts.title' | translate }}
+</app-section-title>
 <div class="flex flex-col divide-y rounded-lg border" [formGroup]="texts()">
   @for (language of languages(); track language) {
     <div class="flex flex-col gap-2 px-4 py-3" [formGroupName]="language">

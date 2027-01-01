@@ -21,12 +21,12 @@ class ProjectRoleInitializerIT extends BaseITWithMockIdentity {
     private ProjectRoleRepository projectRoleRepository;
 
     @Test
-    void run_shouldHaveCreatedAdminAndMemberOnlyOnce_whenStartedAgain() {
+    void run_shouldHaveCreatedTheDefaultRolesOnlyOnce_whenStartedAgain() {
         projectRoleInitializer.run(new DefaultApplicationArguments());
 
         assertThat(projectRoleRepository.findAll())
                 .extracting(ProjectRole::isAdmin)
-                .containsExactlyInAnyOrder(true, false);
+                .containsExactlyInAnyOrder(true, false, false, false);
     }
 
     @Test
@@ -35,6 +35,6 @@ class ProjectRoleInitializerIT extends BaseITWithMockIdentity {
 
         projectRoleInitializer.run(new DefaultApplicationArguments());
 
-        assertThat(projectRoleRepository.findAll()).extracting(ProjectRole::isAdmin).containsExactly(true);
+        assertThat(projectRoleRepository.findByTranslatedName(Language.EN, "Member")).isEmpty();
     }
 }

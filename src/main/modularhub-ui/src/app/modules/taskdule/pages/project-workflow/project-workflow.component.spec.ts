@@ -334,13 +334,11 @@ describe('ProjectWorkflowComponent', () => {
 
     beforeEach(() => setUp());
 
-    it('should open the creation of a state as a draft at the end of the list', async () => {
+    it('should open the creation of a state without a selected one', async () => {
       await startCreation();
 
       expect(createPanel().states()).toEqual(workflow.states);
-      expect(statesPanel().draftName()).toBe('');
       expect(statesPanel().selectedId()).toBeUndefined();
-      expect(statesPanel().scrollToEnd).toHaveBeenCalled();
     });
 
     it('should create the state, reload the workflow and show the created state', async () => {
@@ -356,7 +354,8 @@ describe('ProjectWorkflowComponent', () => {
         'modules.taskdule.pages.project-workflow.creation-message',
       );
       expect(statesPanel().states()).toEqual(withReview.states);
-      expect(statesPanel().draftName()).toBeNull();
+      expect(createPanel()).toBeUndefined();
+      expect(statesPanel().scrollToEnd).toHaveBeenCalled();
       expect(editorPanel().state()).toBe(review);
     });
 
@@ -394,7 +393,7 @@ describe('ProjectWorkflowComponent', () => {
       createPanel().cancelled.emit();
       await fixture.whenStable();
 
-      expect(statesPanel().draftName()).toBeNull();
+      expect(createPanel()).toBeUndefined();
       expect(editorPanel().state()).toBe(todo);
     });
 
@@ -416,7 +415,7 @@ describe('ProjectWorkflowComponent', () => {
       confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
       await fixture.whenStable();
 
-      expect(statesPanel().draftName()).toBeNull();
+      expect(createPanel()).toBeUndefined();
       expect(editorPanel().state()).toBe(doing);
     });
 
@@ -428,6 +427,37 @@ describe('ProjectWorkflowComponent', () => {
 
       fillDraft();
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    });
+  });
+
+  describe('unsaved name', () => {
+    beforeEach(async () => {
+      await setUp();
+      vi.spyOn(editorPanel(), 'hasChanges').mockReturnValue(true);
+    });
+
+    it('should have unsaved changes while the name of the state is changed', () => {
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('should show another state only once the changes are discarded', async () => {
+      await select(doing);
+      expect(editorPanel().state()).toBe(todo);
+
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
+      await fixture.whenStable();
+
+      expect(editorPanel().state()).toBe(doing);
+    });
+
+    it('should open the creation only once the changes are discarded', async () => {
+      await startCreation();
+      expect(createPanel()).toBeUndefined();
+
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
+      await fixture.whenStable();
+
+      expect(createPanel()).toBeDefined();
     });
   });
 

@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -12,7 +11,8 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { LoadingSpinnerComponent } from 'app/core/components/loading-spinner/loading-spinner.component';
 import { UUID } from 'app/core/api/models/uuid';
-import { getFullName, getInitials } from 'app/core/utils/functions/person-name.utils';
+import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
+import { getFullName } from 'app/core/utils/functions/person-name.utils';
 import {
   ProjectMemberCandidateResponse,
   ProjectResponse,
@@ -31,7 +31,7 @@ export interface ProjectMemberAddConfig {
     FormsModule,
     ReactiveFormsModule,
     TranslatePipe,
-    Avatar,
+    PersonAvatarComponent,
     Button,
     Checkbox,
     IconField,
@@ -52,7 +52,6 @@ export class ProjectMemberAddComponent {
 
   protected readonly project = this.config.data!.project;
   protected readonly getFullName = getFullName;
-  protected readonly getInitials = getInitials;
   protected readonly membersForm = inject(FormBuilder).nonNullable.group({
     userIds: [[] as UUID[], Validators.required],
     roleId: [null as UUID | null, Validators.required],

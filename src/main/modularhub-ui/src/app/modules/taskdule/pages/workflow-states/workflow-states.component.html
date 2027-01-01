@@ -22,11 +22,11 @@
       (click)="selectState.emit(row.state.id)"
     >
       @if (canManage()) {
-        <i
+        <app-drag-handle
           cdkDragHandle
-          class="pi pi-bars cursor-grab text-muted"
+          class="cursor-grab"
           [attr.aria-label]="'modules.taskdule.pages.workflow-states.drag' | translate"
-        ></i>
+        />
       }
       <span class="min-w-0 flex-1 truncate text-sm">{{ row.state.name }}</span>
       @if (row.deadEnd) {
@@ -44,20 +44,6 @@
         />
       }
       <app-workflow-state-tags [state]="row.state" />
-    </div>
-  }
-  @if (draftName() !== null) {
-    <div
-      class="flex items-center gap-2 min-h-12 border-b border-l-4 border-l-primary bg-highlight px-3 py-2 text-on-highlight"
-    >
-      <i class="pi pi-plus"></i>
-      <span class="min-w-0 flex-1 truncate text-sm italic">
-        {{ draftName() || ('modules.taskdule.pages.workflow-states.new-state' | translate) }}
-      </span>
-      <p-tag
-        severity="secondary"
-        [value]="'modules.taskdule.pages.workflow-states.draft' | translate"
-      />
     </div>
   }
 </div>

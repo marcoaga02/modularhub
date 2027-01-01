@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
 import { finalize, Observable, tap } from 'rxjs';
+import { EmptyStateComponent } from 'app/core/components/empty-state/empty-state.component';
 import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { HasUnsavedChanges } from 'app/core/routing/unsaved-changes.guard';
 import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
@@ -23,8 +24,9 @@ import {
 import { ProjectMemberService } from 'app/modules/taskdule/api/services/project-member.service';
 import { TaskService } from 'app/modules/taskdule/api/services/task.service';
 import { WorkflowService } from 'app/modules/taskdule/api/services/workflow.service';
+import { TaskActivityComponent } from 'app/modules/taskdule/pages/task-activity/task-activity.component';
 import { TaskPropertiesComponent } from 'app/modules/taskdule/pages/task-properties/task-properties.component';
-import { TaskTextEditorComponent } from 'app/modules/taskdule/pages/task-text-editor/task-text-editor.component';
+import { TextEditorComponent } from 'app/modules/taskdule/pages/text-editor/text-editor.component';
 import { projectTasksUrl } from 'app/modules/taskdule/routing/urls';
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
@@ -41,9 +43,11 @@ type TextField = 'name' | 'description';
     Button,
     Tooltip,
     ClickToEditDirective,
+    EmptyStateComponent,
     SectionTitleComponent,
+    TaskActivityComponent,
     TaskPropertiesComponent,
-    TaskTextEditorComponent,
+    TextEditorComponent,
   ],
   templateUrl: './task-detail.component.html',
   host: {
@@ -68,7 +72,7 @@ export class TaskDetailComponent implements HasUnsavedChanges {
   protected readonly nameMaxLength = TASK_NAME_MAX_LENGTH;
   protected readonly descriptionMaxLength = TASK_DESCRIPTION_MAX_LENGTH;
 
-  private readonly editor = viewChild(TaskTextEditorComponent);
+  private readonly editor = viewChild(TextEditorComponent);
 
   private readonly savedTask = signal<TaskDetailResponse>(this.route.snapshot.data['task']);
   protected readonly workflow = signal<WorkflowResponse>({ states: [], transitions: [] });

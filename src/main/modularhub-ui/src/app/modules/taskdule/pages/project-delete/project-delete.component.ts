@@ -5,6 +5,7 @@ import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
+import { Tooltip } from 'primeng/tooltip';
 import { ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { ProjectService } from 'app/modules/taskdule/api/services/project.service';
 import { matchesProjectName } from 'app/modules/taskdule/pages/project-delete/project-delete.utils';
@@ -15,7 +16,7 @@ export interface ProjectDeleteConfig {
 
 @Component({
   selector: 'app-project-delete',
-  imports: [FormsModule, TranslatePipe, Button, InputText, Message],
+  imports: [FormsModule, TranslatePipe, Button, InputText, Message, Tooltip],
   templateUrl: './project-delete.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })

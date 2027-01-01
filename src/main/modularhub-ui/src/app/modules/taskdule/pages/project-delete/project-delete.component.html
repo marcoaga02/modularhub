@@ -4,7 +4,14 @@
     <h2 class="text-lg font-semibold">
       {{ 'modules.taskdule.pages.project-delete.title' | translate }}
     </h2>
-    <span class="truncate text-sm text-muted" [title]="project.name">{{ project.name }}</span>
+    <span
+      class="truncate text-sm text-muted"
+      [pTooltip]="project.name"
+      [showOnEllipsis]="true"
+      tooltipPosition="bottom"
+      [showDelay]="500"
+      >{{ project.name }}</span
+    >
   </div>
   <p-button
     icon="pi pi-times"

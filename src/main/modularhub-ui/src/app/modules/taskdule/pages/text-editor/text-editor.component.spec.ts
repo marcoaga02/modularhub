@@ -2,19 +2,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgForm, NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
-import { TaskTextEditorComponent } from 'app/modules/taskdule/pages/task-text-editor/task-text-editor.component';
+import { TextEditorComponent } from 'app/modules/taskdule/pages/text-editor/text-editor.component';
 
-describe('TaskTextEditorComponent', () => {
-  let fixture: ComponentFixture<TaskTextEditorComponent>;
+describe('TextEditorComponent', () => {
+  let fixture: ComponentFixture<TextEditorComponent>;
   let saved: string[];
 
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
-    fixture = TestBed.createComponent(TaskTextEditorComponent);
+    fixture = TestBed.createComponent(TextEditorComponent);
     fixture.componentRef.setInput('value', 'Cookie banner');
     fixture.componentRef.setInput('label', 'Name');
     fixture.componentRef.setInput('maxLength', 255);
-    fixture.componentRef.setInput('saving', false);
     saved = [];
     fixture.componentInstance.save.subscribe((text) => saved.push(text));
     await fixture.whenStable();
@@ -56,6 +55,19 @@ describe('TaskTextEditorComponent', () => {
 
     expect(fixture.componentInstance.hasChanges()).toBe(true);
     expect(saved).toEqual([]);
+  });
+
+  it('should not save a text refused by the validation', () => {
+    fixture.componentRef.setInput('validate', (text: string) =>
+      text === 'Taken' ? 'duplicate' : undefined,
+    );
+    type(' Taken ');
+    submit();
+    expect(saved).toEqual([]);
+
+    type('Free');
+    submit();
+    expect(saved).toEqual(['Free']);
   });
 
   it('should save a blank text as empty when it is not required', () => {

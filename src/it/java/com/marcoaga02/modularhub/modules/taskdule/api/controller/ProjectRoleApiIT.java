@@ -64,9 +64,9 @@ class ProjectRoleApiIT extends BaseApiIT {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private ProjectRole admin;
+    private List<ProjectRole> defaultRoles;
 
-    private ProjectRole memberRole;
+    private ProjectRole admin;
 
     private ProjectRole custom;
 
@@ -76,8 +76,8 @@ class ProjectRoleApiIT extends BaseApiIT {
 
     @BeforeEach
     void setUp() {
+        defaultRoles = projectRoleRepository.findAll();
         admin = projectRoleRepository.findByCode("ADMIN").orElseThrow();
-        memberRole = projectRoleRepository.findByTranslatedName(Language.EN, "Member").orElseThrow();
         custom = projectRoleRepository.save(projectRole("custom", ProjectPermission.TASK_CREATE));
         alpha = projectRepository.save(project("ALPHA"));
         mario = userRepository.save(user("mario", Language.IT));
@@ -90,7 +90,7 @@ class ProjectRoleApiIT extends BaseApiIT {
         projectRepository.deleteAll();
         userRepository.deleteAll();
         projectRoleRepository.deleteAll(projectRoleRepository.findAll().stream()
-                .filter(role -> !role.equals(admin) && !role.equals(memberRole))
+                .filter(role -> !defaultRoles.contains(role))
                 .toList());
     }
 
@@ -98,10 +98,11 @@ class ProjectRoleApiIT extends BaseApiIT {
     void getAllProjectRoles_shouldReturnTheAdminFirstWithEveryPermissionAndTheMemberCounts() throws Exception {
         mockMvc.perform(get(ROLES).with(jwtOf(mario.getIdentityId(), TaskdulePermissions.PROJECT_READ)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", contains(admin.getUuid(), memberRole.getUuid(), custom.getUuid())))
-                .andExpect(jsonPath("$[*].admin", contains(true, false, false)))
-                .andExpect(jsonPath("$[*].system", contains(true, false, false)))
-                .andExpect(jsonPath("$[*].memberCount", contains(0, 0, 1)))
+                .andExpect(jsonPath("$[*].translations[?(@.language == 'en')].name",
+                        contains("Administrator", "Coordinator", "Member", "Observer", "custom")))
+                .andExpect(jsonPath("$[*].admin", contains(true, false, false, false, false)))
+                .andExpect(jsonPath("$[*].system", contains(true, false, false, false, false)))
+                .andExpect(jsonPath("$[*].memberCount", contains(0, 0, 0, 0, 1)))
                 .andExpect(jsonPath("$[0].permissions", hasSize(ProjectPermission.values().length)));
     }
 

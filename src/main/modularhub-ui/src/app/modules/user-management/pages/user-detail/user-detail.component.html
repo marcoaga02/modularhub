@@ -1,10 +1,10 @@
 <article class="flex max-h-full min-h-0 flex-col rounded-xl border bg-content">
   <header class="flex shrink-0 items-center gap-3 border-b p-5">
-    <p-avatar
-      [label]="initials()"
-      shape="circle"
+    <app-person-avatar
+      [firstName]="user().firstname"
+      [lastName]="user().lastname"
+      [username]="user().username"
       size="large"
-      class="shrink-0 bg-primary text-on-primary"
     />
     <div class="flex min-w-0 flex-1 flex-col">
       <div class="flex min-w-0 items-center gap-2">
@@ -68,7 +68,6 @@
           <div app-detail-row [label]="'model.user.tax-id-number' | translate">
             <span class="font-mono uppercase">{{ taxIdNumber }}</span>
           </div>
-          ok. l'n
         }
       </dl>
     </section>
@@ -107,8 +106,8 @@
         }
       </div>
       <div class="flex flex-wrap gap-1 text-sm">
-        @for (role of user().roles; track role.id) {
-          <p-tag [value]="role | roleName" severity="secondary" class="border bg-content" />
+        @for (role of roles(); track role.id) {
+          <p-tag [value]="role.label" severity="secondary" class="border bg-content" />
         } @empty {
           <span class="text-muted">
             {{ 'modules.user-management.pages.user-detail.no-roles' | translate }}
@@ -124,13 +123,21 @@
         </app-section-title>
         <dl class="text-sm">
           <div app-detail-row [label]="'model.audit.created-on' | translate">
-            {{ audit.createdOn | localizedDate: 'short' }} ·
-            {{ audit.createdBy ?? ('model.audit.system' | translate) }}
+            {{ audit.createdOn | localizedDate: 'short' }}
+            {{
+              audit.createdBy
+                ? ('model.audit.by' | translate: { author: audit.createdBy })
+                : ('model.audit.by-system' | translate)
+            }}
           </div>
           @if (audit.updatedOn) {
             <div app-detail-row [label]="'model.audit.updated-on' | translate">
-              {{ audit.updatedOn | localizedDate: 'short' }} ·
-              {{ audit.updatedBy ?? ('model.audit.system' | translate) }}
+              {{ audit.updatedOn | localizedDate: 'short' }}
+              {{
+                audit.updatedBy
+                  ? ('model.audit.by' | translate: { author: audit.updatedBy })
+                  : ('model.audit.by-system' | translate)
+              }}
             </div>
           }
         </dl>

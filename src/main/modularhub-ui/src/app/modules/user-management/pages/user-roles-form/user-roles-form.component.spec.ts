@@ -7,6 +7,7 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { of, throwError } from 'rxjs';
 import { Gender, Language, RoleSummary } from 'app/core/api/generated';
 import { UUID } from 'app/core/api/models/uuid';
+import { AccountService } from 'app/core/api/services/account.service';
 import { UserResponse } from 'app/modules/user-management/api/generated';
 import { UserService } from 'app/modules/user-management/api/services/user.service';
 import { UserRolesFormComponent } from 'app/modules/user-management/pages/user-roles-form/user-roles-form.component';
@@ -61,6 +62,7 @@ describe('UserRolesFormComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
+        { provide: AccountService, useValue: { account: () => null } },
         { provide: DynamicDialogConfig, useValue: { data: { user } } },
         { provide: DynamicDialogRef, useValue: ref },
         { provide: UserService, useValue: userService },

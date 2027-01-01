@@ -20,6 +20,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Badge } from 'primeng/badge';
 import { Tag } from 'primeng/tag';
 import { UUID } from 'app/core/api/models/uuid';
+import { DragHandleComponent } from 'app/core/components/drag-handle/drag-handle.component';
 import { WorkflowStateResponse, WorkflowTransition } from 'app/modules/taskdule/api/generated';
 import { stateTransitions } from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
 import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-state-tags/workflow-state-tags.component';
@@ -34,10 +35,13 @@ import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-
     TranslatePipe,
     Badge,
     Tag,
+    DragHandleComponent,
     WorkflowStateTagsComponent,
   ],
   templateUrl: './workflow-states.component.html',
-  host: { class: 'flex max-h-[40rem] flex-col overflow-hidden rounded-xl border bg-content' },
+  host: {
+    class: 'flex max-h-[40rem] flex-col lg:max-h-none overflow-hidden rounded-xl border bg-content',
+  },
 })
 export class WorkflowStatesComponent {
   private readonly injector = inject(Injector);
@@ -46,7 +50,6 @@ export class WorkflowStatesComponent {
   readonly transitions = input.required<WorkflowTransition[]>();
   readonly canManage = input.required<boolean>();
   readonly selectedId = input<UUID>();
-  readonly draftName = input<string | null>(null);
   readonly selectState = output<UUID>();
   readonly reorder = output<WorkflowStateResponse[]>();
 

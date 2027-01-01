@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AutoFocus } from 'primeng/autofocus';
+import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
@@ -16,13 +17,16 @@ import { stateNameError } from 'app/modules/taskdule/pages/workflow-state-create
     FormsModule,
     TranslatePipe,
     AutoFocus,
+    Avatar,
     Button,
     InputText,
     Message,
     WorkflowStateCreateSwitchesComponent,
   ],
   templateUrl: './workflow-state-create.component.html',
-  host: { class: 'flex max-h-[40rem] flex-col overflow-hidden rounded-xl border bg-content' },
+  host: {
+    class: 'flex max-h-[40rem] flex-col lg:max-h-none overflow-hidden rounded-xl border bg-content',
+  },
 })
 export class WorkflowStateCreateComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);
