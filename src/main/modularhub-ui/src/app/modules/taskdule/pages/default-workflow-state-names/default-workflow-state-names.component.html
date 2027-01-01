@@ -1,4 +1,4 @@
-@for (language of languages(); track language; let first = $first) {
+@for (language of languages(); track language) {
   <div class="flex flex-col gap-2 px-4 py-3">
     <div class="flex items-center gap-2">
       <span
@@ -9,11 +9,19 @@
       <span class="text-sm text-muted">{{ 'model.language.' + language | translate }}</span>
     </div>
     @if (readonly()) {
-      <span class="truncate">{{ names()[language] }}</span>
+      <span
+        class="block truncate"
+        [pTooltip]="'general.click-to-edit' | translate"
+        tooltipPosition="bottom"
+        [showDelay]="500"
+        (appClickToEdit)="onNameClick(language)"
+      >
+        {{ names()[language] }}
+      </span>
     } @else {
       <input
         pInputText
-        [pAutoFocus]="first"
+        [pAutoFocus]="language === focusedLanguage()"
         [ngModel]="names()[language]"
         maxlength="50"
         [invalid]="!!errors()[language]"

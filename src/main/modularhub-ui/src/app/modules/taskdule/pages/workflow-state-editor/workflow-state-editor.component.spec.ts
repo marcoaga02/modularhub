@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
-import { InputText } from 'primeng/inputtext';
 import { UUID } from 'app/core/api/models/uuid';
+import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
 import { WorkflowStateResponse, WorkflowTransition } from 'app/modules/taskdule/api/generated';
+import { TextEditorComponent } from 'app/modules/taskdule/pages/text-editor/text-editor.component';
 import {
   WorkflowStateEditorComponent,
   WorkflowStateUpdate,
@@ -14,9 +14,6 @@ import { WorkflowStateSwitchesComponent } from 'app/modules/taskdule/pages/workf
 import { WorkflowStateTransitionsComponent } from 'app/modules/taskdule/pages/workflow-state-transitions/workflow-state-transitions.component';
 
 describe('WorkflowStateEditorComponent', () => {
-  const EDIT = 'pi pi-pencil';
-  const CONFIRM = 'pi pi-check';
-  const CANCEL = 'pi pi-times';
   const DELETE = 'pi pi-trash';
   const todo = stateWith('To do', true);
   const doing = stateWith('Doing');
@@ -52,16 +49,15 @@ describe('WorkflowStateEditorComponent', () => {
     await fixture.whenStable();
   }
 
-  function nameInput() {
-    return fixture.debugElement.query(By.directive(InputText));
+  function nameEditor(): TextEditorComponent | undefined {
+    return fixture.debugElement.query(By.directive(TextEditorComponent))?.componentInstance;
   }
 
-  function nameModel(): NgModel {
-    return nameInput().injector.get(NgModel);
-  }
-
-  async function typeName(name: string) {
-    nameModel().viewToModelUpdate(name);
+  async function startRename() {
+    fixture.debugElement
+      .query(By.directive(ClickToEditDirective))
+      .injector.get(ClickToEditDirective)
+      .appClickToEdit.emit();
     await fixture.whenStable();
   }
 
@@ -89,24 +85,10 @@ describe('WorkflowStateEditorComponent', () => {
   describe('rename', () => {
     beforeEach(() => setUp(doing));
 
-    async function startRename() {
-      click(EDIT);
-      await fixture.whenStable();
-    }
-
-    it('should show the name field only after asking to rename', async () => {
-      expect(nameInput()).toBeNull();
-
+    it('should rename the state keeping its flags', async () => {
       await startRename();
 
-      expect(nameModel().value).toBe('Doing');
-    });
-
-    it('should rename the state with the typed name when confirmed', async () => {
-      await startRename();
-      await typeName('  In progress ');
-
-      click(CONFIRM);
+      nameEditor()!.save.emit('In progress');
 
       expect(updates).toEqual([
         {
@@ -116,78 +98,44 @@ describe('WorkflowStateEditorComponent', () => {
       ]);
     });
 
-    it('should rename the state on enter', async () => {
+    it('should close the name field only once the state is renamed', async () => {
       await startRename();
-      await typeName('In progress');
-
-      nameInput().triggerEventHandler('keydown.enter');
-
-      expect(updates).toHaveLength(1);
-    });
-
-    it('should close the name field once the state is renamed', async () => {
-      await startRename();
+      nameEditor()!.save.emit('In progress');
+      await fixture.whenStable();
+      expect(nameEditor()).toBeDefined();
 
       fixture.componentRef.setInput('state', { ...doing, name: 'In progress' });
       await fixture.whenStable();
 
-      expect(nameInput()).toBeNull();
+      expect(nameEditor()).toBeUndefined();
     });
 
-    it('should discard the typed name when cancelled', async () => {
+    it('should close the name field when cancelled', async () => {
       await startRename();
-      await typeName('In progress');
 
-      click(CANCEL);
+      nameEditor()!.cancelled.emit();
       await fixture.whenStable();
-      expect(nameInput()).toBeNull();
 
-      await startRename();
-      expect(nameModel().value).toBe('Doing');
+      expect(nameEditor()).toBeUndefined();
       expect(updates).toEqual([]);
     });
 
-    it('should discard the typed name on escape', async () => {
+    it('should refuse only the name of another state', async () => {
       await startRename();
-      await typeName('In progress');
+      const validate = nameEditor()!.validate()!;
 
-      nameInput().triggerEventHandler('keydown.escape');
-      await fixture.whenStable();
-      expect(nameInput()).toBeNull();
-
-      await startRename();
-      expect(nameModel().value).toBe('Doing');
-    });
-
-    it('should not rename the state with the name of another one', async () => {
-      await startRename();
-      await typeName('done');
-
-      nameInput().triggerEventHandler('keydown.enter');
-
-      expect(updates).toEqual([]);
-      expect(button(CONFIRM).disabled).toBe(true);
-    });
-
-    it('should not rename the state with a blank name', async () => {
-      await startRename();
-      await typeName('  ');
-
-      nameInput().triggerEventHandler('keydown.enter');
-
-      expect(updates).toEqual([]);
+      expect(validate('done')).toBeDefined();
+      expect(validate('doing')).toBeUndefined();
+      expect(validate('In progress')).toBeUndefined();
     });
 
     it('should discard the rename when another state is shown', async () => {
       await startRename();
-      await typeName('In progress');
 
       fixture.componentRef.setInput('state', done);
       await fixture.whenStable();
-      expect(nameInput()).toBeNull();
 
-      await startRename();
-      expect(nameModel().value).toBe('Done');
+      expect(nameEditor()).toBeUndefined();
     });
   });
 

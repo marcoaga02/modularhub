@@ -213,6 +213,7 @@
         "save": "Save"
       }
     },
+    "click-to-edit": "Click to edit",
     "error": "Error",
     "logout": {
       "label": "Logout"
@@ -310,7 +311,6 @@
           "names": "State name"
         },
         "default-workflow-state-editor": {
-          "edit-names": "Edit",
           "names": "State name"
         },
         "joinable-project-card": {
@@ -535,7 +535,6 @@
         },
         "task-detail": {
           "add-description": "Add description",
-          "click-to-edit": "Click to edit",
           "delete": {
             "message": "The task will no longer be visible in the project. Continue?",
             "title": "Delete task"
@@ -611,12 +610,7 @@
             "last-final": "The only final state cannot be deleted"
           },
           "edit-state": "Edit state",
-          "name": "State name",
-          "rename": {
-            "cancel": "Discard the name change",
-            "confirm": "Confirm the new name",
-            "start": "Edit the name"
-          }
+          "name": "State name"
         },
         "workflow-state-switches": {
           "final": "Final state",

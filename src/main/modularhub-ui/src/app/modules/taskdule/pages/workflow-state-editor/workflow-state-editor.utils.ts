@@ -5,11 +5,6 @@ export interface SwitchRule {
   hint: string;
 }
 
-export function renamedTo(name: string, typed: string): string | undefined {
-  const newName = typed.trim();
-  return newName && newName !== name ? newName : undefined;
-}
-
 export function stateRequest(
   state: WorkflowStateResponse,
   changes: Partial<WorkflowStateRequest>,

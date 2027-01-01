@@ -14,7 +14,6 @@ describe('TextEditorComponent', () => {
     fixture.componentRef.setInput('value', 'Cookie banner');
     fixture.componentRef.setInput('label', 'Name');
     fixture.componentRef.setInput('maxLength', 255);
-    fixture.componentRef.setInput('saving', false);
     saved = [];
     fixture.componentInstance.save.subscribe((text) => saved.push(text));
     await fixture.whenStable();
@@ -56,6 +55,19 @@ describe('TextEditorComponent', () => {
 
     expect(fixture.componentInstance.hasChanges()).toBe(true);
     expect(saved).toEqual([]);
+  });
+
+  it('should not save a text refused by the validation', () => {
+    fixture.componentRef.setInput('validate', (text: string) =>
+      text === 'Taken' ? 'duplicate' : undefined,
+    );
+    type(' Taken ');
+    submit();
+    expect(saved).toEqual([]);
+
+    type('Free');
+    submit();
+    expect(saved).toEqual(['Free']);
   });
 
   it('should save a blank text as empty when it is not required', () => {

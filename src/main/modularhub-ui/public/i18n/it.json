@@ -213,6 +213,7 @@
         "save": "Salva"
       }
     },
+    "click-to-edit": "Clicca per modificare",
     "error": "Errore",
     "logout": {
       "label": "Esci"
@@ -310,7 +311,6 @@
           "names": "Nome dello stato"
         },
         "default-workflow-state-editor": {
-          "edit-names": "Modifica",
           "names": "Nome dello stato"
         },
         "joinable-project-card": {
@@ -535,7 +535,6 @@
         },
         "task-detail": {
           "add-description": "Aggiungi descrizione",
-          "click-to-edit": "Clicca per modificare",
           "delete": {
             "message": "Il task non sarà più visibile nel progetto. Continuare?",
             "title": "Elimina task"
@@ -611,12 +610,7 @@
             "last-final": "L'unico stato finale non si può eliminare"
           },
           "edit-state": "Modifica stato",
-          "name": "Nome dello stato",
-          "rename": {
-            "cancel": "Annulla la modifica del nome",
-            "confirm": "Conferma il nuovo nome",
-            "start": "Modifica il nome"
-          }
+          "name": "Nome dello stato"
         },
         "workflow-state-switches": {
           "final": "Stato finale",

@@ -4,7 +4,6 @@ import {
   deleteBlockedReason,
   finalSwitchRule,
   initialSwitchRule,
-  renamedTo,
   stateRequest,
 } from 'app/modules/taskdule/pages/workflow-state-editor/workflow-state-editor.utils';
 
@@ -23,24 +22,6 @@ describe('workflow state editor utils', () => {
   const done = stateWith('Done', false, true);
   const cancelled = stateWith('Cancelled', false, true);
   const states = [todo, doing, review, done];
-
-  describe('renamedTo', () => {
-    it('should return the typed name without surrounding spaces', () => {
-      expect(renamedTo('Doing', '  In progress ')).toBe('In progress');
-    });
-
-    it('should return a name that only changes the case', () => {
-      expect(renamedTo('doing', 'Doing')).toBe('Doing');
-    });
-
-    it('should return nothing when the name does not change', () => {
-      expect(renamedTo('Doing', ' Doing ')).toBeUndefined();
-    });
-
-    it('should return nothing when the typed name is blank', () => {
-      expect(renamedTo('Doing', '   ')).toBeUndefined();
-    });
-  });
 
   describe('stateRequest', () => {
     it('should copy name and flags of the state without its id', () => {

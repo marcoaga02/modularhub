@@ -2,7 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { AutoFocus } from 'primeng/autofocus';
 import { InputText } from 'primeng/inputtext';
+import { ClickToEditDirective } from 'app/core/utils/directives/click-to-edit.directive';
 import { DefaultWorkflowStateNamesComponent } from 'app/modules/taskdule/pages/default-workflow-state-names/default-workflow-state-names.component';
 
 describe('DefaultWorkflowStateNamesComponent', () => {
@@ -37,5 +39,26 @@ describe('DefaultWorkflowStateNamesComponent', () => {
     await fixture.whenStable();
 
     expect(inputs()).toEqual([]);
+  });
+
+  it('should ask to edit the names and focus the clicked one', async () => {
+    let asked = 0;
+    fixture.componentInstance.edit.subscribe(() => asked++);
+    fixture.componentRef.setInput('readonly', true);
+    await fixture.whenStable();
+
+    fixture.debugElement
+      .queryAll(By.directive(ClickToEditDirective))[1]
+      .injector.get(ClickToEditDirective)
+      .appClickToEdit.emit();
+    fixture.componentRef.setInput('readonly', false);
+    await fixture.whenStable();
+
+    expect(asked).toBe(1);
+    expect(
+      fixture.debugElement
+        .queryAll(By.directive(AutoFocus))
+        .map((debug) => debug.injector.get(AutoFocus).autofocus),
+    ).toEqual([false, true]);
   });
 });

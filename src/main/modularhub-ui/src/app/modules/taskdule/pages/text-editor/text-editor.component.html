@@ -10,40 +10,47 @@
       [maxlength]="maxLength()"
       [(ngModel)]="draft"
     ></textarea>
+    <div class="flex shrink-0 flex-wrap items-center gap-3">
+      <ng-container [ngTemplateOutlet]="buttons" />
+      <span class="text-xs text-muted">{{ draft().length }} / {{ maxLength() }}</span>
+    </div>
   } @else {
     <div class="flex flex-col gap-1.5">
-      <input
-        pInputText
-        name="text"
-        [pAutoFocus]="true"
-        [attr.aria-label]="label()"
-        [maxlength]="maxLength()"
-        [invalid]="missing()"
-        [(ngModel)]="draft"
-      />
-      @if (missing()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          pInputText
+          name="text"
+          class="min-w-48 flex-1"
+          [pAutoFocus]="true"
+          [attr.aria-label]="label()"
+          [maxlength]="maxLength()"
+          [invalid]="!!error()"
+          [(ngModel)]="draft"
+          (keydown.escape)="onEscape()"
+        />
+        <ng-container [ngTemplateOutlet]="buttons" />
+      </div>
+      @if (error(); as error) {
         <p-message severity="error" size="small" variant="simple">
-          {{ 'modules.taskdule.pages.task-form.errors.required' | translate }}
+          {{ error | translate }}
         </p-message>
       }
     </div>
   }
-  <div class="flex shrink-0 flex-wrap items-center gap-3">
-    <p-button
-      type="submit"
-      size="small"
-      [label]="'general.button.label.save' | translate"
-      [loading]="saving()"
-      [disabled]="!canSave()"
-    />
-    <p-button
-      size="small"
-      severity="secondary"
-      [outlined]="true"
-      [label]="'general.button.label.cancel' | translate"
-      [disabled]="saving()"
-      (onClick)="cancelled.emit()"
-    />
-    <span class="text-xs text-muted">{{ draft().length }} / {{ maxLength() }}</span>
-  </div>
 </form>
+
+<ng-template #buttons>
+  <p-button
+    type="submit"
+    [label]="'general.button.label.save' | translate"
+    [loading]="saving()"
+    [disabled]="!canSave()"
+  />
+  <p-button
+    severity="secondary"
+    [outlined]="true"
+    [label]="'general.button.label.cancel' | translate"
+    [disabled]="saving()"
+    (onClick)="cancelled.emit()"
+  />
+</ng-template>
