@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
@@ -118,6 +119,18 @@ describe('WorkflowStateEditorComponent', () => {
 
       expect(nameEditor()).toBeUndefined();
       expect(updates).toEqual([]);
+    });
+
+    it('should have changes only while the typed name is different', async () => {
+      await startRename();
+      expect(fixture.componentInstance.hasChanges()).toBe(false);
+
+      fixture.debugElement
+        .query(By.directive(NgModel))
+        .injector.get(NgModel)
+        .viewToModelUpdate('In progress');
+
+      expect(fixture.componentInstance.hasChanges()).toBe(true);
     });
 
     it('should refuse only the name of another state', async () => {

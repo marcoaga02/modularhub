@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Tooltip } from 'primeng/tooltip';
 import { AccountService } from 'app/core/api/services/account.service';
 import { PersonAvatarComponent } from 'app/core/components/person-avatar/person-avatar.component';
 import { isCurrentAccount } from 'app/core/utils/functions/account.utils';
@@ -8,7 +9,7 @@ import { TaskUserResponse } from 'app/modules/taskdule/api/generated';
 
 @Component({
   selector: 'app-task-assignee',
-  imports: [TranslatePipe, PersonAvatarComponent],
+  imports: [TranslatePipe, Tooltip, PersonAvatarComponent],
   templateUrl: './task-assignee.component.html',
   host: { class: 'flex min-w-0 items-center gap-2' },
 })

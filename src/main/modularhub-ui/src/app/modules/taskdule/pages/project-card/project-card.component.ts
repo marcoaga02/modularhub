@@ -4,12 +4,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { MenuItem } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
+import { Tooltip } from 'primeng/tooltip';
 import { ProjectPermission, ProjectResponse } from 'app/modules/taskdule/api/generated';
 import { projectTasksUrl } from 'app/modules/taskdule/routing/urls';
 
 @Component({
   selector: 'app-project-card',
-  imports: [RouterLink, TranslatePipe, Button, Menu],
+  imports: [RouterLink, TranslatePipe, Button, Menu, Tooltip],
   templateUrl: './project-card.component.html',
   host: {
     class:

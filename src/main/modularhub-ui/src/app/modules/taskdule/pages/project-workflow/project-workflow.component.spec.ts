@@ -430,6 +430,37 @@ describe('ProjectWorkflowComponent', () => {
     });
   });
 
+  describe('unsaved name', () => {
+    beforeEach(async () => {
+      await setUp();
+      vi.spyOn(editorPanel(), 'hasChanges').mockReturnValue(true);
+    });
+
+    it('should have unsaved changes while the name of the state is changed', () => {
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('should show another state only once the changes are discarded', async () => {
+      await select(doing);
+      expect(editorPanel().state()).toBe(todo);
+
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
+      await fixture.whenStable();
+
+      expect(editorPanel().state()).toBe(doing);
+    });
+
+    it('should open the creation only once the changes are discarded', async () => {
+      await startCreation();
+      expect(createPanel()).toBeUndefined();
+
+      confirmDialog.confirmDiscardChanges.mock.lastCall![0]();
+      await fixture.whenStable();
+
+      expect(createPanel()).toBeDefined();
+    });
+  });
+
   describe('transitions', () => {
     beforeEach(() => setUp());
 

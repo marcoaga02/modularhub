@@ -24,7 +24,9 @@ import { stateNameError } from 'app/modules/taskdule/pages/workflow-state-create
     WorkflowStateCreateSwitchesComponent,
   ],
   templateUrl: './workflow-state-create.component.html',
-  host: { class: 'flex max-h-[40rem] flex-col overflow-hidden rounded-xl border bg-content' },
+  host: {
+    class: 'flex max-h-[40rem] flex-col lg:max-h-none overflow-hidden rounded-xl border bg-content',
+  },
 })
 export class WorkflowStateCreateComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);

@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
@@ -39,7 +39,9 @@ export interface WorkflowStateUpdate {
     WorkflowStateWarningsComponent,
   ],
   templateUrl: './workflow-state-editor.component.html',
-  host: { class: 'flex max-h-[40rem] flex-col overflow-hidden rounded-xl border bg-content' },
+  host: {
+    class: 'flex max-h-[40rem] flex-col lg:max-h-none overflow-hidden rounded-xl border bg-content',
+  },
 })
 export class WorkflowStateEditorComponent {
   readonly state = input.required<WorkflowStateResponse>();
@@ -49,10 +51,13 @@ export class WorkflowStateEditorComponent {
   readonly remove = output<WorkflowStateResponse>();
   readonly transitionsChange = output<WorkflowTransition[]>();
 
+  private readonly nameEditor = viewChild(TextEditorComponent);
+
   protected readonly nameMaxLength = 50;
 
   private readonly stateName = computed(() => this.state().name);
   protected readonly editing = linkedSignal({ source: this.stateName, computation: () => false });
+  readonly hasChanges = computed(() => this.nameEditor()?.hasChanges() ?? false);
   protected readonly deleteReason = computed(() =>
     deleteBlockedReason(this.state(), this.states()),
   );

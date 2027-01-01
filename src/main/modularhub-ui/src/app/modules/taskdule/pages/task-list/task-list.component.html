@@ -135,7 +135,14 @@
               >
                 {{ task.key }}
               </a>
-              <span class="truncate" [title]="task.name">{{ task.name }}</span>
+              <span
+                class="truncate"
+                [pTooltip]="task.name"
+                [showOnEllipsis]="true"
+                tooltipPosition="bottom"
+                [showDelay]="500"
+                >{{ task.name }}</span
+              >
             </div>
           </td>
           <td class="max-w-0">

@@ -17,7 +17,7 @@
         />
       }
     </div>
-    @if (canManage() && !loading()) {
+    @if (canManage()) {
       <p-button
         [label]="'modules.taskdule.pages.project-workflow.new-state' | translate"
         [disabled]="creating()"
@@ -26,14 +26,18 @@
     }
   </div>
 
-  <p-message severity="info" icon="pi pi-info-circle">
-    {{ 'modules.taskdule.pages.default-workflow.notice' | translate }}
-  </p-message>
+  @if (canManage()) {
+    <p-message severity="info" icon="pi pi-info-circle" class="animate-none">
+      {{ 'modules.taskdule.pages.default-workflow.notice' | translate }}
+    </p-message>
+  }
 
   @if (loading()) {
     <app-workflow-skeleton />
   } @else {
-    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+    <div
+      class="grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch"
+    >
       <app-workflow-states
         [states]="localizedStates()"
         [transitions]="workflow().transitions"

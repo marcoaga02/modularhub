@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PrimeTemplate, TreeNode } from 'primeng/api';
 import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
+import { Tooltip } from 'primeng/tooltip';
 import { Tree } from 'primeng/tree';
 import { forkJoin } from 'rxjs';
 import { PermissionGroup, RoleResponse } from 'app/core/api/generated';
@@ -50,6 +51,7 @@ function toScopeNode(group: RoleGroup, expanded: boolean): ScopeNode {
     TranslatePipe,
     Badge,
     Button,
+    Tooltip,
     Tree,
     PrimeTemplate,
     TemplateItemDirective,

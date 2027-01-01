@@ -4,7 +4,14 @@
     <h2 class="text-lg font-semibold">
       {{ 'modules.taskdule.pages.workflow-state-delete.title' | translate }}
     </h2>
-    <span class="truncate text-sm text-muted" [title]="state.name">{{ state.name }}</span>
+    <span
+      class="truncate text-sm text-muted"
+      [pTooltip]="state.name"
+      [showOnEllipsis]="true"
+      tooltipPosition="bottom"
+      [showDelay]="500"
+      >{{ state.name }}</span
+    >
   </div>
   <p-button
     icon="pi pi-times"

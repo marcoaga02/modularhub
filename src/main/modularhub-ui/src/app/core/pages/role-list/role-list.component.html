@@ -41,15 +41,19 @@
             @if (node.data.system) {
               <i
                 class="pi pi-lock shrink-0 text-xs text-muted"
-                [attr.title]="'core.pages.role-list.system' | translate"
+                [pTooltip]="'core.pages.role-list.system' | translate"
+                tooltipPosition="bottom"
+                [showDelay]="500"
               ></i>
             }
             <span
               class="ml-auto flex shrink-0 items-center gap-1 pl-1.5 text-xs text-muted"
-              [attr.title]="
+              [pTooltip]="
                 'core.pages.role-list.users-count.' + (node.data.userCount === 1 ? 'one' : 'other')
                   | translate: { count: node.data.userCount }
               "
+              tooltipPosition="bottom"
+              [showDelay]="500"
             >
               <i class="pi pi-users text-xs"></i>{{ node.data.userCount }}
             </span>

@@ -52,7 +52,7 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
   ],
   templateUrl: './project-workflow.component.html',
   host: {
-    class: 'flex flex-col gap-6',
+    class: 'flex flex-col gap-6 lg:h-full',
     '(window:beforeunload)': 'onBeforeUnload($event)',
   },
 })
@@ -69,6 +69,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
 
   private readonly statesComponent = viewChild(WorkflowStatesComponent);
   private readonly createComponent = viewChild(WorkflowStateCreateComponent);
+  private readonly editorComponent = viewChild(WorkflowStateEditorComponent);
 
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -87,7 +88,10 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return this.createComponent()?.hasChanges() ?? false;
+    return (
+      (this.createComponent()?.hasChanges() ?? false) ||
+      (this.editorComponent()?.hasChanges() ?? false)
+    );
   }
 
   protected loadWorkflow() {
@@ -103,7 +107,7 @@ export class ProjectWorkflowComponent implements HasUnsavedChanges {
   }
 
   protected onAddClick() {
-    this.creating.set(true);
+    this.confirmDialog.confirmLeave(this.hasUnsavedChanges(), () => this.creating.set(true));
   }
 
   protected onSelectState(id: UUID) {

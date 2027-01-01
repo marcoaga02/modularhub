@@ -17,6 +17,7 @@ import { DialogService } from 'primeng/dynamicdialog';
 import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
+import { Tooltip } from 'primeng/tooltip';
 import {
   catchError,
   debounceTime,
@@ -87,6 +88,7 @@ const FILTER_DEBOUNCE_MS = 200;
     SelectButton,
     Skeleton,
     TableModule,
+    Tooltip,
     DragHandleComponent,
     EmptyStateComponent,
     ItemCountComponent,

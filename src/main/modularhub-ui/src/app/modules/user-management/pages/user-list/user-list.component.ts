@@ -10,6 +10,7 @@ import { InputText } from 'primeng/inputtext';
 import { Skeleton } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
+import { Tooltip } from 'primeng/tooltip';
 import { catchError, debounceTime, EMPTY, Subject, switchMap } from 'rxjs';
 import { HttpHeader } from 'app/core/api/http-header';
 import { UUID } from 'app/core/api/models/uuid';
@@ -56,6 +57,7 @@ const SKELETON_ROWS = 8;
     Skeleton,
     TableModule,
     Tag,
+    Tooltip,
     TemplateItemDirective,
     ItemCountComponent,
     LoadErrorComponent,

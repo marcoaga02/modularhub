@@ -53,7 +53,7 @@ import { injectWriteQueue } from 'app/modules/taskdule/utils/functions/write-que
   ],
   templateUrl: './default-workflow.component.html',
   host: {
-    class: 'flex flex-col gap-6',
+    class: 'flex flex-col gap-6 lg:h-full',
     '(window:beforeunload)': 'onBeforeUnload($event)',
   },
 })

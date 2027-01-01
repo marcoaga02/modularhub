@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Button } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Select } from 'primeng/select';
+import { Tooltip } from 'primeng/tooltip';
 import { UUID } from 'app/core/api/models/uuid';
 import { WorkflowResponse, WorkflowStateResponse } from 'app/modules/taskdule/api/generated';
 import {
@@ -18,7 +19,7 @@ export interface WorkflowStateDeleteConfig {
 
 @Component({
   selector: 'app-workflow-state-delete',
-  imports: [FormsModule, TranslatePipe, Button, Select],
+  imports: [FormsModule, TranslatePipe, Button, Select, Tooltip],
   templateUrl: './workflow-state-delete.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
