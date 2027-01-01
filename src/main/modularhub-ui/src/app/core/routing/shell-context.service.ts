@@ -28,7 +28,6 @@ export class ShellContextService {
       filter((event) => event instanceof NavigationEnd),
       map(() => this.findContext()),
     ),
-    { initialValue: this.findContext() },
   );
 
   private findContext(): ActiveShellContext | undefined {
