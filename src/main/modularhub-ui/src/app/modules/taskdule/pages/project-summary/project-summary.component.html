@@ -18,11 +18,10 @@
           <span class="text-xs text-muted">
             {{ 'modules.taskdule.pages.project-summary.' + item.key | translate }}
             @if (item.key === 'tasks' && closedTasks()) {
-              ·
-              {{
+              ({{
                 'modules.taskdule.pages.project-summary.closed.' +
                   (closedTasks() === 1 ? 'one' : 'other') | translate: { count: closedTasks() }
-              }}
+              }})
             }
           </span>
         </div>

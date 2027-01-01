@@ -123,13 +123,21 @@
         </app-section-title>
         <dl class="text-sm">
           <div app-detail-row [label]="'model.audit.created-on' | translate">
-            {{ audit.createdOn | localizedDate: 'short' }} ·
-            {{ audit.createdBy ?? ('model.audit.system' | translate) }}
+            {{ audit.createdOn | localizedDate: 'short' }}
+            {{
+              audit.createdBy
+                ? ('model.audit.by' | translate: { author: audit.createdBy })
+                : ('model.audit.by-system' | translate)
+            }}
           </div>
           @if (audit.updatedOn) {
             <div app-detail-row [label]="'model.audit.updated-on' | translate">
-              {{ audit.updatedOn | localizedDate: 'short' }} ·
-              {{ audit.updatedBy ?? ('model.audit.system' | translate) }}
+              {{ audit.updatedOn | localizedDate: 'short' }}
+              {{
+                audit.updatedBy
+                  ? ('model.audit.by' | translate: { author: audit.updatedBy })
+                  : ('model.audit.by-system' | translate)
+              }}
             </div>
           }
         </dl>

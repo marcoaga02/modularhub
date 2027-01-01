@@ -238,9 +238,10 @@
       "language": "Lingua"
     },
     "audit": {
+      "by": "da {{author}}",
+      "by-system": "dal sistema",
       "created-by": "Creato da",
       "created-on": "Creato il",
-      "system": "Sistema",
       "updated-by": "Modificato da",
       "updated-on": "Modificato il"
     },

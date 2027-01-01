@@ -10,6 +10,7 @@ import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { UUID } from 'app/core/api/models/uuid';
 import { AccountService } from 'app/core/api/services/account.service';
+import { LabelBadgeComponent } from 'app/core/components/label-badge/label-badge.component';
 import { requiredText } from 'app/core/utils/functions/form.utils';
 import {
   ProjectMemberResponse,
@@ -45,6 +46,7 @@ export interface TaskFormConfig {
     Message,
     Select,
     Textarea,
+    LabelBadgeComponent,
     TaskAssigneeComponent,
     TaskPriorityComponent,
   ],

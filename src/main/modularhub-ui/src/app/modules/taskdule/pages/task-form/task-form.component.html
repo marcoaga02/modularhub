@@ -3,7 +3,7 @@
     <h2 class="text-lg font-semibold">
       {{ 'modules.taskdule.pages.task-form.title' | translate }}
     </h2>
-    <span class="truncate text-sm text-muted">{{ project.code }} · {{ project.name }}</span>
+    <app-label-badge class="text-sm text-muted" [label]="project.name" [badge]="project.code" />
   </div>
   <p-button
     icon="pi pi-times"

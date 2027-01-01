@@ -17,7 +17,7 @@
       }}
     </h2>
     @if (userEdited(); as user) {
-      <span class="truncate text-sm text-muted">{{ fullName() }} · {{ user.username }}</span>
+      <span class="truncate text-sm text-muted">{{ fullName() }} ({{ user.username }})</span>
     }
   </div>
   @if (!loading()) {
