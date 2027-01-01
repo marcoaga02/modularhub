@@ -7,7 +7,7 @@
       class="shrink-0 bg-primary text-on-primary"
     />
     <div class="flex min-w-0 flex-1 flex-col">
-      <span class="text-xs text-muted">{{ 'core.pages.account-detail.title' | translate }}</span>
+      <span class="text-sm text-muted">{{ 'core.pages.account-detail.title' | translate }}</span>
       <h2 class="truncate text-lg font-semibold">{{ fullName() }}</h2>
     </div>
     <p-button
@@ -62,10 +62,6 @@
           {{ account.username }}
         </div>
       </dl>
-      <p class="mt-1 flex items-center gap-2 text-xs text-muted">
-        <i class="pi pi-info-circle text-xs"></i>
-        {{ 'core.pages.account-detail.managed-by-admin' | translate }}
-      </p>
     </section>
 
     <section class="flex flex-col gap-3">
@@ -84,6 +80,7 @@
         <p-select
           inputId="language"
           class="w-40 shrink-0"
+          size="small"
           appendTo="body"
           [options]="languages"
           [ngModel]="language()"
@@ -113,7 +110,8 @@
         </div>
         <p-button
           icon="pi pi-lock"
-          severity="warn"
+          severity="secondary"
+          size="small"
           class="shrink-0"
           [outlined]="true"
           [label]="'core.pages.account-detail.change-password.label' | translate"

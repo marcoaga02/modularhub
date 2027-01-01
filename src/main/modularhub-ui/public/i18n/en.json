@@ -38,7 +38,6 @@
           "label": "Change password"
         },
         "language-hint": "Applied immediately, no need to save.",
-        "managed-by-admin": "These details can only be changed by an administrator.",
         "personal-details": "Personal details",
         "preferences": "Preferences",
         "security": "Security",
