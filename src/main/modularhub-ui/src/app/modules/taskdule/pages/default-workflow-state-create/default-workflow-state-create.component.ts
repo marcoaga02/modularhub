@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { ConfirmDialogService } from 'app/core/utils/services/confirm-dialog.service';
 import {
@@ -20,6 +21,7 @@ import { WorkflowStateCreateSwitchesComponent } from 'app/modules/taskdule/pages
   selector: 'app-default-workflow-state-create',
   imports: [
     TranslatePipe,
+    Avatar,
     Button,
     DefaultWorkflowStateNamesComponent,
     WorkflowStateCreateSwitchesComponent,

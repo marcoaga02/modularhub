@@ -631,9 +631,7 @@
           "unreachable": "Not initial and no state leads here: no task can reach it"
         },
         "workflow-states": {
-          "draft": "Draft",
           "drag": "Drag to reorder",
-          "new-state": "New state",
           "title": "States"
         }
       },

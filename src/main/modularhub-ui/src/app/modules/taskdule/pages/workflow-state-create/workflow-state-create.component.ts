@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AutoFocus } from 'primeng/autofocus';
+import { Avatar } from 'primeng/avatar';
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
@@ -16,6 +17,7 @@ import { stateNameError } from 'app/modules/taskdule/pages/workflow-state-create
     FormsModule,
     TranslatePipe,
     AutoFocus,
+    Avatar,
     Button,
     InputText,
     Message,

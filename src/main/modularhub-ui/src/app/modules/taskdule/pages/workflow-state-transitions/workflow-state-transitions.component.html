@@ -1,4 +1,4 @@
-<div class="flex shrink-0 flex-wrap items-center justify-between gap-3 px-6 pt-4">
+<div class="flex flex-wrap items-center justify-between gap-3">
   <h3 class="font-semibold">
     {{ 'modules.taskdule.pages.project-workflow.transitions.title' | translate }}
   </h3>
@@ -15,9 +15,9 @@
   </p-selectbutton>
 </div>
 
-<div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 py-4">
+<div class="flex flex-col gap-1">
   @for (option of options(); track option.state.id) {
-    <div class="flex items-center gap-2">
+    <div class="flex min-h-8 items-center gap-2">
       <p-checkbox
         [inputId]="'transition-' + option.state.id"
         [binary]="true"

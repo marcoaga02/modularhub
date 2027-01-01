@@ -89,7 +89,6 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
   protected readonly listSelectedId = computed(() =>
     this.creating() ? undefined : this.shown()?.id,
   );
-  protected readonly draftName = computed(() => (this.creating() ? '' : null));
 
   constructor() {
     this.loadWorkflow();
@@ -117,7 +116,6 @@ export class DefaultWorkflowComponent implements HasUnsavedChanges {
   protected onAddClick() {
     this.confirmDialog.confirmLeave(this.hasUnsavedChanges(), () => {
       this.creating.set(true);
-      this.statesComponent()?.scrollToEnd();
     });
   }
 

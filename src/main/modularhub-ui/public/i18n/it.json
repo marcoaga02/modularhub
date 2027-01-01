@@ -631,9 +631,7 @@
           "unreachable": "Non è iniziale e nessuno stato porta qui: nessun task può arrivarci"
         },
         "workflow-states": {
-          "draft": "Bozza",
           "drag": "Trascina per riordinare",
-          "new-state": "Nuovo stato",
           "title": "Stati"
         }
       },

@@ -17,7 +17,7 @@ import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-
   selector: 'app-workflow-state-transitions',
   imports: [FormsModule, TranslatePipe, Checkbox, SelectButton, WorkflowStateTagsComponent],
   templateUrl: './workflow-state-transitions.component.html',
-  host: { class: 'flex min-h-0 flex-1 flex-col' },
+  host: { class: 'flex flex-col gap-4 px-6 py-4' },
 })
 export class WorkflowStateTransitionsComponent {
   readonly state = input.required<WorkflowStateResponse>();

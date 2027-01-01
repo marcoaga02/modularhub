@@ -48,7 +48,6 @@ export class WorkflowStatesComponent {
   readonly transitions = input.required<WorkflowTransition[]>();
   readonly canManage = input.required<boolean>();
   readonly selectedId = input<UUID>();
-  readonly draftName = input<string | null>(null);
   readonly selectState = output<UUID>();
   readonly reorder = output<WorkflowStateResponse[]>();
 
