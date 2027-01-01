@@ -5,20 +5,13 @@
 <div class="grid gap-4 @md:grid-cols-2">
   @for (group of groups(); track group.direction) {
     <div class="flex min-w-0 flex-col gap-2">
-      <app-section-title [icon]="group.icon">
-        <h4>
-          {{
-            'modules.taskdule.pages.project-workflow.transitions.directions.' + group.direction
-              | translate
-          }}
-        </h4>
-      </app-section-title>
-      <p class="text-sm text-muted">
+      <h4 class="flex flex-wrap items-center gap-2 text-sm">
+        <app-transition-direction-badge [direction]="group.direction" />
         {{
           'modules.taskdule.pages.project-workflow.transitions.descriptions.' + group.direction
             | translate: { name: state().name }
         }}
-      </p>
+      </h4>
       <ul class="rounded-lg border">
         @for (option of group.options; track option.state.id) {
           <li class="flex min-h-10 items-center gap-2 border-b px-3 last:border-b-0">

@@ -26,14 +26,9 @@
     @for (connection of connections(); track connection.direction) {
       <div class="flex min-w-0 flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
-          <app-section-title [icon]="connection.icon">
-            <h4>
-              {{
-                'modules.taskdule.pages.project-workflow.transitions.directions.' +
-                  connection.direction | translate
-              }}
-            </h4>
-          </app-section-title>
+          <h4>
+            <app-transition-direction-badge [direction]="connection.direction" />
+          </h4>
           <p-badge [value]="connection.states.length" class="bg-accent-subtle text-accent" />
         </div>
         <ul class="rounded-lg border">

@@ -5,11 +5,6 @@ export type TransitionDirection = 'outgoing' | 'incoming';
 
 export const TRANSITION_DIRECTIONS: TransitionDirection[] = ['outgoing', 'incoming'];
 
-export const TRANSITION_ICONS: Record<TransitionDirection, string> = {
-  outgoing: 'pi pi-arrow-right',
-  incoming: 'pi pi-arrow-left',
-};
-
 export interface TransitionOption {
   state: WorkflowStateResponse;
   transition: WorkflowTransition;

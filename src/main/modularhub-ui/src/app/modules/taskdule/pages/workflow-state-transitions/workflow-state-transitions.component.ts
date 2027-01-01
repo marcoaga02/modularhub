@@ -2,15 +2,14 @@ import { Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Checkbox } from 'primeng/checkbox';
-import { SectionTitleComponent } from 'app/core/components/section-title/section-title.component';
 import { WorkflowStateResponse, WorkflowTransition } from 'app/modules/taskdule/api/generated';
 import {
   toggleTransition,
   TRANSITION_DIRECTIONS,
-  TRANSITION_ICONS,
   transitionOptions,
   TransitionOption,
 } from 'app/modules/taskdule/pages/project-workflow/project-workflow.utils';
+import { TransitionDirectionBadgeComponent } from 'app/modules/taskdule/pages/transition-direction-badge/transition-direction-badge.component';
 import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-state-tags/workflow-state-tags.component';
 
 @Component({
@@ -19,7 +18,7 @@ import { WorkflowStateTagsComponent } from 'app/modules/taskdule/pages/workflow-
     FormsModule,
     TranslatePipe,
     Checkbox,
-    SectionTitleComponent,
+    TransitionDirectionBadgeComponent,
     WorkflowStateTagsComponent,
   ],
   templateUrl: './workflow-state-transitions.component.html',
@@ -34,7 +33,6 @@ export class WorkflowStateTransitionsComponent {
   protected readonly groups = computed(() =>
     TRANSITION_DIRECTIONS.map((direction) => ({
       direction,
-      icon: TRANSITION_ICONS[direction],
       options: transitionOptions(this.states(), this.transitions(), this.state().id, direction),
     })),
   );
